@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            INSERT INTO post_revisions \n            (id, post_id, lexical, created_at_ts, created_at, author_id, title, post_status, reason, feature_image, feature_image_alt, feature_image_caption, custom_excerpt)\n            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 13
+    },
+    "nullable": []
+  },
+  "hash": "f737179f899ba27b8d317566113fcead50faa933ba53511da2bb0ef3ad0b771d"
+}

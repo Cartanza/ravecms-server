@@ -1,0 +1,94 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            SELECT id, name, description, status, sender_name, sender_email, sender_reply_to, subscribe_on_signup\n            FROM newsletters\n            WHERE status = ?\n            ORDER BY sort_order ASC, created_at DESC\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sender_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "sender_email",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sender_reply_to",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "subscribe_on_signup",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "NOT_NULL",
+          "max_size": 1
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "5d9f4a895e316d6178d87014549bf33e336a9ddb379aa0cfb62e2c50441f5fd9"
+}

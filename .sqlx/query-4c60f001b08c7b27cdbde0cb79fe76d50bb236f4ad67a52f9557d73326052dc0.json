@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT CAST(COALESCE(SUM(amount), 0) AS SIGNED) FROM cartanza_affiliate_payouts WHERE affiliates_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "CAST(COALESCE(SUM(amount), 0) AS SIGNED)",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4c60f001b08c7b27cdbde0cb79fe76d50bb236f4ad67a52f9557d73326052dc0"
+}

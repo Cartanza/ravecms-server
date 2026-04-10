@@ -1,0 +1,34 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT m.id, m.status as member_status FROM members m\n         JOIN members_stripe_customers msc ON m.id = msc.member_id\n         WHERE msc.customer_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "member_status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL",
+          "max_size": 200
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ee4a8cb70f9dc495460e2f0c6c1df4eda297624d4e6e6e8e23a87770c5ee41ee"
+}

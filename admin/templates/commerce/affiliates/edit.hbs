@@ -1,0 +1,201 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/commerce/affiliates" hx-get="/ghost/commerce/affiliates" hx-target=".site-content" hx-push-url="true">Affiliates</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                {{#if affiliate}}
+                <span>{{affiliate.affiliate_code}}</span>
+                {{else}}
+                <span>New Affiliate</span>
+                {{/if}}
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if affiliate}}
+                {{affiliate.affiliate_code}}
+                {{else}}
+                New Affiliate
+                {{/if}}
+            </h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn gh-btn-primary"
+                    hx-post="/ghost/commerce/affiliates/{{#if affiliate}}{{affiliate.id}}/edit{{else}}new{{/if}}"
+                    hx-include="#affiliate-form"
+                    hx-target=".site-content">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <div class="view-container">
+        <form id="affiliate-form">
+            <div class="gh-main-section">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Basic info</h4>
+                     <div class="gh-main-section-content grey">
+                         <div class="form-group">
+                             <label for="member_id">Member</label>
+                             <div class="gh-input"><a href="/ghost/members/{{affiliate.member_id}}" hx-get="/ghost/members/{{affiliate.member_id}}" hx-target=".site-content" hx-push-url="true">{{#if affiliate.member_name}}{{affiliate.member_name}}{{else}}Member {{affiliate.member_id}}{{/if}}</a></div>
+                             <p>The member associated with this affiliate account.</p>
+                         </div>
+                        <div class="form-group">
+                            <label for="affiliate_code">Affiliate code</label>
+                            <input type="text" id="affiliate_code" name="affiliate_code" class="gh-input" value="{{affiliate.affiliate_code}}" placeholder="e.g. TONY10" required>
+                            <p>Unique code for referral tracking.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Commission & Status</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="form-group">
+                            <label for="commission_rate">Commission rate (%)</label>
+                            <input type="number" id="commission_rate" name="commission_rate" class="gh-input" value="{{affiliate.commission_rate}}" required>
+                            <p>Percentage of sale amount paid to affiliate.</p>
+                        </div>
+                        <div class="form-group">
+                            <label for="status">Status</label>
+                            <span class="gh-select">
+                                <select id="status" name="status">
+                                    <option value="active" {{#match affiliate.status "active"}}selected{{/match}}>Active</option>
+                                    <option value="pending" {{#match affiliate.status "pending"}}selected{{/match}}>Pending</option>
+                                    <option value="suspended" {{#match affiliate.status "suspended"}}selected{{/match}}>Suspended</option>
+                                </select>
+                            </span>
+                        </div>
+                        <div class="form-group">
+                            <label for="payment_method">Payment method</label>
+                            <input type="text" id="payment_method" name="payment_method" class="gh-input" value="{{affiliate.payment_method}}" placeholder="e.g. PayPal" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Statistics</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="flex justify-between items-start">
+                            <ul class="gh-list-stats" style="margin: 0; padding: 0; list-style: none; font-size: 1.4rem; line-height: 1.8em;">
+                                <li><strong>Total # of clicks:</strong> {{#if affiliate.stats}}{{affiliate.stats.total_clicks}}{{else}}0{{/if}}</li>
+                                <li><strong>Total # of conversions:</strong> {{#if affiliate.stats}}{{affiliate.stats.total_conversions}}{{else}}0{{/if}}</li>
+                                <li><strong>Total # of payouts:</strong> {{#if affiliate.stats}}{{affiliate.stats.total_payouts}}{{else}}0{{/if}}</li>
+                                <li><strong>Total earned:</strong> ${{#if affiliate.stats}}{{affiliate.stats.formatted_total_earned}}{{else}}0.00{{/if}}</li>
+                                <li><strong>Total paid:</strong> ${{#if affiliate.stats}}{{affiliate.stats.formatted_total_paid}}{{else}}0.00{{/if}}</li>
+                            </ul>
+                            {{#if affiliate}}
+                            <button type="button" class="gh-btn gh-btn-blue" onclick="document.getElementById('payout-modal').style.display='flex'">
+                                <span>Add payout</span>
+                            </button>
+                            {{/if}}
+                        </div>
+                    </div>
+                </div>
+
+                {{#if affiliate}}
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Payout history</h4>
+                    <div class="gh-main-section-content">
+                        <table class="gh-list">
+                            <thead>
+                                <tr class="gh-list-row header">
+                                    <th class="gh-list-header">Amount</th>
+                                    <th class="gh-list-header">Method</th>
+                                    <th class="gh-list-header">Status</th>
+                                    <th class="gh-list-header">Notes</th>
+                                    <th class="gh-list-header">Created</th>
+                                    <th class="gh-list-header">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each affiliate.payouts}}
+                                <tr class="gh-list-row">
+                                    <td class="gh-list-data">{{formatPrice amount}}</td>
+                                    <td class="gh-list-data">{{payment_method}}</td>
+                                    <td class="gh-list-data"><span class="gh-badge gh-badge-green">{{status}}</span></td>
+                                    <td class="gh-list-data">{{notes}}</td>
+                                    <td class="gh-list-data">{{date format="YYYY-MM-DD HH:mm" date=created_at}}</td>
+                                    <td class="gh-list-data">
+                                        <button type="button" class="gh-btn gh-btn-outline gh-btn-icon gh-btn-red"
+                                            hx-delete="/ghost/commerce/affiliates/{{../affiliate.id}}/payout/{{id}}"
+                                            hx-confirm="Are you sure you want to delete this payout?"
+                                            data-confirm-title="Delete Payout"
+                                            data-confirm-ok="Delete"
+                                            hx-target=".site-content"
+                                            title="Delete Payout">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                <line x1="14" y1="11" x2="14" y2="17"></line>
+                                            </svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {{else}}
+                                <tr class="gh-list-row">
+                                    <td colspan="6" class="gh-list-data" style="text-align: center;">No payouts yet.</td>
+                                </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {{/if}}
+            </div>
+        </form>
+    </div>
+
+    {{#if affiliate}}
+    <div id="payout-modal" class="gh-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); align-items: center; justify-content: center;">
+        <div class="gh-modal-content" style="background: var(--white); padding: 24px; border-radius: 8px; width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+            <header class="gh-modal-header" style="margin-bottom: 20px;">
+                <h3 style="margin: 0;">Add Payout</h3>
+            </header>
+            <form hx-post="/ghost/commerce/affiliates/{{affiliate.id}}/payout" hx-target=".site-content" hx-on:htmx:after-request="if(event.detail.successful) document.getElementById('payout-modal').style.display='none'">
+                <div class="form-group">
+                    <label for="payout_amount">Amount ($)</label>
+                    <input type="number" step="0.01" id="payout_amount" name="amount" class="gh-input" placeholder="0.00" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label for="payout_method">Method</label>
+                    <input type="text" id="payout_method" name="payment_method" class="gh-input" value="{{affiliate.payment_method}}" required>
+                </div>
+                <div class="form-group">
+                    <label for="payout_notes">Notes</label>
+                    <textarea id="payout_notes" name="notes" class="gh-input" style="height: 100px; resize: none;"></textarea>
+                </div>
+                <div class="gh-modal-actions" style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+                    <button type="button" class="gh-btn" onclick="document.getElementById('payout-modal').style.display='none'"><span>Cancel</span></button>
+                    <button type="submit" class="gh-btn gh-btn-black"><span>Save payout</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {{/if}}
+</section>
+
+<script>
+    document.body.addEventListener('affiliateUpdated', function() {
+        const btn = document.querySelector('.gh-btn-primary');
+        if (btn) {
+            const span = btn.querySelector('span');
+            const originalText = span.innerText;
+            span.innerText = 'Saved!';
+            btn.classList.add('gh-btn-green');
+            
+            setTimeout(() => {
+                span.innerText = originalText;
+                btn.classList.remove('gh-btn-green');
+            }, 2000);
+        }
+    });
+    document.body.addEventListener('payoutCreated', function() {
+        // You could show a notification here if desired
+        // The page will already be refreshed by HTMX because the target is .site-content
+        console.log('Payout recorded successfully');
+    });
+</script>

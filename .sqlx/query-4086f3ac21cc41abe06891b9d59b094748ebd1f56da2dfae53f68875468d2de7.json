@@ -1,0 +1,124 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        SELECT \n            v.id as \"id!\", v.price as \"price!\", v.inventory_quantity as \"inventory_quantity!\", v.inventory_policy, v.sku,\n            v.starts_at, v.ends_at, v.location,\n            ov1.value as value1, ov2.value as value2, ov3.value as value3\n        FROM cartanza_variants v\n        LEFT JOIN cartanza_option_values ov1 ON v.option_1_values_id = ov1.id\n        LEFT JOIN cartanza_option_values ov2 ON v.option_2_values_id = ov2.id\n        LEFT JOIN cartanza_option_values ov3 ON v.option_3_values_id = ov3.id\n        WHERE v.products_id = ?\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "price!",
+        "type_info": {
+          "type": "Long",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "inventory_quantity!",
+        "type_info": {
+          "type": "Long",
+          "flags": "NOT_NULL",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "inventory_policy",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sku",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "starts_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ends_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "location",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "value1",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "value2",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "value3",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 508
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "4086f3ac21cc41abe06891b9d59b094748ebd1f56da2dfae53f68875468d2de7"
+}

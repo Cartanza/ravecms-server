@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT m.id FROM members m\n         JOIN members_stripe_customers msc ON m.id = msc.member_id\n         WHERE msc.customer_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6d7418f0efa84b5df82bc5cfdaca5fabaae1d4baec1ef48c9e788db33ca6e41f"
+}

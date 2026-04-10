@@ -1,0 +1,121 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/commerce/customers" hx-get="/ghost/commerce/customers" hx-target=".site-content" hx-push-url="true">Customers</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{#if customer.first_name}}{{customer.first_name}} {{customer.last_name}}{{else}}{{customer.email}}{{/if}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if customer.first_name}}{{customer.first_name}} {{customer.last_name}}{{else}}{{customer.email}}{{/if}}
+            </h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn gh-btn-primary"
+                    hx-post="/ghost/commerce/customers/{{customer.id}}/edit"
+                    hx-include="#customer-form"
+                    hx-target=".site-content">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <div class="view-container">
+        <form id="customer-form">
+            <div class="gh-main-section">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Customer info</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="form-group">
+                            <label for="first_name">First Name</label>
+                            <input type="text" id="first_name" name="first_name" class="gh-input" value="{{customer.first_name}}" placeholder="First Name">
+                        </div>
+                        <div class="form-group">
+                            <label for="last_name">Last Name</label>
+                            <input type="text" id="last_name" name="last_name" class="gh-input" value="{{customer.last_name}}" placeholder="Last Name">
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="text" id="email" class="gh-input" value="{{customer.email}}" readonly>
+                            <p>Email cannot be changed.</p>
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Phone</label>
+                            <input type="text" id="phone" name="phone" class="gh-input" value="{{customer.phone}}" placeholder="Phone number">
+                        </div>
+                    </div>
+                </div>
+
+            <div class="gh-main-section-block">
+                <h4 class="gh-main-section-header small bn">Orders</h4>
+                <div class="gh-main-section-content grey">
+                    <table class="gh-list">
+                        <thead>
+                            <tr class="gh-list-row">
+                                <th class="gh-list-header">Order</th>
+                                <th class="gh-list-header">Status</th>
+                                <th class="gh-list-header text-right">Total</th>
+                                <th class="gh-list-header text-right">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#foreach orders}}
+                            <tr class="gh-list-row">
+                                <td class="gh-list-data">
+                                    <a href="/ghost/commerce/orders/{{id}}">#{{id}}</a>
+                                </td>
+                                <td class="gh-list-data">
+                                    <span class="gh-badge {{financial_status}}">{{financial_status}}</span>
+                                </td>
+                                <td class="gh-list-data text-right">{{formatPrice total_price}}</td>
+                                <td class="gh-list-data text-right">{{date created_at format="DD MMM YYYY"}}</td>
+                            </tr>
+                            {{/foreach}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="gh-main-section-block">
+                <h4 class="gh-main-section-header small bn">Addresses</h4>
+                <div class="gh-main-section-content grey">
+                    {{#foreach addresses}}
+                    <div class="gh-setting-content mb4">
+                        <div class="gh-setting-title">
+                            {{first_name}} {{last_name}} 
+                            {{#if default}}<span class="gh-badge gh-badge-green ml2">Default</span>{{/if}}
+                        </div>
+                        <div class="gh-setting-desc">
+                            {{address1}}{{#if address2}}, {{address2}}{{/if}}<br>
+                            {{city}}, {{state}} {{zip}}<br>
+                            {{country}}
+                        </div>
+                    </div>
+                    {{/foreach}}
+                </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+    document.body.addEventListener('customerUpdated', function() {
+        const btn = document.querySelector('.gh-btn-primary');
+        if (btn) {
+            const span = btn.querySelector('span');
+            const originalText = span.innerText;
+            span.innerText = 'Saved!';
+            btn.classList.add('gh-btn-green');
+            
+            setTimeout(() => {
+                span.innerText = originalText;
+                btn.classList.remove('gh-btn-green');
+            }, 2000);
+        }
+    });
+</script>

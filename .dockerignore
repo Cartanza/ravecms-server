@@ -1,0 +1,14 @@
+target/
+.git/
+.env
+.env.*
+database/
+*.sql
+Dockerfile
+docker-compose.yml
+README.MD
+.gitignore
+node_modules/
+.npm/
+.yarn/
+.cache/

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE newsletters SET status = 'archived', updated_at = NOW() WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "9deba9fededadea9ffc3e9db3fc1470d6baa568d6a4441f8ec1dfbd9c3fe7497"
+}

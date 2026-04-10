@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO members_click_events (id, member_id, redirect_id, created_at)\n             VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "a5a91e40eef9e6280e8b3bc733c19b0b36f549ae963d8bdb0cdf523b1637b4b9"
+}

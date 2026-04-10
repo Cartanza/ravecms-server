@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_orders SET rsvp_status = 'registered' WHERE token = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "f5b3f9acab5477ae912714bff2b5ce52036ad566e6d3c232323e23d1c4357a8f"
+}

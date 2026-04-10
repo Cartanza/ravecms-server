@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT type FROM posts WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "type",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY",
+          "max_size": 200
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "94ef3dcbcaf3f18cbb4e913bf78f308cb31563e831664f02b782e99bb9c704bb"
+}

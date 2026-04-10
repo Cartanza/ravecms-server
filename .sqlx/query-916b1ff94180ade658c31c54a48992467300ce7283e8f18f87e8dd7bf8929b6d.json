@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_forms SET name = ?, code = ?, type = ?, status = ?, design = ?, updated_at = NOW() WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "916b1ff94180ade658c31c54a48992467300ce7283e8f18f87e8dd7bf8929b6d"
+}

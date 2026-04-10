@@ -1,0 +1,24 @@
+<!-- Confirmation Modal -->
+<div id="confirm-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; z-index:9999; align-items:center; justify-content:center;">
+    <div id="confirm-modal-overlay" style="position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);"></div>
+    <div style="position:relative; width:100%; max-width:520px; background:#fff; border:1px solid #ebeef0; border-radius:12px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); padding:32px; max-height:90vh; overflow-y:auto; margin:0 16px;">
+        <header style="margin-bottom:16px;">
+            <h1 id="confirm-modal-title" style="font-size:24px; font-weight:700; color:#000; margin:0;">Are you sure?</h1>
+        </header>
+
+        <button type="button" id="confirm-modal-close" style="position:absolute; top:24px; right:24px; background:none; border:none; cursor:pointer; color:#7c8b9a; padding:0;" title="Close">
+            <svg style="width:24px; height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+
+        <div style="margin-bottom:32px;">
+            <p id="confirm-modal-message" style="color:#7c8b9a; font-size:18px; margin:0;">
+                This action cannot be undone.
+            </p>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:12px; padding-top:24px; border-top:1px solid #f1f1f1;">
+            <button id="confirm-modal-cancel" style="padding:8px 24px; border-radius:4px; font-weight:700; border:1px solid #ccc; background:#fff; cursor:pointer; color:#000; min-width:100px; font-size:14px;">Cancel</button>
+            <button id="confirm-modal-ok" style="padding:8px 24px; border-radius:4px; font-weight:700; border:none; background:#f50b23; cursor:pointer; color:#fff; min-width:100px; font-size:14px;">OK</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            UPDATE newsletters \n            SET name = ?, description = ?, sender_name = ?, sender_email = ?, sender_reply_to = ?, subscribe_on_signup = ?, updated_at = NOW(),\n                header_image = ?, show_header_icon = ?, show_header_title = ?, show_header_name = ?, show_post_title_section = ?,\n                title_font_category = ?, title_alignment = ?, show_excerpt = ?, show_feature_image = ?, body_font_category = ?,\n                feedback_enabled = ?, show_comment_cta = ?, show_latest_posts = ?, show_subscription_details = ?, footer_content = ?, show_badge = ?,\n                background_color = 'light'\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 23
+    },
+    "nullable": []
+  },
+  "hash": "8ccbb1c4e5e37278c93b7ceb883f951470df8991e13a0c2a8363391cfe865667"
+}

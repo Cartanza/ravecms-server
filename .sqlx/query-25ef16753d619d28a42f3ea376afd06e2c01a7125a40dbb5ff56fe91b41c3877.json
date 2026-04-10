@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_orders SET stripe_client_secret = ?, stripe_payment_intent = ?, financial_status = 'created' WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "25ef16753d619d28a42f3ea376afd06e2c01a7125a40dbb5ff56fe91b41c3877"
+}

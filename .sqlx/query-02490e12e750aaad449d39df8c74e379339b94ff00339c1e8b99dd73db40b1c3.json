@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_order_addresses SET first_name = ?, last_name = ?, company = ?, address1 = ?, address2 = ?, city = ?, state = ?, country = ?, zip = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 10
+    },
+    "nullable": []
+  },
+  "hash": "02490e12e750aaad449d39df8c74e379339b94ff00339c1e8b99dd73db40b1c3"
+}

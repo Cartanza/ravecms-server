@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "DELETE FROM cartanza_orders WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "92f0b0f3f9dbd34236ae32826916843fcab03298956b1f68f7f9df2d4bbcdf4f"
+}

@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT value FROM cartanza_settings WHERE `key` = 'rules'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "value",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "e7e3a34efe3c76fc8d90c681157a2c7a0ec05423d72d53c7c57b833c3ddb98ea"
+}

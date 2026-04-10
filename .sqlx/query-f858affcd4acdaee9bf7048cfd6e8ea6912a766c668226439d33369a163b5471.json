@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_collections SET slug = ?, title = ?, description = ?, image_src = ?, image_alt = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "f858affcd4acdaee9bf7048cfd6e8ea6912a766c668226439d33369a163b5471"
+}

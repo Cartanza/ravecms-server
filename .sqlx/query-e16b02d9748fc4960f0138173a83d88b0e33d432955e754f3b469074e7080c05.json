@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_options (id, name, position, created_at) VALUES (?, ?, ?, NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "e16b02d9748fc4960f0138173a83d88b0e33d432955e754f3b469074e7080c05"
+}

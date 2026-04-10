@@ -1,0 +1,154 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        SELECT \n            c.id, c.member_id, c.email, c.first_name, c.last_name, c.phone, \n            c.accepts_marketing, c.tax_exempt, c.status, c.created_at, c.updated_at,\n            COALESCE(\n                (SELECT JSON_ARRAYAGG(JSON_OBJECT(\n                    'id', o.id,\n                    'customers_id', o.customers_id,\n                    'currencies_id', o.currencies_id,\n                    'cancelled', o.cancelled,\n                    'requires_shipping', o.requires_shipping,\n                    'financial_status', o.financial_status,\n                    'fulfillment_status', o.fulfillment_status,\n                    'total_price', o.total_price,\n                    'tax_price', o.tax_price,\n                    'subtotal_price', o.subtotal_price,\n                    'shipping_price', o.shipping_price,\n                    'total_refunded_amount', o.total_refunded_amount,\n                    'total_weight', o.total_weight,\n                    'order_discount', o.order_discount,\n                    'total_discount', o.total_discount,\n                    'original_total_price', o.original_total_price,\n                    'shipping_methods', o.shipping_methods,\n                    'charges', o.charges,\n                    'note', o.note,\n                    'stripe_client_secret', o.stripe_client_secret,\n                    'token', o.token,\n                    'stripe_payment_intent', o.stripe_payment_intent,\n                    'cancel_reason', o.cancel_reason,\n                    'cancelled_at', DATE_FORMAT(o.cancelled_at, '%Y-%m-%dT%H:%i:%s'),\n                    'created_at', DATE_FORMAT(o.created_at, '%Y-%m-%dT%H:%i:%s'),\n                    'updated_at', DATE_FORMAT(o.updated_at, '%Y-%m-%dT%H:%i:%s'),\n                    'rsvp_status', o.rsvp_status,\n                    'currency_iso_code', (SELECT iso_code FROM cartanza_currencies WHERE id = o.currencies_id)\n                ))\n                FROM cartanza_orders o \n                WHERE o.customers_id = c.id \n                ORDER BY o.created_at DESC),\n                JSON_ARRAY()\n            ) as orders_json,\n            COALESCE(\n                (SELECT JSON_ARRAYAGG(JSON_OBJECT(\n                    'id', a.id,\n                    'first_name', a.first_name,\n                    'last_name', a.last_name,\n                    'company', a.company,\n                    'address1', a.address1,\n                    'address2', a.address2,\n                    'city', a.city,\n                    'state', a.state,\n                    'zip', a.zip,\n                    'country', a.country,\n                    'phone', a.phone,\n                    'default', IF(a.default, CAST(TRUE AS JSON), CAST(FALSE AS JSON))\n                ))\n                FROM cartanza_customer_addresses a \n                WHERE a.customers_id = c.id),\n                JSON_ARRAY()\n            ) as addresses_json,\n            EXISTS(SELECT 1 FROM cartanza_affiliates ca WHERE ca.member_id = c.member_id) as is_affiliate\n        FROM cartanza_customers c \n        WHERE c.member_id = ? OR c.email = ?\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "member_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": {
+          "type": "VarString",
+          "flags": "UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 1280
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "first_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "last_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "phone",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 60
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "accepts_marketing",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "tax_exempt",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 60
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "created_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "updated_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "orders_json",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "addresses_json",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "is_affiliate",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 1
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "7314f5059f361b8649234daca27d7597e1b87e2efc422e8e76f78ebc4fb05501"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_orders SET fulfillment_status = 'fulfilled', updated_at = NOW() WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "f5918b54e9648a102b1f9eb47f63f3588e6dcf6ef47655db5c47309d92e24c27"
+}

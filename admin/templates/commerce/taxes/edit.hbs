@@ -1,0 +1,210 @@
+<style>
+    .slider-toggle {
+        position: relative;
+        display: inline-block;
+        width: 34px;
+        height: 18px;
+        margin: 0;
+    }
+    .slider-toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider-thumb {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccd4dc;
+        transition: .4s;
+        border-radius: 34px;
+    }
+    .slider-thumb:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 2px;
+        bottom: 2px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider-thumb {
+        background-color: #30cf43;
+    }
+    input:checked + .slider-thumb:before {
+        transform: translateX(16px);
+    }
+</style>
+
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/commerce/taxes" hx-get="/ghost/commerce/taxes" hx-target=".site-content" hx-push-url="true">Tax Rules</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{#if is_new}}New Rule{{else}}{{rule.name}}{{if rule.editing " (editing)"}}{{/if}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if is_new}}Add tax rule{{else}}Edit tax rule{{/if}}
+            </h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn gh-btn-primary" 
+                    hx-post="/ghost/commerce/taxes/{{#if is_new}}new{{else}}{{rule.id}}/edit{{/if}}" 
+                    hx-include="#tax-form" 
+                    hx-target=".site-content">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <form id="tax-form">
+        <input type="hidden" name="id" value="{{rule.id}}">
+        <input type="hidden" name="is_new" value="{{#if is_new}}true{{else}}false{{/if}}">
+        <input type="hidden" name="editing" value="{{#if rule.editing}}true{{else}}false{{/if}}">
+        <input type="hidden" name="taxes_enabled" value="{{#if taxes_enabled}}true{{else}}false{{/if}}">
+        <section class="view-container">
+            <div class="gh-main-section">
+                <!-- Rule Details -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Rule Details</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="flex items-center justify-between" style="padding-bottom: 24px;">
+                            <div class="gh-setting-content">
+                                <div class="form-group mb0">
+                                    <label class="mb0">Rule Name</label>
+                                    <input type="text" name="name" class="gh-input" value="{{rule.name}}" placeholder="Standard VAT, Sales Tax, etc.">
+                                </div>
+                            </div>
+                            <div class="gh-setting-action">
+                                <div class="flex flex-column items-end">
+                                    <label class="mb1 fw6" style="font-size: 1.1rem; color: var(--midgrey);">Active</label>
+                                    <label class="slider-toggle">
+                                        <input type="checkbox" name="enabled" {{#if rule.enabled}}checked{{/if}}>
+                                        <span class="slider-thumb"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex" style="gap: 16px;">
+                            <div class="gh-setting-content flex-grow-1">
+                                <div class="form-group">
+                                    <label>Tax Rate (Rate)</label>
+                                    <input type="text" name="rate" class="gh-input" value="{{rule.rate}}" placeholder="0.13">
+                                </div>
+                            </div>
+                            <div class="gh-setting-content flex-grow-1">
+                                <div class="form-group">
+                                    <label>Applies To</label>
+                                    <select name="applies_to" class="gh-input">
+                                        <option value="sub_total_without_shipping" {{#if (eq rule.applies_to "sub_total_without_shipping")}}selected{{/if}}>Subtotal (Excl. Shipping)</option>
+                                        <option value="sub_total_only" {{#if (eq rule.applies_to "sub_total_only")}}selected{{/if}}>Subtotal only</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex" style="gap: 16px;">
+                            <div class="gh-setting-content flex-grow-1">
+                                <div class="form-group">
+                                    <label>Calculate Based On</label>
+                                    <select name="defined_by" class="gh-input">
+                                        <option value="billing_address" {{#if (eq rule.defined_by "billing_address")}}selected{{/if}}>Billing Address</option>
+                                        <option value="shipping_address" {{#if (eq rule.defined_by "shipping_address")}}selected{{/if}}>Shipping Address</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Regions -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Applicable Regions</h4>
+                    <div class="gh-main-section-content grey">
+                        <div id="region-list" class="flex flex-wrap" style="gap: 12px; margin-bottom: 24px;">
+                            {{#each rule.regions}}
+                            <div class="flex items-center" style="background: rgba(48, 207, 67, 0.1); border: 1px solid rgba(48, 207, 67, 0.15); padding: 4px 6px 4px 12px; border-radius: 999px; gap: 8px;">
+                                <span style="color: #30cf43; font-weight: 600; font-size: 1.2rem; letter-spacing: 0.3px; text-transform: uppercase;">{{name}} ({{code}})</span>
+                                <input type="hidden" name="region_codes[]" value="{{code}}">
+                                <input type="hidden" name="region_names[]" value="{{name}}">
+                                <button type="button" style="background: rgba(48, 207, 67, 0.2); border: none; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #30cf43; transition: all 0.2s;" 
+                                    onmouseover="this.style.background='rgba(226, 84, 64, 0.2)'; this.style.color='#e25440';"
+                                    onmouseout="this.style.background='rgba(48, 207, 67, 0.2)'; this.style.color='#30cf43';"
+                                    onclick="this.parentElement.remove()">
+                                    <svg viewBox="0 0 24 24" style="width: 10px; height: 10px;"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+                                </button>
+                            </div>
+                            {{/each}}
+                        </div>
+                        <div class="flex items-center" style="gap: 8px;">
+                            <select id="region-select" class="gh-input" style="width: 250px;">
+                                <option value="">Select a region...</option>
+                                {{#each all_regions}}
+                                <option value="{{code}}|{{name}}">{{name}} ({{code}})</option>
+                                {{/each}}
+                            </select>
+                            <button type="button" class="gh-btn" onclick="addRegion()"><span>Add</span></button>
+                        </div>
+                        <p class="gh-setting-desc" style="margin-top: 12px;">If no regions are added, the rule applies globally.</p>
+                    </div>
+                </div>
+                
+                {{#unless is_new}}
+                <div class="gh-main-section-block">
+                    <div class="gh-main-section-content grey">
+                        <button type="button" class="gh-btn gh-btn-red" 
+                            hx-delete="/ghost/commerce/taxes/{{rule.id}}" 
+                            data-confirm="Are you sure you want to delete this tax rule?"
+                            hx-target=".site-content">
+                            <span>Delete Rule</span>
+                        </button>
+                    </div>
+                </div>
+                {{/unless}}
+            </div>
+        </section>
+    </form>
+</section>
+
+<script>
+function addRegion() {
+    const select = document.getElementById('region-select');
+    if (!select.value) return;
+    const [code, name] = select.value.split('|');
+    
+    // Check if already exists
+    if (document.querySelector(`input[name="region_codes[]"][value="${code}"]`)) {
+        alert('Region already added to this rule');
+        return;
+    }
+
+    const list = document.getElementById('region-list');
+    const container = document.createElement('div');
+    container.className = 'flex items-center';
+    container.style = 'background: rgba(48, 207, 67, 0.1); border: 1px solid rgba(48, 207, 67, 0.15); padding: 4px 6px 4px 12px; border-radius: 999px; gap: 8px;';
+    container.innerHTML = `
+        <span style="color: #30cf43; font-weight: 600; font-size: 1.2rem; letter-spacing: 0.3px; text-transform: uppercase;">${name} (${code})</span>
+        <input type="hidden" name="region_codes[]" value="${code}">
+        <input type="hidden" name="region_names[]" value="${name}">
+        <button type="button" style="background: rgba(48, 207, 67, 0.2); border: none; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #30cf43; transition: all 0.2s;"
+            onmouseover="this.style.background='rgba(226, 84, 64, 0.2)'; this.style.color='#e25440';"
+            onmouseout="this.style.background='rgba(48, 207, 67, 0.2)'; this.style.color='#30cf43';"
+            onclick="this.parentElement.remove()">
+            <svg viewBox="0 0 24 24" style="width: 10px; height: 10px;"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+        </button>
+    `;
+    list.appendChild(container);
+    select.value = '';
+}
+</script>

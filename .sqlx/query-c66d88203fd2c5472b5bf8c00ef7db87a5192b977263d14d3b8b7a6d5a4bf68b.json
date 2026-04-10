@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_form_entries (id, forms_id, member_id, email, content, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "c66d88203fd2c5472b5bf8c00ef7db87a5192b977263d14d3b8b7a6d5a4bf68b"
+}

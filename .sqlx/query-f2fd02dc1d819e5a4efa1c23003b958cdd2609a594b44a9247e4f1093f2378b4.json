@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO members_status_events (id, member_id, from_status, to_status, created_at)\n             VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "f2fd02dc1d819e5a4efa1c23003b958cdd2609a594b44a9247e4f1093f2378b4"
+}

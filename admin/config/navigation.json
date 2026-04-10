@@ -1,0 +1,214 @@
+{
+    "main": [
+    {
+      "name": "Dashboard",
+      "icon": "dashboard",
+      "url": "/ghost/dashboard",
+      "hx_get": "/ghost/dashboard",
+      "hx_target": ".site-content",
+      "hx_push_url": true,
+      "is_home": true
+    },
+    {
+      "name": "View site",
+      "icon": "site",
+      "url": "/ghost/site",
+      "hx_get": "/ghost/site",
+      "hx_target": ".site-content",
+      "hx_push_url": true,
+      "external_url": "http://localhost:2368/",
+      "external_title": "Open site in new tab"
+    }
+  ],
+  "manage": [
+    {
+      "name": "Posts",
+      "icon": "post",
+      "url": "/ghost/posts",
+      "hx_get": "/ghost/posts",
+      "hx_target": ".site-content",
+      "hx_push_url": true,
+      "new_item": {
+        "url": "/ghost/post",
+        "icon": "plus",
+        "title": "New post"
+      },
+      "children": [
+        {
+          "name": "All",
+          "url": "/ghost/posts",
+          " hx_get": "/ghost/posts",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Drafts",
+          "url": "/ghost/posts?type=draft",
+          " hx_get": "/ghost/posts?type=draft",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Scheduled",
+          "url": "/ghost/posts?type=scheduled",
+          "hx_get": "/ghost/posts?type=scheduled",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Published",
+          "url": "/ghost/posts?type=published",
+          "hx_get": "/ghost/posts?type=published",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        }
+      ]
+    },
+    {
+      "name": "Pages",
+      "icon": "page",
+      "url": "/ghost/pages",
+      "hx_get": "/ghost/pages",
+      "hx_target": ".site-content",
+      "hx_push_url": true
+    },
+    {
+      "name": "Tags",
+      "icon": "tag",
+      "url": "/ghost/tags",
+      "hx_get": "/ghost/tags",
+      "hx_target": ".site-content",
+      "hx_push_url": true
+    },
+    {
+      "name": "Newsletters",
+      "icon": "letter",
+      "url": "/ghost/newsletters",
+      "hx_get": "/ghost/newsletters",
+      "hx_target": ".site-content",
+      "hx_push_url": true
+    },
+    {
+      "name": "Forms",
+      "icon": "form",
+      "url": "/ghost/forms",
+      "hx_get": "/ghost/forms",
+      "hx_target": ".site-content",
+      "hx_push_url": true,
+      "children": [
+        {
+          "name": "Designs",
+          "url": "/ghost/forms/forms",
+          "hx_get": "/ghost/forms/forms",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Entries",
+          "url": "/ghost/forms/entries",
+          "hx_get": "/ghost/forms/entries",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        }
+      ]
+    },
+    {
+      "name": "Commerce",
+      "icon": "product",
+      "url": "#/commerce/products/",
+      "children": [
+        {
+          "name": "Products",
+          "url": "/ghost/commerce/products",
+          "hx_get": "/ghost/commerce/products",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Collections",
+          "url": "/ghost/commerce/collections",
+          "hx_get": "/ghost/commerce/collections",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Discounts",
+          "url": "/ghost/commerce/discounts",
+          "hx_get": "/ghost/commerce/discounts",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Affiliates",
+          "url": "/ghost/commerce/affiliates",
+          "hx_get": "/ghost/commerce/affiliates",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Shipping",
+          "url": "/ghost/commerce/shipping",
+          "hx_get": "/ghost/commerce/shipping",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Taxes",
+          "url": "/ghost/commerce/taxes",
+          "hx_get": "/ghost/commerce/taxes",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Orders",
+          "url": "/ghost/commerce/orders",
+          "hx_get": "/ghost/commerce/orders",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        },
+        {
+          "name": "Customers",
+          "url": "/ghost/commerce/customers",
+          "hx_get": "/ghost/commerce/customers",
+          "hx_target": ".site-content",
+          "hx_push_url": true
+        }
+      ]
+    },
+    {
+      "name": "Members",
+      "icon": "member",
+      "url": "/ghost/members",
+      "hx_get": "/ghost/members",
+      "hx_target": ".site-content",
+      "hx_push_url": true,
+      "count": 3
+    }
+  ],
+  "utility": [
+    {
+      "name": "Account",
+      "icon": "account",
+      "url": "/ghost/account",
+      "hx_get": "/ghost/account",
+      "hx_target": ".site-content",
+      "hx_push_url": true
+    },
+    {
+      "name": "Plugins",
+      "icon": "plug",
+      "url": "/ghost/plugins",
+      "hx_get": "/ghost/plugins",
+      "hx_target": ".site-content",
+      "hx_push_url": true
+    },
+    {
+      "name": "Settings",
+      "icon": "gear",
+      "url": "/ghost/settings",
+      "hx_get": "/ghost/settings",
+      "hx_target": ".site-content",
+      "hx_push_url": true
+    }
+  ]
+}

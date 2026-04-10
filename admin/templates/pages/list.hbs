@@ -1,0 +1,48 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Pages</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <a href="/ghost/page" hx-get="/ghost/page" hx-target=".site-content" hx-push-url="true" class="gh-btn gh-btn-primary"><span>New page</span></a>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <ol class="gh-list">
+                <li class="gh-list-row gh-list-header">
+                    <div class="gh-list-header gh-posts-list-header">Title</div>
+                    <div class="gh-list-header gh-posts-list-status">Status</div>
+                </li>
+                {{#foreach pages}}
+                <li class="gh-list-row gh-posts-list-item gh-post-list-plain-status">
+                    <a href="/ghost/page/{{id}}/edit" hx-get="/ghost/page/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="permalink gh-list-data gh-post-list-title">
+                        <h3 class="gh-content-entry-title">
+                            {{title}}
+                        </h3>
+                        <p class="gh-content-entry-meta">
+                            <span class="gh-content-entry-author">By {{#if author_name}}{{author_name}}{{else}}Anonymous{{/if}} -</span>
+                            <span class="gh-content-entry-date">{{date created_at format="DD MMM YYYY"}}</span>
+                        </p>
+                        <p class="gh-content-entry-status">
+                             {{#match status "published"}}
+                                <span class="published">Published</span>
+                            {{else}}
+                                <span class="draft">Draft</span>
+                            {{/match}}
+                        </p>
+                    </a>
+                    <a href="/ghost/page/{{id}}/edit" hx-get="/ghost/page/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="permalink gh-list-data gh-post-list-button" title="Edit page">
+                        <span class="gh-post-list-cta edit">
+                            <svg viewBox="0 0 24 24"><path d="M12.667 14.136l-3.712.531.53-3.713 9.546-9.546a2.25 2.25 0 013.182 3.182z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path><path d="M19.122 14.25v7.5a1.5 1.5 0 01-1.5 1.5h-15a1.5 1.5 0 01-1.5-1.5v-15a1.5 1.5 0 011.5-1.5h7.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
+                        </span>
+                    </a>
+                </li>
+                {{/foreach}}
+            </ol>
+        </div>
+    </section>
+</section>

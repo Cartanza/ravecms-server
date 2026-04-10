@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE webhooks SET event = ?, target_url = ?, name = ?, secret = ?, integration_id = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "63e7217d825b52d11505af417c4749868d490d80051f38e5b0de99d58c3e714b"
+}

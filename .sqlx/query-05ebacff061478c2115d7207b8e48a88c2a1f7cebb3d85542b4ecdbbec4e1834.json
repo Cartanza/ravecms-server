@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE posts SET status = 'scheduled', published_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "05ebacff061478c2115d7207b8e48a88c2a1f7cebb3d85542b4ecdbbec4e1834"
+}

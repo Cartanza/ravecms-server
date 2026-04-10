@@ -1,0 +1,294 @@
+//! Admin products route - Product management.
+//! 
+//! Handles product listing and editor pages for e-commerce.
+
+use crate::models::*;
+use crate::render_template;
+use crate::services::admin_product_service::{AdminProductService, ProductJsonData};
+use axum::{
+    extract::{Path, State, Query},
+    http::{HeaderMap, StatusCode},
+    response::{Html, IntoResponse},
+};
+use serde::Deserialize;
+use serde_json::json;
+use axum_extra::extract::Multipart;
+use std::sync::Arc;
+
+#[derive(Deserialize, Default)]
+pub struct ProductFilters {
+    pub page: Option<u32>,
+    pub search: Option<String>,
+}
+
+const ITEMS_PER_PAGE: u32 = 30;
+
+pub async fn list_products(
+    State(state): State<Arc<AppState>>,
+    Query(filters): Query<ProductFilters>,
+    headers: HeaderMap,
+) -> impl IntoResponse {
+    let page = filters.page.unwrap_or(1).max(1);
+    let search = filters.search.as_deref().unwrap_or("").trim();
+    let offset = (page - 1) * ITEMS_PER_PAGE;
+    
+    let service = AdminProductService::new(state.db.clone());
+    let total_count = service.get_products_total(if search.is_empty() { None } else { Some(search) }).await.unwrap_or(0);
+    let total_pages = if total_count == 0 { 1 } else { (total_count + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE };
+    
+    let products = service.get_products(ITEMS_PER_PAGE, offset, if search.is_empty() { None } else { Some(search) }).await.unwrap_or_default();
+
+    let product_count = products.len();
+
+    let mut base_params = vec![];
+    if !search.is_empty() {
+        base_params.push(format!("search={}", search));
+    }
+    let base_url = if base_params.is_empty() {
+        "/ghost/commerce/products".to_string()
+    } else {
+        format!("/ghost/commerce/products?{}", base_params.join("&"))
+    };
+
+    let prev_url = if page > 1 {
+        let mut params = base_params.clone();
+        params.push(format!("page={}", page - 1));
+        Some(format!("/ghost/commerce/products?{}", params.join("&")))
+    } else {
+        None
+    };
+
+    let next_url = if page < total_pages {
+        let mut params = base_params.clone();
+        params.push(format!("page={}", page + 1));
+        Some(format!("/ghost/commerce/products?{}", params.join("&")))
+    } else {
+        None
+    };
+
+    let page_numbers: Vec<serde_json::Value> = (1..=total_pages).map(|p| {
+        let mut params = base_params.clone();
+        params.push(format!("page={}", p));
+        let url = format!("/ghost/commerce/products?{}", params.join("&"));
+        json!({
+            "number": p,
+            "url": url,
+            "is_current": p == page
+        })
+    }).collect();
+
+    let data = json!({
+        "products": products,
+        "product_count": product_count,
+        "search": search,
+        "page": page,
+        "total_pages": total_pages,
+        "total_count": total_count,
+        "has_prev": page > 1,
+        "has_next": page < total_pages,
+        "prev_url": prev_url,
+        "next_url": next_url,
+        "page_numbers": page_numbers,
+        "base_url": base_url,
+    });
+
+    let is_htmx = headers.contains_key("hx-request");
+    let template = if is_htmx {
+        "admin/templates/commerce/products/list"
+    } else {
+        "admin/templates/commerce/products/index"
+    };
+
+    let rendered = render_template(&state, template, data, None, None, None).await;
+    Html(rendered)
+}
+
+ pub async fn edit_product(
+     State(state): State<Arc<AppState>>,
+     Path(id): Path<String>,
+     headers: HeaderMap,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     let data = service.get_product_edit_data(&id).await.unwrap_or(json!({}));
+
+    let is_htmx = headers.contains_key("hx-request");
+    let template = if is_htmx {
+        "admin/templates/commerce/products/edit"
+    } else {
+        "admin/templates/commerce/products/edit_index"
+    };
+
+    let rendered = render_template(&state, template, data, None, None, None).await;
+    Html(rendered)
+}
+
+async fn fetch_product_edit_data(state: &AppState, id: &str) -> serde_json::Value {
+    let service = AdminProductService::new(state.db.clone());
+    service.get_product_edit_data(id).await.unwrap_or(json!({}))
+}
+
+ pub async fn add_variant(
+     State(state): State<Arc<AppState>>,
+     Path(id): Path<String>,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     let _ = service.create_variant(&id).await;
+
+     let data = fetch_product_edit_data(&state, &id).await;
+     let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+     Html(rendered)
+ }
+
+ pub async fn add_image(
+     State(state): State<Arc<AppState>>,
+     Path(id): Path<String>,
+     multipart: Multipart,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     
+     if let Err(e) = service.add_image_from_multipart(&id, state.image_storage.clone(), multipart).await {
+         tracing::error!("Failed to add image: {}", e);
+         return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to add image: {}", e)).into_response();
+     }
+     
+     let data = fetch_product_edit_data(&state, &id).await;
+     let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+     Html(rendered).into_response()
+ }
+
+ pub async fn delete_image(
+     State(state): State<Arc<AppState>>,
+     Path((id, image_id)): Path<(String, String)>,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     
+     if let Err(e) = service.delete_image(&image_id).await {
+         tracing::error!("Failed to delete image: {}", e);
+         return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to delete image: {}", e)).into_response();
+     }
+     
+     let data = fetch_product_edit_data(&state, &id).await;
+     let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+     Html(rendered).into_response()
+ }
+
+ pub async fn add_variant_image(
+     State(state): State<Arc<AppState>>,
+     Path((id, variant_id)): Path<(String, String)>,
+     multipart: Multipart,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     
+     if let Err(e) = service.add_variant_image_from_multipart(&variant_id, multipart, state.image_storage.clone()).await {
+         tracing::error!("Failed to add variant image: {}", e);
+         return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to add variant image: {}", e)).into_response();
+     }
+     
+     let data = fetch_product_edit_data(&state, &id).await;
+     let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+     Html(rendered).into_response()
+ }
+
+ pub async fn delete_variant_image(
+     State(state): State<Arc<AppState>>,
+     Path((id, variant_id)): Path<(String, String)>,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     
+     if let Err(e) = service.delete_variant_image(&variant_id).await {
+         tracing::error!("Failed to delete variant image: {}", e);
+         return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to delete variant image: {}", e)).into_response();
+     }
+     
+     let data = fetch_product_edit_data(&state, &id).await;
+     let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+     Html(rendered).into_response()
+ }
+
+ pub async fn update_product(
+     State(state): State<Arc<AppState>>,
+     Path(id): Path<String>,
+     axum::extract::Json(form): axum::extract::Json<ProductJsonData>,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     
+     match service.update_product_from_json(&id, form).await {
+         Ok(()) => {
+             let data = fetch_product_edit_data(&state, &id).await;
+             let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+             let mut response = Html(rendered).into_response();
+             response.headers_mut().insert("HX-Trigger", "productUpdated".parse().unwrap());
+             response
+         }
+         Err(e) => {
+             tracing::error!("Failed to update product: {}", e);
+             (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to update product: {}", e)).into_response()
+         }
+     }
+ }
+
+ pub async fn list_product_types(
+     State(state): State<Arc<AppState>>,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     let product_types = service.get_product_types().await.unwrap_or_default();
+
+     let data = serde_json::json!({
+         "product_types": product_types,
+     });
+
+     axum::Json(data)
+ }
+
+ pub async fn list_product_vendors(
+     State(state): State<Arc<AppState>>,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     let product_vendors = service.get_product_vendors().await.unwrap_or_default();
+
+     let data = serde_json::json!({
+         "product_vendors": product_vendors,
+     });
+
+     axum::Json(data)
+ }
+
+ pub async fn create_product_type_or_vendor(
+     State(state): State<Arc<AppState>>,
+     axum::extract::Json(data): axum::extract::Json<serde_json::Value>,
+ ) -> impl IntoResponse {
+     let title = data.get("title")
+         .and_then(|t| t.as_str())
+         .unwrap_or("");
+
+     let table = data.get("table")
+         .and_then(|t| t.as_str())
+         .unwrap_or("cartanza_product_types");
+
+     let service = AdminProductService::new(state.db.clone());
+     
+     let result = if table == "cartanza_product_types" {
+         service.create_product_type(title).await
+     } else if table == "cartanza_product_vendors" {
+         service.create_product_vendor(title).await
+     } else {
+         return (
+             StatusCode::BAD_REQUEST,
+             format!("Invalid table: {}", table),
+         ).into_response();
+     };
+
+     match result {
+         Ok(id) => {
+             let response_data = serde_json::json!({
+                 "id": id,
+                 "title": title
+             });
+             (StatusCode::OK, axum::Json(response_data)).into_response()
+         },
+         Err(e) => (
+             StatusCode::INTERNAL_SERVER_ERROR,
+             format!("Failed to create: {}", e),
+         ).into_response(),
+     }
+ }

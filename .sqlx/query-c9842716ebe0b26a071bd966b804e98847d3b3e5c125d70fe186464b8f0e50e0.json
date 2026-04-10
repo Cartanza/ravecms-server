@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO members_subscribe_events (id, member_id, subscribed, created_at, source, newsletter_id)\n             VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "c9842716ebe0b26a071bd966b804e98847d3b3e5c125d70fe186464b8f0e50e0"
+}

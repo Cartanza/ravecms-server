@@ -1,0 +1,296 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/members" hx-get="/ghost/members" hx-target=".site-content" hx-push-url="true">Members</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{#if member.name}}{{member.name}}{{else}}{{member.email}}{{/if}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if member.name}}{{member.name}}{{else}}{{member.email}}{{/if}}
+            </h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <div class="gh-member-actions-dropdown" style="position: relative; display: inline-block;">
+                    <button type="button" class="gh-btn gh-btn-icon icon-only gh-btn-action-icon"
+                        id="member-actions-toggle"
+                        title="Member Actions"
+                        data-test-button="member-actions"
+                        onclick="document.getElementById('member-actions-menu').classList.toggle('open')">
+                        <span>
+                            <svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5;">
+                                <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                            </svg>
+                            <span class="hidden">Actions</span>
+                        </span>
+                    </button>
+                    <ul id="member-actions-menu" class="gh-member-actions-menu dropdown-menu dropdown-triangle-top-right">
+                        <li>
+                            <button class="mr2" type="button"
+                                data-test-button="impersonate"
+                                onclick="impersonateMember('{{member.id}}')">
+                                <span>Impersonate</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="mr2"
+                                data-test-button="logout-member"
+                                onclick="confirmLogoutMember()">
+                                <span>Sign out of all devices</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="mr2"
+                                data-test-button="delete-member"
+                                hx-delete="/ghost/members/{{member.id}}"
+                                hx-confirm="Permanently delete {{member.email}}?"
+                                hx-target="body">
+                                <span class="red">Delete member</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <button type="button" class="gh-btn gh-btn-primary"
+                    hx-post="/ghost/members/{{member.id}}/edit"
+                    hx-include="#member-form"
+                    hx-target=".site-content">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <div class="view-container">
+        <form id="member-form">
+            <div class="gh-main-section">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Member Details</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="name">Name</label>
+                                <input type="text" id="name" name="name" class="gh-input" value="{{member.name}}" placeholder="Member name">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="email">Email</label>
+                                <input type="email" id="email" name="email" class="gh-input" value="{{member.email}}" placeholder="Member email" required>
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="status">Status</label>
+                                <span class="gh-select">
+                                    <select id="status" name="status">
+                                        <option value="active" {{#match member.status "active"}}selected{{/match}}>Active</option>
+                                        <option value="inactive" {{#match member.status "inactive"}}selected{{/match}}>Inactive</option>
+                                        <option value="comped" {{#match member.status "comped"}}selected{{/match}}>Comped</option>
+                                    </select>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Impersonate Member Modal -->
+<div id="impersonate-member-modal" class="gh-modal-container" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; z-index:9999; align-items:center; justify-content:center;">
+    <div style="position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);" onclick="closeImpersonateModal()"></div>
+    <div style="position:relative; width:100%; max-width:520px; background:#fff; border:1px solid #ebeef0; border-radius:12px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); padding:32px; max-height:90vh; overflow-y:auto; margin:0 16px;">
+        <header style="margin-bottom:16px; text-align:center;">
+            <h1 style="font-size:24px; font-weight:700; color:#000; margin:0;">Impersonate</h1>
+        </header>
+
+        <button type="button" style="position:absolute; top:24px; right:24px; background:none; border:none; cursor:pointer; color:#7c8b9a; padding:0;" title="Close" onclick="closeImpersonateModal()">
+            <svg style="width:24px; height:24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+
+        <p style="text-align:center; color:#7c8b9a; font-size:14px; margin:0 0 24px; padding: 0 16px;">
+            This is an authentication link to sign in as <strong style="color:#000;">{{member.email}}</strong>. You can send it to them directly, or use it to sign into their account for customer support.
+        </p>
+
+        <div style="display:flex; gap:0; border:1px solid #e0e0e0; border-radius:4px; overflow:hidden;">
+            <input type="text" id="impersonate-signin-url" readonly
+                style="flex:1; border:none; padding:8px 12px; font-size:13px; color:#666; background:#f9f9f9; outline:none; min-width:0;"
+                placeholder="Generating link..." value="">
+            <button type="button" id="impersonate-copy-btn"
+                style="border:none; background:#000; color:#fff; padding:8px 16px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;"
+                onclick="copyImpersonateLink()" disabled>
+                Copy link
+            </button>
+        </div>
+
+        <p style="text-align:center; color:#7c8b9a; font-size:13px; margin:24px 0 0;">
+            This link is only valid for the next <strong style="color:#000;">24 hours</strong>
+        </p>
+    </div>
+</div>
+
+<!-- Delete Member Confirmation (reuses the confirm modal pattern) -->
+
+<style>
+    .gh-member-actions-dropdown {
+        margin-right: 8px;
+    }
+
+    .gh-member-actions-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        left: auto;
+        min-width: 200px;
+        padding: 6px 0;
+        list-style: none;
+        background: var(--main-bg-color, #fff);
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 8px 20px rgba(0,0,0,.15);
+        z-index: 1000;
+        margin: 0;
+    }
+
+    .gh-member-actions-menu.open {
+        display: block;
+    }
+
+    .gh-member-actions-menu li {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .gh-member-actions-menu li button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 8px 16px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--darkgrey, #333);
+        white-space: nowrap;
+    }
+
+    .gh-member-actions-menu li button:hover {
+        background: var(--whitegrey-l2, #f5f5f5);
+    }
+
+    .gh-member-actions-menu li button span.red {
+        color: #f50b23;
+    }
+
+    .gh-member-actions-menu li:last-child {
+        border-top: 1px solid var(--whitegrey, #eee);
+        margin-top: 4px;
+        padding-top: 4px;
+    }
+</style>
+
+<script>
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        const dropdown = document.getElementById('member-actions-menu');
+        const toggle = document.getElementById('member-actions-toggle');
+        if (dropdown && toggle && !toggle.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.classList.remove('open');
+        }
+    });
+
+    // Impersonate member
+    function impersonateMember(memberId) {
+        document.getElementById('member-actions-menu').classList.remove('open');
+
+        const modal = document.getElementById('impersonate-member-modal');
+        const urlInput = document.getElementById('impersonate-signin-url');
+        const copyBtn = document.getElementById('impersonate-copy-btn');
+
+        urlInput.value = '';
+        copyBtn.disabled = true;
+        copyBtn.textContent = 'Copy link';
+        modal.style.display = 'flex';
+
+        fetch('/ghost/members/' + memberId + '/impersonate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.url) {
+                urlInput.value = data.url;
+                copyBtn.disabled = false;
+            } else {
+                urlInput.value = 'Error generating link';
+            }
+        })
+        .catch(() => {
+            urlInput.value = 'Error generating link';
+        });
+    }
+
+    function closeImpersonateModal() {
+        document.getElementById('impersonate-member-modal').style.display = 'none';
+    }
+
+    function copyImpersonateLink() {
+        const urlInput = document.getElementById('impersonate-signin-url');
+        const copyBtn = document.getElementById('impersonate-copy-btn');
+
+        navigator.clipboard.writeText(urlInput.value).then(() => {
+            copyBtn.textContent = 'Link copied';
+            setTimeout(() => {
+                copyBtn.textContent = 'Copy link';
+            }, 2000);
+        }).catch(() => {
+            urlInput.select();
+            document.execCommand('copy');
+            copyBtn.textContent = 'Link copied';
+            setTimeout(() => {
+                copyBtn.textContent = 'Copy link';
+            }, 2000);
+        });
+    }
+
+    // Sign out of all devices
+    function confirmLogoutMember() {
+        document.getElementById('member-actions-menu').classList.remove('open');
+        // Use the existing confirm modal pattern
+        if (typeof showConfirmModal === 'function') {
+            showConfirmModal(
+                'Sign out member from all devices?',
+                '{{#if member.name}}{{member.name}}{{else}}{{member.email}}{{/if}} will be signed out of all active sessions, and will need to sign in again upon return.',
+                function() {
+                    // TODO: Implement sign-out API call
+                    console.log('Sign out member');
+                }
+            );
+        } else {
+            alert('Sign out of all devices - Coming soon');
+        }
+    }
+
+
+    // Save button feedback
+    document.body.addEventListener('memberUpdated', function() {
+        const btn = document.querySelector('.gh-btn-primary');
+        if (btn) {
+            const span = btn.querySelector('span');
+            const originalText = span.innerText;
+            span.innerText = 'Saved!';
+            btn.classList.add('gh-btn-green');
+
+            setTimeout(() => {
+                span.innerText = originalText;
+                btn.classList.remove('gh-btn-green');
+            }, 2000);
+        }
+    });
+</script>

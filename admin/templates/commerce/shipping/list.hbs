@@ -1,0 +1,90 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Shipping Zones</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn gh-btn-primary" 
+                    hx-get="/ghost/commerce/shipping/new" 
+                    hx-target=".site-content" 
+                    hx-push-url="true">
+                    <span>Add zone</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-main-section">
+            <div class="gh-main-section-block">
+                <h4 class="gh-main-section-header small bn">{{zone_count}} Shipping Zones</h4>
+                <div class="gh-main-section-content grey">
+                    {{#foreach zones}}
+                    <div class="gh-setting-content" style="border-bottom: 1px solid var(--lightgrey); padding: 16px 0;">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 style="margin: 0 0 8px 0;">{{name}}</h4>
+                                <div class="flex flex-wrap" style="gap: 8px;">
+                                    {{#each countries}}
+                                    <span class="gh-badge">{{name}}</span>
+                                    {{/each}}
+                                </div>
+                            </div>
+                            <div class="flex" style="gap: 8px;">
+                                <span class="gh-badge">{{mode}}</span>
+                                <button type="button" class="gh-btn gh-btn-icon" title="Edit" 
+                                    hx-get="/ghost/commerce/shipping/{{id}}/edit" 
+                                    hx-target=".site-content" 
+                                    hx-push-url="true">
+                                    <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2"/>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" fill="none" stroke="currentColor" stroke-width="2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        {{#if rates}}
+                        <div style="margin-top: 16px;">
+                            <table class="gh-list" style="width: 100%;">
+                                <thead>
+                                    <tr class="gh-list-row">
+                                        <th class="gh-list-header">Rate Name</th>
+                                        <th class="gh-list-header">Min Order</th>
+                                        <th class="gh-list-header">Max Order</th>
+                                        <th class="gh-list-header">Shipping Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{#each rates}}
+                                    <tr class="gh-list-row">
+                                        <td class="gh-list-data">{{name}}</td>
+                                        <td class="gh-list-data">{{#if dollar_min}}${{dollar_min}}{{else}}—{{/if}}</td>
+                                        <td class="gh-list-data">{{#if dollar_max}}${{dollar_max}}{{else}}No limit{{/if}}</td>
+                                        <td class="gh-list-data">
+                                            {{#if dollar_rate}}
+                                                {{#is dollar_rate "0.00"}}
+                                                <span class="gh-badge gh-badge-green">Free</span>
+                                                {{else}}
+                                                ${{dollar_rate}}
+                                                {{/is}}
+                                            {{else}}
+                                            Free
+                                            {{/if}}
+                                        </td>
+                                    </tr>
+                                    {{/each}}
+                                </tbody>
+                            </table>
+                        </div>
+                        {{/if}}
+                    </div>
+                    {{else}}
+                    <p class="gh-members-empty">No shipping zones configured. Add a zone to enable shipping.</p>
+                    {{/foreach}}
+                </div>
+            </div>
+        </div>
+    </section>
+</section>

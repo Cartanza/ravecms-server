@@ -1,0 +1,71 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Discounts</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <a href="/ghost/commerce/discounts/new" class="gh-btn gh-btn-primary"><span>New discount</span></a>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <table class="gh-list">
+                <thead>
+                    <tr class="gh-list-row">
+                        <th class="gh-list-header">{{discount_count}} discounts</th>
+                        <th class="gh-list-header">Code</th>
+                        <th class="gh-list-header">Type</th>
+                        <th class="gh-list-header">Amount</th>
+                        <th class="gh-list-header">Uses</th>
+                        <th class="gh-list-header">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#foreach discounts}}
+                    <tr class="gh-list-row gh-posts-list-item">
+                        <td class="gh-list-data">
+                            <a href="/ghost/commerce/discounts/{{id}}" class="view gh-posts-list-item-title">
+                                <h3 class="gh-content-entry-title">
+                                    {{title}}
+                                </h3>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <code class="gh-list-code">{{code}}</code>
+                        </td>
+                        <td class="gh-list-data">
+                            <span class="gh-badge">{{discount_type}}</span>
+                        </td>
+                        <td class="gh-list-data">
+                            {{#match discount_type "percentage"}}
+                            {{amount}}%
+                            {{else}}
+                            {{formatPrice amount}}
+                            {{/match}}
+                        </td>
+                        <td class="gh-list-data">
+                            <span class="middarkgrey">{{uses}}</span>
+                        </td>
+                        <td class="gh-list-data">
+                            {{#if automatic}}
+                            <span class="gh-badge gh-badge-green">Auto</span>
+                            {{else}}
+                            <span class="gh-badge">Manual</span>
+                            {{/if}}
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr class="gh-list-row">
+                        <td class="gh-list-data" colspan="6">
+                            <p class="gh-members-empty">No discounts yet. Create your first discount to start offering deals.</p>
+                        </td>
+                    </tr>
+                    {{/foreach}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>

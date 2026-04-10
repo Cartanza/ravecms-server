@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "DELETE FROM cartanza_affiliate_payouts WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "cd7bc8c5c12a462ef5b0e54259ff7bdff7da8983c05ee702556f429b98e06f12"
+}

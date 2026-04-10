@@ -1,0 +1,104 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            SELECT o.id as \"id!\", o.customers_id as \"customers_id!\", c.email as customer_email,\n                   CONCAT(c.first_name, ' ', c.last_name) as customer_name,\n                   o.financial_status, o.fulfillment_status, o.total_price, o.cancelled as \"cancelled!\",\n                   o.created_at as \"created_at!\"\n            FROM cartanza_orders o\n            LEFT JOIN cartanza_customers c ON o.customers_id = c.id\n            WHERE o.customers_id = ?\n            ORDER BY o.created_at DESC\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "customers_id!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_email",
+        "type_info": {
+          "type": "VarString",
+          "flags": "UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 1280
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "customer_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "financial_status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 64
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "fulfillment_status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 64
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "total_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "cancelled!",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "NOT_NULL",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_at!",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "445efdb56b9f79b5b358ec030f29b6ed8730a19961b9ea69b674e080031f76f7"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE settings SET value = ?, updated_at = ?, updated_by = '1' WHERE `key` = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "a580eed90172e27e4c652e0999b833d6f54292d7a87741f8f001fc37e22227a0"
+}

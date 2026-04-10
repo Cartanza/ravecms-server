@@ -1,0 +1,54 @@
+<div id="openai-modal" class="hidden fixed inset-0 z-[1000] flex items-center justify-center admin-x-base admin-x-settings">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md transition-opacity duration-200 opacity-0" id="openai-modal-overlay"></div>
+    <div class="relative w-full bg-white dark:bg-grey-950 border border-grey-200 dark:border-grey-900 rounded-xl shadow-2xl p-8 max-h-[90vh] overflow-y-auto transform transition-all duration-200 scale-95 opacity-0" id="openai-modal-content" style="max-width: 60%;">
+        <div class="flex items-center justify-between mb-8">
+            <h2 class="text-3xl font-bold text-black dark:text-white">OpenAI Settings</h2>
+            <button id="openai-modal-close-top" class="text-grey-500 hover:text-black dark:hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        
+        <form id="openai-settings-form" class="space-y-6">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-grey-600 dark:text-grey-500 uppercase tracking-wider mb-2">API Key</label>
+                    <div class="relative flex items-center">
+                        <input type="password" id="openai_api_key" name="openai_api_key" 
+                            class="w-full bg-grey-50 dark:bg-grey-900 border border-grey-300 dark:border-grey-800 rounded-lg px-3 py-2.5 text-black dark:text-white focus:border-green outline-none transition-colors pr-12" 
+                            placeholder="sk-...">>
+                        <button type="button" id="toggle-openai-key" class="absolute right-3 text-grey-500 hover:text-grey-700 dark:hover:text-grey-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        </button>
+                    </div>
+                    <p class="text-xs text-grey-500 mt-2">Find or generate your API key in the <a href="https://platform.openai.com/api-keys" target="_blank" class="text-green hover:underline">OpenAI Dashboard</a>.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-grey-600 dark:text-grey-500 uppercase tracking-wider mb-2">Text Model</label>
+                        <select name="openai_text_model" id="openai_text_model" class="w-full bg-grey-50 dark:bg-grey-900 border border-grey-300 dark:border-grey-800 rounded-lg px-3 py-2.5 text-black dark:text-white focus:border-green outline-none transition-colors">
+                            <option value="gpt-4o">GPT-4o</option>
+                            <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                            <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-grey-600 dark:text-grey-500 uppercase tracking-wider mb-2">Image Model</label>
+                        <select name="openai_image_model" id="openai_image_model" class="w-full bg-grey-50 dark:bg-grey-900 border border-grey-300 dark:border-grey-800 rounded-lg px-3 py-2.5 text-black dark:text-white focus:border-green outline-none transition-colors">
+                            <option value="gpt-image-1-mini">gpt-image-1-mini</option>
+                            <option value="gpt-image-1.5">gpt-image-1.5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-6 border-t border-grey-100 dark:border-grey-900">
+                <button type="button" id="openai-modal-cancel" class="px-6 py-2 rounded-lg font-bold border border-grey-300 dark:border-grey-800 hover:border-grey-400 dark:hover:border-grey-700 transition-colors text-black dark:text-white">Cancel</button>
+                <button type="submit" id="openai-modal-save" class="px-6 py-2 rounded-lg font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-80 transition-colors flex items-center gap-2">
+                    <span>Save</span>
+                    <span class="loader hidden w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full animate-spin"></span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

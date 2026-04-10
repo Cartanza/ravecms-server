@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT value FROM cartanza_settings WHERE `key` = 'zones'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "value",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "0d4c99afc7139923c7b36e33bbd7c81d77ac9163b6b99a6f48e54cc2cd41a962"
+}

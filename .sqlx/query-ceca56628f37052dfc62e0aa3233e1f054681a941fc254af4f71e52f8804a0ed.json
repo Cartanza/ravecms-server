@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        INSERT INTO snippets (id, name, mobiledoc, lexical, created_at, updated_at)\n        VALUES (?, ?, ?, ?, ?, ?)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "ceca56628f37052dfc62e0aa3233e1f054681a941fc254af4f71e52f8804a0ed"
+}

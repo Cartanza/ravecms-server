@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO webhooks (id, event, target_url, name, secret, integration_id, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "eac9f44eb0af1b5a7b84e707869b7d6e84beb0cb298761f1376473d0e08f536a"
+}

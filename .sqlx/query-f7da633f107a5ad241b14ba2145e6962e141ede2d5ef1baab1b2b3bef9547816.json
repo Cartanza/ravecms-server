@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT m.id FROM members m\n         JOIN cartanza_customers c ON m.id = c.member_id\n         JOIN cartanza_orders o ON c.id = o.customers_id\n         WHERE o.id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f7da633f107a5ad241b14ba2145e6962e141ede2d5ef1baab1b2b3bef9547816"
+}

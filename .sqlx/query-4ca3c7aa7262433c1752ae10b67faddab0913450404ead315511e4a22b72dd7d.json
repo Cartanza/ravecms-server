@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_settings (`key`, value) VALUES ('rules', ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "4ca3c7aa7262433c1752ae10b67faddab0913450404ead315511e4a22b72dd7d"
+}

@@ -1,0 +1,44 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT option_1_id, option_2_id, option_3_id FROM cartanza_products WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "option_1_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "option_2_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "option_3_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY",
+          "max_size": 96
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "547166d076dd39117360b94a101b8b6c35eb54f65b555123be21514d7c435938"
+}

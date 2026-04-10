@@ -1,0 +1,44 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT iso_code, symbol, name FROM cartanza_currencies WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "iso_code",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 12
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "symbol",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 24
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 252
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "374aeb3dcc74cccd44d0a1b3999bb9c8a61dd009dd2dcff658946eabf53d6ae7"
+}

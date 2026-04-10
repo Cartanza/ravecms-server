@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT product_id FROM posts_products WHERE post_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "719437ad8baf98af0ff1fbd206224d715396a68dec181dc18026b8bf8f66f6d7"
+}

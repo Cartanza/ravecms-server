@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE newsletters SET name = ?, description = ?, status = ?, updated_at = NOW() WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "48888ac9c405f8ba462144f2ebe225c2e335f57fcfb9a356a887a3074d6b6078"
+}

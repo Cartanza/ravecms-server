@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO api_keys (id, type, secret, integration_id, created_at, created_by) VALUES (?, 'content', ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "b453289988512501f6732d34c002263cdaf838bceeb471ee9e09cd20dbd958ca"
+}

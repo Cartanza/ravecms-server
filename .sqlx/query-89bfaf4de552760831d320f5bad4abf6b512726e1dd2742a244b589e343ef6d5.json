@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        UPDATE users\n        SET name = ?, slug = ?, email = ?, profile_image = ?, cover_image = ?, bio = ?, website = ?, location = ?, facebook = ?, twitter = ?, meta_title = ?, meta_description = ?, status = ?,\n            accessibility = ?, tour = ?, comment_notifications = ?, free_member_signup_notification = ?, paid_subscription_started_notification = ?, paid_subscription_canceled_notification = ?,\n            mention_notifications = ?, recommendation_notifications = ?, milestone_notifications = ?, donation_notifications = ?\n        WHERE id = ?\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 24
+    },
+    "nullable": []
+  },
+  "hash": "89bfaf4de552760831d320f5bad4abf6b512726e1dd2742a244b589e343ef6d5"
+}

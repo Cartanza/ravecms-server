@@ -1,0 +1,128 @@
+<style>
+    .gh-view-link {
+        display: inline-flex;
+        align-items: center;
+        color: #738a94;
+        font-size: 1.3rem;
+        font-weight: 400;
+        text-decoration: none;
+        margin-top: 2px;
+    }
+
+    .gh-view-link:hover {
+        color: var(--blue);
+    }
+
+    .gh-view-link svg {
+        margin-left: 4px;
+        stroke-width: 2.5px;
+    }
+</style>
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/tags" hx-get="/ghost/tags" hx-target=".site-content" hx-push-url="true">Tags</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{tag.name}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if tag.name}}{{tag.name}}{{else}}Untitled Tag{{/if}}
+            </h2>
+            {{#if tag.slug}}
+            <a href="/tag/{{tag.slug}}" target="_blank" class="gh-view-link">
+                View <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+            {{/if}}
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn gh-btn-primary"
+                    hx-post="/ghost/tag/{{tag.id}}/edit"
+                    hx-include="#tag-form"
+                    hx-target=".site-content">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <div class="view-container">
+        <form id="tag-form">
+            <div class="gh-main-section">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Tag Details</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="name">Name</label>
+                                <input type="text" id="name" name="name" class="gh-input" value="{{tag.name}}" placeholder="Tag name" required>
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="slug">Slug</label>
+                                <input type="text" id="slug" name="slug" class="gh-input" value="{{tag.slug}}" placeholder="tag-slug">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="description">Description</label>
+                                <textarea id="description" name="description" class="gh-input" rows="4" placeholder="Tag description">{{tag.description}}</textarea>
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="accent_color">Color</label>
+                                <div class="gh-input-append">
+                                    <input type="text" id="accent_color" name="accent_color" class="gh-input" value="{{tag.accent_color}}" placeholder="abcdef">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Feature Image</h4>
+                    <div class="gh-main-section-content grey">
+                        {{#if tag.feature_image}}
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Current Image</label>
+                                <div style="max-width: 400px;">
+                                    <img src="{{tag.feature_image}}" alt="{{tag.name}}" style="width: 100%; border-radius: 4px;">
+                                </div>
+                            </div>
+                        </div>
+                        {{/if}}
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="feature_image">Image URL</label>
+                                <input type="text" id="feature_image" name="feature_image" class="gh-input" value="{{tag.feature_image}}" placeholder="https://example.com/image.jpg">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+    document.body.addEventListener('tagUpdated', function() {
+        const btn = document.querySelector('.gh-btn-primary');
+        if (btn) {
+            const span = btn.querySelector('span');
+            const originalText = span.innerText;
+            span.innerText = 'Saved!';
+            btn.classList.add('gh-btn-green');
+            
+            setTimeout(() => {
+                span.innerText = originalText;
+                btn.classList.remove('gh-btn-green');
+            }, 2000);
+        }
+    });
+</script>

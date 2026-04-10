@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        INSERT INTO actions (id, resource_id, resource_type, actor_id, actor_type, event, context, created_at)\n        VALUES (?, ?, ?, ?, ?, ?, ?, NOW())\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "83a70d989bee968603f10be7cca51fc15e285ed424bf55b73905419acbd699ef"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE settings SET value = ?, updated_at = ? WHERE `key` = 'active_theme'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "6a83f8ba1f3ce696bade95d0ef32a7197fb3f4a8f4a33898c12c9db3ab34a496"
+}

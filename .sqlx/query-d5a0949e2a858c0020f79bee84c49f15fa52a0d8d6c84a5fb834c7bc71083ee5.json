@@ -1,0 +1,74 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        SELECT \n            c.email as \"email!\",\n            c.first_name,\n            p.title as \"title!\",\n            v.starts_at,\n            p.slug as \"slug!\",\n            o.token as \"token!\"\n        FROM cartanza_products p\n        JOIN cartanza_variants v ON v.products_id = p.id\n        JOIN cartanza_order_items oi ON oi.variants_id = v.id\n        JOIN cartanza_orders o ON oi.orders_id = o.id\n        JOIN cartanza_customers c ON o.customers_id = c.id\n        WHERE DATE(v.starts_at) <> CURDATE()\n        AND (\n            (v.reminder_1_days > 0 AND DATE(v.starts_at - INTERVAL v.reminder_1_days DAY) = CURDATE())\n            OR (v.reminder_2_days > 0 AND DATE(v.starts_at - INTERVAL v.reminder_2_days DAY) = CURDATE())\n            OR (v.reminder_3_days > 0 AND DATE(v.starts_at - INTERVAL v.reminder_3_days DAY) = CURDATE())\n            OR (v.reminder_4_days > 0 AND DATE(v.starts_at - INTERVAL v.reminder_4_days DAY) = CURDATE())\n        )\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 1280
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "first_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "starts_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "slug!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "token!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 1020
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "d5a0949e2a858c0020f79bee84c49f15fa52a0d8d6c84a5fb834c7bc71083ee5"
+}

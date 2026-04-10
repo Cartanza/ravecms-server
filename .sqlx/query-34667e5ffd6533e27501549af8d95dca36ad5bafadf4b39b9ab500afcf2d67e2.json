@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            UPDATE cartanza_discounts\n            SET code = ?, title = ?, type = ?, amount = ?, limit_value = ?, automatic = ?\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "34667e5ffd6533e27501549af8d95dca36ad5bafadf4b39b9ab500afcf2d67e2"
+}

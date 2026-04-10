@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO settings (`key`, value, `group`, `type`, created_at, updated_at) \n                     VALUES (?, ?, 'custom_theme', 'string', ?, ?) \n                     ON DUPLICATE KEY UPDATE value = ?, updated_at = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "4cdbb05a96e81eb79857855fd7e085b4be220dfb6b66c8e7bdc7284e17eb701b"
+}

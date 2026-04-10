@@ -1,0 +1,103 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if search}}
+                    Search matching "{{search}}"
+                {{else}}
+                    Customers
+                {{/if}}
+            </h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-bottom-row">
+                <input class="gh-input gh-posts-list-search" type="text" placeholder="Search customers..." name="search" hx-get="/ghost/commerce/customers" hx-target=".site-content" hx-push-url="true" hx-trigger="keyup changed delay:400ms" {{#if search}}value="{{search}}"{{/if}}>
+            </div>
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn"><span>Export</span></button>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <table class="gh-list">
+                <thead>
+                    <tr class="gh-list-row">
+                        <th class="gh-list-header">{{customer_count}} customers</th>
+                        <th class="gh-list-header">Email</th>
+                        <th class="gh-list-header">Phone</th>
+                        <th class="gh-list-header">Status</th>
+                        <th class="gh-list-header">Marketing</th>
+                        <th class="gh-list-header">Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#foreach customers}}
+                    <tr class="gh-list-row gh-posts-list-item">
+                        <td class="gh-list-data">
+                            <a href="/ghost/commerce/customers/{{id}}" hx-get="/ghost/commerce/customers/{{id}}" hx-target=".site-content" hx-push-url="true" class="view gh-posts-list-item-title">
+                                <h3 class="gh-content-entry-title">
+                                    {{#if first_name}}{{first_name}} {{last_name}}{{else}}{{email}}{{/if}}
+                                </h3>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="mailto:{{email}}" class="midgrey">{{email}}</a>
+                        </td>
+                        <td class="gh-list-data">
+                            {{#if phone}}{{phone}}{{else}}<span class="midgrey">—</span>{{/if}}
+                        </td>
+                        <td class="gh-list-data">
+                            <span class="gh-badge {{#if status}}{{status}}{{else}}active{{/if}}">
+                                {{#if status}}{{status}}{{else}}Active{{/if}}
+                            </span>
+                        </td>
+                        <td class="gh-list-data">
+                            {{#if accepts_marketing}}
+                            <span class="gh-badge gh-badge-green">Subscribed</span>
+                            {{else}}
+                            <span class="gh-badge gh-badge-draft">No</span>
+                            {{/if}}
+                        </td>
+                        <td class="gh-list-data">
+                            <div class="middarkgrey f8">{{date created_at format="DD MMM YYYY"}}</div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr class="gh-list-row">
+                        <td class="gh-list-data" colspan="6">
+                            <p class="gh-members-empty">No customers yet.</p>
+                        </td>
+                    </tr>
+                    {{/foreach}}
+                </tbody>
+            </table>
+            {{#if total_pages}}
+            {{#if (gt total_pages 1)}}
+            <div class="gh-pagination">
+                <div class="gh-pagination-group gh-pagination-nav">
+                    {{#if has_prev}}
+                    <a class="gh-pagination-action" href="{{prev_url}}" hx-get="{{prev_url}}" hx-target=".site-content" hx-push-url="true" title="Previous page">
+                        <svg width="10" height="10" viewBox="0 0 14 23" xmlns="http://www.w3.org/2000/svg"><path d="M12.5756 1.45462C12.8529 1.74002 13.0055 2.12392 12.9999 2.52188C12.9942 2.91984 12.8308 3.29927 12.5456 3.5767L4.39603 11.5052L12.5456 19.4338C12.8262 19.7122 12.9856 20.0902 12.9892 20.4856C12.9928 20.881 12.8403 21.2618 12.5648 21.5453C12.2893 21.8288 11.9132 21.9921 11.518 21.9997C11.1229 22.0073 10.7407 21.8586 10.4546 21.5858L1.63451 13.006C1.43419 12.8107 1.27487 12.5774 1.16591 12.3197C1.05696 12.0619 1.00055 11.7851 1 11.5052C0.9997 11.2253 1.05572 10.9481 1.16473 10.6903C1.27374 10.4325 1.4335 10.1992 1.63451 10.0045L10.4546 1.42461C10.7398 1.1472 11.1235 0.994521 11.5213 1.00015C11.9191 1.00578 12.2983 1.16926 12.5756 1.45462V1.45462Z" fill="currentColor"/></svg>
+                    </a>
+                    {{/if}}
+
+                    <div class="gh-pagination-pages">
+                        {{#foreach page_numbers}}
+                        <a class="gh-pagination-page {{#if is_current}}gh-pagination-page-active{{/if}}" href="{{url}}" hx-get="{{url}}" hx-target=".site-content" hx-push-url="true">{{number}}</a>
+                        {{/foreach}}
+                    </div>
+
+                    {{#if has_next}}
+                    <a class="gh-pagination-action" href="{{next_url}}" hx-get="{{next_url}}" hx-target=".site-content" hx-push-url="true" title="Next page">
+                        <svg width="10" height="10" viewBox="0 0 14 23" xmlns="http://www.w3.org/2000/svg"><path d="M1.42439 1.45462C1.14713 1.74002 0.994524 2.12392 1.00015 2.52188C1.00578 2.91984 1.16917 3.29927 1.4544 3.5767L9.60397 11.5052L1.4544 19.4338C1.17382 19.7122 1.01441 20.0902 1.01082 20.4856C1.00722 20.881 1.15973 21.2618 1.4352 21.5453C1.71067 21.8288 2.08685 21.9921 2.48198 21.9997C2.87711 22.0073 3.25927 21.8586 3.54541 21.5858L12.3655 13.006C12.5658 12.8107 12.7251 12.5774 12.8341 12.3197C12.943 12.0619 12.9995 11.7851 13 11.5052C13.0003 11.2253 12.9443 10.9481 12.8353 10.6903C12.7263 10.4325 12.5665 10.1992 12.3655 10.0045L3.54541 1.42461C3.26016 1.1472 2.87645 0.994521 2.47869 1.00015C2.08093 1.00578 1.70169 1.16926 1.42439 1.45462V1.45462Z" fill="currentColor"/></svg>
+                    </a>
+                    {{/if}}
+                </div>
+            </div>
+            {{/if}}
+            {{/if}}
+        </div>
+    </section>
+</section>

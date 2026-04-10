@@ -1,0 +1,14 @@
+<style>
+    .backdrop-blur-md {
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+</style>
+<div id="stripe-connect-modal" class="hidden fixed inset-0 flex items-center justify-center admin-x-base admin-x-settings text-black" style="z-index: 9999;">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md" id="stripe-connect-modal-overlay"></div>
+    <div class="relative w-full max-w-[520px] bg-white border border-grey-200 rounded-xl shadow-2xl p-8 max-h-[90vh] overflow-y-auto" id="stripe-modal-container">
+        <div id="stripe-modal-content">
+            <!-- Content injected via JS -->
+        </div>
+    </div>
+</div>

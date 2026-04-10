@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_products SET option_1_id = NULL, option_2_id = NULL, option_3_id = NULL WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "950b6104edbf62ed0ad365aab47c21e99bd0c95ea7c5f1189f9e09570ce6d8a3"
+}

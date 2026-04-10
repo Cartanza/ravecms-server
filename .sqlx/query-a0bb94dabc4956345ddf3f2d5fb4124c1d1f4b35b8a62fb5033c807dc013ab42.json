@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            UPDATE members \n            SET name = ?, email = ?, status = ?\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "a0bb94dabc4956345ddf3f2d5fb4124c1d1f4b35b8a62fb5033c807dc013ab42"
+}

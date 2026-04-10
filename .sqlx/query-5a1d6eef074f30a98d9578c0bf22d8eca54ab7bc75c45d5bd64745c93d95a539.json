@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "DELETE FROM brute WHERE `key` = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "5a1d6eef074f30a98d9578c0bf22d8eca54ab7bc75c45d5bd64745c93d95a539"
+}

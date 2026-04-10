@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO newsletters (id, uuid, name, description, status, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "13ce4b56b3aea0056a40e8250cc2d4fb54ba1b3c1719c3453e4418261e68dcb7"
+}

@@ -1,0 +1,94 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            SELECT id as \"id!\", email as \"email!\", first_name, last_name, phone, status,\n                   accepts_marketing as \"accepts_marketing!\", created_at as \"created_at!\"\n            FROM cartanza_customers\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "email!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 1280
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "first_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "last_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "phone",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 60
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 60
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "accepts_marketing!",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "NOT_NULL",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at!",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "c75dc4abbb4d635c068c24f0db896a67d79ed7d72769f113b0202b871e0478ef"
+}

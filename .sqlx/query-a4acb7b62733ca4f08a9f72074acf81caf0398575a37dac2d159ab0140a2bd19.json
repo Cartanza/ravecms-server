@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        UPDATE snippets\n        SET name = ?,\n            mobiledoc = COALESCE(?, mobiledoc),\n            lexical = COALESCE(?, lexical),\n            updated_at = ?\n        WHERE id = ?\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "a4acb7b62733ca4f08a9f72074acf81caf0398575a37dac2d159ab0140a2bd19"
+}

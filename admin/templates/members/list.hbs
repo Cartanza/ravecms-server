@@ -1,0 +1,54 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Members</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <a href="/ghost/members/new" hx-get="/ghost/members/new" hx-target=".site-content" hx-push-url="true" class="gh-btn gh-btn-primary"><span>New member</span></a>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <table class="gh-list">
+                <thead>
+                    <tr class="gh-list-row">
+                        <th class="gh-list-header">{{member_count}} members</th>
+                        <th class="gh-list-header">Status</th>
+                        <th class="gh-list-header">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#foreach members}}
+                    <tr class="gh-list-row gh-members-list-row">
+                        <td class="gh-list-data">
+                            <a href="/ghost/members/{{id}}" hx-get="/ghost/members/{{id}}" hx-target=".site-content" hx-push-url="true" class="view">
+                                <div class="flex items-center gh-members-list-name-container">
+                                    <div class="w-80">
+                                        <h3 class="ma0 pa0 gh-members-list-name">
+                                            {{#if name}}{{name}}{{else}}No name{{/if}}
+                                        </h3>
+                                        <p class="ma0 pa0 middarkgrey f8 gh-members-list-email">{{email}}</p>
+                                    </div>
+                                </div>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/members/{{id}}" hx-get="/ghost/members/{{id}}" hx-target=".site-content" hx-push-url="true" class="view">
+                                <span class="gh-members-list-status">{{status}}</span>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/members/{{id}}" hx-get="/ghost/members/{{id}}" hx-target=".site-content" hx-push-url="true" class="view">
+                                <div class="middarkgrey f8">{{date created_at format="DD MMM YYYY"}}</div>
+                            </a>
+                        </td>
+                    </tr>
+                    {{/foreach}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>

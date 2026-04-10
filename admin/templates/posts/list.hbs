@@ -1,0 +1,206 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Posts</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <a href="/ghost/post" hx-get="/ghost/post" hx-target=".site-content" hx-push-url="true" class="gh-btn gh-btn-primary"><span>New post</span></a>
+            </div>
+        </section>
+    </header>
+
+    <!-- Filter tabs + Search -->
+    <div class="gh-contentfilter" style="display: flex; align-items: center; gap: 0; border-bottom: 1px solid var(--lightgrey); margin-bottom: 20px;">
+        <a href="/ghost/posts" hx-get="/ghost/posts" hx-target=".site-content" hx-push-url="true" 
+           class="gh-contentfilter-menu-trigger {{#if is_all}}active{{/if}}" 
+           style="padding: 12px 16px; text-decoration: none; color: {{#if is_all}}var(--black){{else}}var(--midgrey){{/if}}; border-bottom: 2px solid {{#if is_all}}var(--black){{else}}transparent{{/if}}; font-weight: {{#if is_all}}600{{else}}400{{/if}};">
+            All posts
+        </a>
+        <a href="/ghost/posts?type=published" hx-get="/ghost/posts?type=published" hx-target=".site-content" hx-push-url="true"
+           class="gh-contentfilter-menu-trigger {{#if is_published}}active{{/if}}"
+           style="padding: 12px 16px; text-decoration: none; color: {{#if is_published}}var(--black){{else}}var(--midgrey){{/if}}; border-bottom: 2px solid {{#if is_published}}var(--black){{else}}transparent{{/if}}; font-weight: {{#if is_published}}600{{else}}400{{/if}};">
+            Published
+        </a>
+        <a href="/ghost/posts?type=scheduled" hx-get="/ghost/posts?type=scheduled" hx-target=".site-content" hx-push-url="true"
+           class="gh-contentfilter-menu-trigger {{#if is_scheduled}}active{{/if}}"
+           style="padding: 12px 16px; text-decoration: none; color: {{#if is_scheduled}}var(--black){{else}}var(--midgrey){{/if}}; border-bottom: 2px solid {{#if is_scheduled}}var(--black){{else}}transparent{{/if}}; font-weight: {{#if is_scheduled}}600{{else}}400{{/if}};">
+            Scheduled
+        </a>
+        <a href="/ghost/posts?type=draft" hx-get="/ghost/posts?type=draft" hx-target=".site-content" hx-push-url="true"
+           class="gh-contentfilter-menu-trigger {{#if is_draft}}active{{/if}}"
+           style="padding: 12px 16px; text-decoration: none; color: {{#if is_draft}}var(--black){{else}}var(--midgrey){{/if}}; border-bottom: 2px solid {{#if is_draft}}var(--black){{else}}transparent{{/if}}; font-weight: {{#if is_draft}}600{{else}}400{{/if}};">
+            Drafts
+        </a>
+        <!-- Spacer -->
+        <div style="flex: 1;"></div>
+        <!-- Search field -->
+        <div style="position: relative; margin-right: 4px;">
+            <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--midgrey); pointer-events: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text"
+                   id="gh-posts-search"
+                   placeholder="Search by title..."
+                   value="{{search}}"
+                   style="padding: 7px 12px 7px 32px; border: 1px solid var(--lightgrey); border-radius: 6px; font-size: 13px; width: 200px; outline: none; background: var(--white); color: var(--darkgrey); transition: border-color 0.15s ease, box-shadow 0.15s ease;"
+                   onfocus="this.style.borderColor='var(--blue)'; this.style.boxShadow='0 0 0 3px rgba(62,176,239,0.15)';"
+                   onblur="this.style.borderColor='var(--lightgrey)'; this.style.boxShadow='none';"
+            />
+        </div>
+    </div>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <ol class="gh-list">
+                <li class="gh-list-row gh-list-header">
+                    <div class="gh-list-header gh-posts-list-header">
+                        {{total_count}} {{filter}} posts
+                        {{#if search}}
+                            <span style="color: var(--midgrey); font-weight: 400;"> matching "{{search}}"</span>
+                        {{/if}}
+                    </div>
+                    <div class="gh-list-header gh-posts-list-status">Status</div>
+                </li>
+                {{#foreach posts}}
+                <li class="gh-list-row gh-posts-list-item gh-post-list-plain-status">
+                    <a href="/ghost/post/{{id}}/edit" hx-get="/ghost/post/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="permalink gh-list-data gh-post-list-title">
+                        <h3 class="gh-content-entry-title">
+                            {{title}}
+                        </h3>
+                        <p class="gh-content-entry-meta">
+                            <span class="gh-content-entry-author">By {{#if author_name}}{{author_name}}{{else}}Anonymous{{/if}} -</span>
+                            {{#match status "published"}}
+                            <span class="gh-content-entry-date">{{date published_at format="DD MMM YYYY"}}</span>
+                            {{else}}
+                            <span class="gh-content-entry-date">{{date updated_at format="DD MMM YYYY"}}</span>
+                            {{/match}}
+                        </p>
+                        <p class="gh-content-entry-status">
+                            {{#match status "published"}}
+                                <span class="published">Published</span>
+                            {{else}}
+                                {{#match status "scheduled"}}
+                                    <span class="scheduled" style="color: var(--blue);">Scheduled</span>
+                                {{else}}
+                                    <span class="draft">Draft</span>
+                                {{/match}}
+                            {{/match}}
+                        </p>
+                    </a>
+                    <a href="/ghost/post/{{id}}/edit" hx-get="/ghost/post/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="permalink gh-list-data gh-post-list-button" title="Edit post">
+                        <span class="gh-post-list-cta edit">
+                            <svg viewBox="0 0 24 24"><path d="M12.667 14.136l-3.712.531.53-3.713 9.546-9.546a2.25 2.25 0 013.182 3.182z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path><path d="M19.122 14.25v7.5a1.5 1.5 0 01-1.5 1.5h-15a1.5 1.5 0 01-1.5-1.5v-15a1.5 1.5 0 011.5-1.5h7.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
+                        </span>
+                    </a>
+                </li>
+                {{else}}
+                <li class="gh-list-row">
+                    <div class="gh-list-data" style="padding: 40px; text-align: center; width: 100%;">
+                        {{#if search}}
+                            <p class="gh-members-empty">No posts matching "{{search}}" found.</p>
+                        {{else}}
+                            <p class="gh-members-empty">No {{filter}} posts found.</p>
+                        {{/if}}
+                    </div>
+                </li>
+                {{/foreach}}
+            </ol>
+        </div>
+
+        <!-- Pagination -->
+        {{#if (gt total_pages 1)}}
+        <nav class="gh-pagination" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 20px 0; margin-top: 10px; border-top: 1px solid var(--lightgrey);">
+            {{#if has_prev}}
+                <a href="{{prev_url}}" hx-get="{{prev_url}}" hx-target=".site-content" hx-push-url="true"
+                   class="gh-btn gh-btn-outline gh-btn-icon gh-btn-pagination"
+                   style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 6px; text-decoration: none; border: 1px solid var(--lightgrey); color: var(--darkgrey); transition: all 0.15s ease;"
+                   title="Previous page">
+                    <svg width="10" height="10" viewBox="0 0 14 23" xmlns="http://www.w3.org/2000/svg"><path d="M12.5756 1.45462C12.8529 1.74002 13.0055 2.12392 12.9999 2.52188C12.9942 2.91984 12.8308 3.29927 12.5456 3.5767L4.39603 11.5052L12.5456 19.4338C12.8262 19.7122 12.9856 20.0902 12.9892 20.4856C12.9928 20.881 12.8403 21.2618 12.5648 21.5453C12.2893 21.8288 11.9132 21.9921 11.518 21.9997C11.1229 22.0073 10.7407 21.8586 10.4546 21.5858L1.63451 13.006C1.43419 12.8107 1.27487 12.5774 1.16591 12.3197C1.05696 12.0619 1.00055 11.7851 1 11.5052C0.9997 11.2253 1.05572 10.9481 1.16473 10.6903C1.27374 10.4325 1.4335 10.1992 1.63451 10.0045L10.4546 1.42461C10.7398 1.1472 11.1235 0.994521 11.5213 1.00015C11.9191 1.00578 12.2983 1.16926 12.5756 1.45462V1.45462Z" fill="currentColor"/></svg>
+                </a>
+            {{else}}
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--whitegrey); color: var(--lightgrey); cursor: not-allowed;">
+                    <svg width="10" height="10" viewBox="0 0 14 23" xmlns="http://www.w3.org/2000/svg"><path d="M12.5756 1.45462C12.8529 1.74002 13.0055 2.12392 12.9999 2.52188C12.9942 2.91984 12.8308 3.29927 12.5456 3.5767L4.39603 11.5052L12.5456 19.4338C12.8262 19.7122 12.9856 20.0902 12.9892 20.4856C12.9928 20.881 12.8403 21.2618 12.5648 21.5453C12.2893 21.8288 11.9132 21.9921 11.518 21.9997C11.1229 22.0073 10.7407 21.8586 10.4546 21.5858L1.63451 13.006C1.43419 12.8107 1.27487 12.5774 1.16591 12.3197C1.05696 12.0619 1.00055 11.7851 1 11.5052C0.9997 11.2253 1.05572 10.9481 1.16473 10.6903C1.27374 10.4325 1.4335 10.1992 1.63451 10.0045L10.4546 1.42461C10.7398 1.1472 11.1235 0.994521 11.5213 1.00015C11.9191 1.00578 12.2983 1.16926 12.5756 1.45462V1.45462Z" fill="currentColor"/></svg>
+                </span>
+            {{/if}}
+
+            {{#foreach page_numbers}}
+                {{#if is_current}}
+                    <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 6px; background: var(--black); color: var(--white); font-size: 13px; font-weight: 600;">
+                        {{number}}
+                    </span>
+                {{else}}
+                    <a href="{{url}}" hx-get="{{url}}" hx-target=".site-content" hx-push-url="true"
+                       style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 6px; text-decoration: none; color: var(--darkgrey); font-size: 13px; font-weight: 400; border: 1px solid var(--lightgrey); transition: all 0.15s ease;"
+                       onmouseover="this.style.borderColor='var(--midgrey)'; this.style.background='var(--whitegrey-l2)';"
+                       onmouseout="this.style.borderColor='var(--lightgrey)'; this.style.background='transparent';">
+                        {{number}}
+                    </a>
+                {{/if}}
+            {{/foreach}}
+
+            {{#if has_next}}
+                <a href="{{next_url}}" hx-get="{{next_url}}" hx-target=".site-content" hx-push-url="true"
+                   class="gh-btn gh-btn-outline gh-btn-icon gh-btn-pagination"
+                   style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 6px; text-decoration: none; border: 1px solid var(--lightgrey); color: var(--darkgrey); transition: all 0.15s ease;"
+                   title="Next page">
+                    <svg width="10" height="10" viewBox="0 0 14 23" xmlns="http://www.w3.org/2000/svg"><path d="M1.42439 1.45462C1.14713 1.74002 0.994524 2.12392 1.00015 2.52188C1.00578 2.91984 1.16917 3.29927 1.4544 3.5767L9.60397 11.5052L1.4544 19.4338C1.17382 19.7122 1.01441 20.0902 1.01082 20.4856C1.00722 20.881 1.15973 21.2618 1.4352 21.5453C1.71067 21.8288 2.08685 21.9921 2.48198 21.9997C2.87711 22.0073 3.25927 21.8586 3.54541 21.5858L12.3655 13.006C12.5658 12.8107 12.7251 12.5774 12.8341 12.3197C12.943 12.0619 12.9995 11.7851 13 11.5052C13.0003 11.2253 12.9443 10.9481 12.8353 10.6903C12.7263 10.4325 12.5665 10.1992 12.3655 10.0045L3.54541 1.42461C3.26016 1.1472 2.87645 0.994521 2.47869 1.00015C2.08093 1.00578 1.70169 1.16926 1.42439 1.45462V1.45462Z" fill="currentColor"/></svg>
+                </a>
+            {{else}}
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--whitegrey); color: var(--lightgrey); cursor: not-allowed;">
+                    <svg width="10" height="10" viewBox="0 0 14 23" xmlns="http://www.w3.org/2000/svg"><path d="M1.42439 1.45462C1.14713 1.74002 0.994524 2.12392 1.00015 2.52188C1.00578 2.91984 1.16917 3.29927 1.4544 3.5767L9.60397 11.5052L1.4544 19.4338C1.17382 19.7122 1.01441 20.0902 1.01082 20.4856C1.00722 20.881 1.15973 21.2618 1.4352 21.5453C1.71067 21.8288 2.08685 21.9921 2.48198 21.9997C2.87711 22.0073 3.25927 21.8586 3.54541 21.5858L12.3655 13.006C12.5658 12.8107 12.7251 12.5774 12.8341 12.3197C12.943 12.0619 12.9995 11.7851 13 11.5052C13.0003 11.2253 12.9443 10.9481 12.8353 10.6903C12.7263 10.4325 12.5665 10.1992 12.3655 10.0045L3.54541 1.42461C3.26016 1.1472 2.87645 0.994521 2.47869 1.00015C2.08093 1.00578 1.70169 1.16926 1.42439 1.45462V1.45462Z" fill="currentColor"/></svg>
+                </span>
+            {{/if}}
+
+            <span style="margin-left: 12px; font-size: 12px; color: var(--midgrey);">
+                Page {{page}} of {{total_pages}}
+            </span>
+        </nav>
+        {{/if}}
+    </section>
+</section>
+
+<script>
+(function() {
+    var searchInput = document.getElementById('gh-posts-search');
+    if (!searchInput) return;
+    var debounceTimer;
+    searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        var value = this.value.trim();
+        debounceTimer = setTimeout(function() {
+            // Build URL preserving current filter
+            var params = new URLSearchParams(window.location.search);
+            if (value) {
+                params.set('search', value);
+            } else {
+                params.delete('search');
+            }
+            params.delete('page'); // Reset to page 1 on new search
+            var url = '/ghost/posts';
+            var qs = params.toString();
+            if (qs) url += '?' + qs;
+            htmx.ajax('GET', url, {target: '.site-content', pushUrl: true});
+        }, 400);
+    });
+    // Handle Enter key
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            clearTimeout(debounceTimer);
+            var value = this.value.trim();
+            var params = new URLSearchParams(window.location.search);
+            if (value) {
+                params.set('search', value);
+            } else {
+                params.delete('search');
+            }
+            params.delete('page');
+            var url = '/ghost/posts';
+            var qs = params.toString();
+            if (qs) url += '?' + qs;
+            htmx.ajax('GET', url, {target: '.site-content', pushUrl: true});
+        }
+    });
+})();
+</script>

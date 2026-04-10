@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_product_vendors (id, title, created_at) VALUES (?, ?, NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "873e7d37d7efb33297382b5edaace39fadea54f4cd7af657b92d1b6fc3107d19"
+}

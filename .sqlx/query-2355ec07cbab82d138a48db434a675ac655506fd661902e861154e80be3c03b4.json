@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            INSERT INTO members (id, uuid, name, email, status, created_at)\n            VALUES (?, ?, ?, ?, ?, NOW())\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "2355ec07cbab82d138a48db434a675ac655506fd661902e861154e80be3c03b4"
+}

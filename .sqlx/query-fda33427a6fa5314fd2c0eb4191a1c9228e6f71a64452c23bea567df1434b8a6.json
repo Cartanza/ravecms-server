@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO stripe_prices (id, stripe_price_id, stripe_product_id, active, nickname, amount, currency, type, `interval`, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?, ?, 'recurring', ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "fda33427a6fa5314fd2c0eb4191a1c9228e6f71a64452c23bea567df1434b8a6"
+}

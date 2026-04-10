@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        UPDATE cartanza_affiliate_payouts\n        SET amount = COALESCE(?, amount),\n            payment_method = COALESCE(?, payment_method),\n            notes = COALESCE(?, notes),\n            status = COALESCE(?, status)\n        WHERE id = ?\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "52dc836ad9b761732aa9ff3058f4ca5ca14a3c98cf35ce47da48356f32552f44"
+}

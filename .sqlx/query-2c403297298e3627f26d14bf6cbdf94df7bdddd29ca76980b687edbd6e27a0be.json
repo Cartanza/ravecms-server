@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_customers (id, email, status, accepts_marketing, tax_exempt, first_name, last_name, created_at, updated_at) VALUES (?, ?, 'guest', ?, 0, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "2c403297298e3627f26d14bf6cbdf94df7bdddd29ca76980b687edbd6e27a0be"
+}

@@ -1,0 +1,44 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT p.slug as \"slug!\", p.created_at as \"created_at!\", \n           (SELECT src FROM cartanza_product_images WHERE products_id = p.id ORDER BY position ASC LIMIT 1) as feature_image\n           FROM cartanza_products p \n           ORDER BY p.created_at DESC LIMIT 50000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "slug!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at!",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "feature_image",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "b31c2be14d14a05386456731219eb380da218733bbba99b76aeba12b720bd76b"
+}

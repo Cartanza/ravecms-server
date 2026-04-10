@@ -1,0 +1,415 @@
+<style>
+    .gh-view-link {
+        display: inline-flex;
+        align-items: center;
+        color: #738a94;
+        font-size: 1.3rem;
+        font-weight: 400;
+        text-decoration: none;
+        margin-top: 2px;
+    }
+
+    .gh-view-link:hover {
+        color: var(--blue);
+    }
+
+    .gh-view-link svg {
+        margin-left: 4px;
+        stroke-width: 2.5px;
+    }
+</style>
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/commerce/collections" hx-get="/ghost/commerce/collections" hx-target=".site-content" hx-push-url="true">Collections</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{collection.title}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if collection.title}}{{collection.title}}{{else}}Untitled Collection{{/if}}
+            </h2>
+            {{#if collection.slug}}
+            <a href="/collections/{{collection.slug}}" target="_blank" class="gh-view-link">
+                View <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+            {{/if}}
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn gh-btn-primary"
+                    hx-post="/ghost/commerce/collections/{{#if collection.id}}{{collection.id}}/edit{{else}}new{{/if}}"
+                    hx-include="#collection-form,#collection-products-form"
+                    hx-target="closest .gh-canvas"
+                    hx-swap="outerHTML">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <div class="view-container">
+        <form id="collection-form">
+            <div class="gh-main-section">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Collection Details</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="title">Title</label>
+                                <input type="text" id="title" name="title" class="gh-input" value="{{collection.title}}" placeholder="Collection title" required>
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="slug">Slug</label>
+                                <input type="text" id="slug" name="slug" class="gh-input" value="{{collection.slug}}" placeholder="collection-slug">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="description">Description</label>
+                                <textarea id="description" name="description" class="gh-input" rows="4" placeholder="Collection description">{{collection.description}}</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gh-setting-content">
+                        <div class="form-group">
+                            <label for="published_at">Published</label>
+                            <input type="datetime-local" id="published_at" name="published_at" class="gh-input" value="{{#if collection.published_at}}{{date collection.published_at format="YYYY-MM-DDTHH:mm"}}{{/if}}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Cover Image</h4>
+                    <div class="gh-main-section-content grey">
+                        {{#if collection.image_src}}
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Current Image</label>
+                                <div style="max-width: 400px;">
+                                    <img src="/content/images/products/{{collection.image_src}}" alt="{{collection.image_alt}}" style="width: 100%; border-radius: 4px;">
+                                </div>
+                            </div>
+                        </div>
+                        {{/if}}
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="image_src">Image URL</label>
+                                <input type="text" id="image_src" name="image_src" class="gh-input" value="{{collection.image_src}}" placeholder="https://example.com/image.jpg">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label for="image_alt">Alt Text</label>
+                                <input type="text" id="image_alt" name="image_alt" class="gh-input" value="{{collection.image_alt}}" placeholder="Image description">
+                            </div>
+                        </div>
+                        <div class="flex gap-4" style="gap: 16px;">
+                            <div class="gh-setting-content" style="flex: 1;">
+                                <div class="form-group">
+                                    <label for="image_width">Width</label>
+                                    <input type="number" id="image_width" name="image_width" class="gh-input" value="{{collection.image_width}}" placeholder="1920">
+                                </div>
+                            </div>
+                            <div class="gh-setting-content" style="flex: 1;">
+                                <div class="form-group">
+                                    <label for="image_height">Height</label>
+                                    <input type="number" id="image_height" name="image_height" class="gh-input" value="{{collection.image_height}}" placeholder="1080">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="view-container" style="margin-top: 24px;">
+        <form id="collection-products-form">
+        <div class="gh-main-section">
+            <div class="gh-main-section-block">
+                <div class="flex justify-between items-center mb4">
+                    <h4 class="gh-main-section-header small bn ma0">Associated Products</h4>
+                    <button type="button" class="gh-btn gh-btn-green" onclick="document.getElementById('product-selector-modal').showModal()"><span>Add products</span></button>
+                </div>
+                
+                <div id="associated-products-list" class="gh-list">
+                    {{!-- Empty input ensures array is sent even if empty --}}
+                    <input type="hidden" name="product_ids[]" value="" disabled>
+                    {{#foreach associated_products}}
+                    <div class="gh-list-row draggable-item" draggable="true" data-id="{{id}}">
+                        <input type="hidden" name="product_ids[]" value="{{id}}">
+                        <div class="gh-list-data flex items-center">
+                            <span class="drag-handle mr3" style="cursor: move; color: #ccc;">
+                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M4 9h16v2H4V9zm0 4h16v2H4v-2z"></path></svg>
+                            </span>
+                            <img src="{{#if image_src}}/content/images/products/{{image_src}}{{else}}https://static.ghost.org/v4.0.0/images/ghost-orb-1.png{{/if}}" 
+                                 class="w8 h8 br2 object-cover mr3" 
+                                 style="width: 32px; height: 32px; background-color: #f0f0f0;">
+                            <div class="flex flex-column">
+                                <span class="gh-list-data-text fw6">{{title}}</span>
+                                <span class="gh-list-data-text f8 midgrey">/{{slug}}</span>
+                            </div>
+                        </div>
+                        <div class="gh-list-data" style="text-align: right; flex-grow: 0;">
+                            <button type="button" class="gh-btn gh-btn-icon gh-btn-red" onclick="this.closest('.gh-list-row').remove()" title="Remove">
+                                <span><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"></path></svg></span>
+                            </button>
+                        </div>
+                    </div>
+                    {{/foreach}}
+                    {{#unless associated_products}}
+                    <div id="no-products-placeholder" class="gh-list-row" style="justify-content: center; padding: 20px; color: #738a94;">
+                        No products in this collection
+                    </div>
+                    {{/unless}}
+                </div>
+            </div>
+        </div>
+        </form>
+    </div>
+</section>
+
+<dialog id="product-selector-modal" class="gh-modal">
+    <div class="modal-content" style="padding: 24px; width: 600px; max-width: 90vw; background: var(--white); border-radius: 5px;">
+        <header class="modal-header flex justify-between items-center mb4">
+            <h3 class="ma0">Select Products</h3>
+            <button type="button" class="close" onclick="document.getElementById('product-selector-modal').close()">
+                <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"></path></svg>
+            </button>
+        </header>
+        
+        <input type="text" id="product-search" class="gh-input mb4" placeholder="Search products..." onkeyup="filterProducts()">
+        
+        <div id="all-products-list" style="max-height: 400px; overflow-y: auto; border: 1px solid var(--whitegrey); border-radius: 4px;">
+            {{#foreach allproducts}}
+            <label class="product-option flex items-center pa3 bb b--whitegrey pointer hover-bg-whitegrey-l2">
+                <input type="checkbox" class="gh-checkbox mr3" value="{{id}}" 
+                       data-title="{{title}}" 
+                       data-slug="{{slug}}"
+                       data-image="{{image_src}}">
+                <img src="{{#if image_src}}/content/images/products/{{image_src}}{{else}}https://static.ghost.org/v4.0.0/images/ghost-orb-1.png{{/if}}" 
+                     class="w8 h8 br2 object-cover mr3"
+                     style="width: 32px; height: 32px; background-color: #f0f0f0;">
+                <div class="flex flex-column">
+                    <span class="fw6">{{title}}</span>
+                    <span class="f8 midgrey">/{{slug}}</span>
+                </div>
+            </label>
+            {{/foreach}}
+        </div>
+        
+        <footer class="modal-footer flex justify-end mt4 gap-2">
+            <button type="button" class="gh-btn mr2" onclick="document.getElementById('product-selector-modal').close()"><span>Cancel</span></button>
+            <button type="button" class="gh-btn gh-btn-primary" onclick="addSelectedProducts()"><span>Add Selected</span></button>
+        </footer>
+    </div>
+</dialog>
+
+<script>
+(function() {
+    // Filter products in modal
+    window.filterProducts = function() {
+        const input = document.getElementById('product-search');
+        const filter = input.value.toLowerCase();
+        const list = document.getElementById('all-products-list');
+        const items = list.getElementsByClassName('product-option');
+
+        for (let i = 0; i < items.length; i++) {
+            const title = items[i].querySelector('.fw6').innerText;
+            if (title.toLowerCase().indexOf(filter) > -1) {
+                items[i].style.display = "flex";
+            } else {
+                items[i].style.display = "none";
+            }
+        }
+    }
+
+    // Add selected products to list
+    window.addSelectedProducts = function() {
+        const dialog = document.getElementById('product-selector-modal');
+        const checked = dialog.querySelectorAll('input[type="checkbox"]:checked');
+        const list = document.getElementById('associated-products-list');
+        const placeholder = document.getElementById('no-products-placeholder');
+
+        if (checked.length > 0 && placeholder) {
+            placeholder.style.display = 'none';
+        }
+
+        // Get current IDs to avoid duplicates
+        const currentIds = Array.from(list.querySelectorAll('input[name="product_ids[]"]')).map(i => i.value);
+
+        checked.forEach(cb => {
+            if (currentIds.includes(cb.value)) {
+                cb.checked = false;
+                return;
+            }
+
+            const id = cb.value;
+            const title = cb.getAttribute('data-title');
+            const slug = cb.getAttribute('data-slug');
+            const imageSrc = cb.getAttribute('data-image');
+            const imageUrl = imageSrc ? '/content/images/products/' + imageSrc : 'https://static.ghost.org/v4.0.0/images/ghost-orb-1.png';
+
+            const row = document.createElement('div');
+            row.className = 'gh-list-row draggable-item';
+            row.draggable = true;
+            row.setAttribute('data-id', id);
+            row.innerHTML = `
+                <input type="hidden" name="product_ids[]" value="${id}">
+                <div class="gh-list-data flex items-center">
+                    <span class="drag-handle mr3" style="cursor: move; color: #ccc;">
+                        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M4 9h16v2H4V9zm0 4h16v2H4v-2z"></path></svg>
+                    </span>
+                    <img src="${imageUrl}" class="w8 h8 br2 object-cover mr3" style="width: 32px; height: 32px; background-color: #f0f0f0;">
+                    <div class="flex flex-column">
+                        <span class="gh-list-data-text fw6">${title}</span>
+                        <span class="gh-list-data-text f8 midgrey">/${slug}</span>
+                    </div>
+                </div>
+                <div class="gh-list-data" style="text-align: right; flex-grow: 0;">
+                    <button type="button" class="gh-btn gh-btn-icon gh-btn-red" onclick="this.closest('.gh-list-row').remove()" title="Remove">
+                        <span><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"></path></svg></span>
+                    </button>
+                </div>
+            `;
+            list.appendChild(row);
+            
+            // Re-attach drag events
+            addDragEvents(row);
+
+            cb.checked = false; // Reset checkbox
+        });
+
+        dialog.close();
+    }
+
+    // Drag and Drop Logic
+    var dragSrcEl = null;
+
+    function handleDragStart(e) {
+        dragSrcEl = this;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/html', this.outerHTML);
+        this.classList.add('dragging');
+    }
+
+    function handleDragOver(e) {
+        if (e.preventDefault) {
+            e.preventDefault();
+        }
+        e.dataTransfer.dropEffect = 'move';
+        return false;
+    }
+
+    function handleDragEnter(e) {
+        this.classList.add('over');
+    }
+
+    function handleDragLeave(e) {
+        this.classList.remove('over');
+    }
+
+    function handleDrop(e) {
+        if (e.stopPropagation) {
+            e.stopPropagation();
+        }
+
+        if (dragSrcEl != this) {
+            const list = this.parentNode;
+            const allItems = [...list.querySelectorAll('.draggable-item')];
+            const srcIndex = allItems.indexOf(dragSrcEl);
+            const targetIndex = allItems.indexOf(this);
+
+            if (srcIndex < targetIndex) {
+                this.after(dragSrcEl);
+            } else {
+                this.before(dragSrcEl);
+            }
+        }
+        return false;
+    }
+
+    function handleDragEnd(e) {
+        this.classList.remove('dragging');
+        const items = document.querySelectorAll('.draggable-item');
+        items.forEach(function (item) {
+            item.classList.remove('over');
+        });
+    }
+
+    function addDragEvents(item) {
+        item.addEventListener('dragstart', handleDragStart, false);
+        item.addEventListener('dragenter', handleDragEnter, false);
+        item.addEventListener('dragover', handleDragOver, false);
+        item.addEventListener('dragleave', handleDragLeave, false);
+        item.addEventListener('drop', handleDrop, false);
+        item.addEventListener('dragend', handleDragEnd, false);
+    }
+
+    // Initialize drag events immediately (for HTMX swaps)
+    const items = document.querySelectorAll('.draggable-item');
+    items.forEach(function(item) {
+        addDragEvents(item);
+    });
+})();
+</script>
+
+<style>
+.draggable-item {
+    cursor: move;
+    border: 1px solid transparent; /* Prevent jump */
+    transition: background-color 0.2s, border-color 0.2s;
+}
+.draggable-item.dragging {
+    opacity: 0.4;
+    border: 1px dashed #ccc;
+}
+.draggable-item.over {
+    border-top: 2px solid var(--blue);
+}
+.drag-handle {
+    cursor: grab;
+}
+.draggable-item:active .drag-handle {
+    cursor: grabbing;
+}
+dialog.gh-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: none;
+    padding: 0;
+    background: transparent;
+}
+dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+</style>
+
+<script>
+(function() {
+    if (window._collectionUpdatedListenerAdded) return;
+    document.body.addEventListener('collectionUpdated', function() {
+        const btn = document.querySelector('.gh-btn-primary');
+        if (btn) {
+            const span = btn.querySelector('span');
+            const originalText = span.innerText;
+            span.innerText = 'Saved!';
+            btn.classList.add('gh-btn-green');
+            
+            setTimeout(() => {
+                span.innerText = originalText;
+                btn.classList.remove('gh-btn-green');
+            }, 2000);
+        }
+    });
+    window._collectionUpdatedListenerAdded = true;
+})();
+</script>

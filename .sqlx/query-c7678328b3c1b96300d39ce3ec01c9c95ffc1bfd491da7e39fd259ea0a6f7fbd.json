@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO members_payment_events (id, member_id, amount, currency, source, created_at)\n             VALUES (?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "c7678328b3c1b96300d39ce3ec01c9c95ffc1bfd491da7e39fd259ea0a6f7fbd"
+}

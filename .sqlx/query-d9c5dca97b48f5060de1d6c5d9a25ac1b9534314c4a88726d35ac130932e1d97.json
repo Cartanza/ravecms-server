@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO integrations (id, name, slug, description, type, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "d9c5dca97b48f5060de1d6c5d9a25ac1b9534314c4a88726d35ac130932e1d97"
+}

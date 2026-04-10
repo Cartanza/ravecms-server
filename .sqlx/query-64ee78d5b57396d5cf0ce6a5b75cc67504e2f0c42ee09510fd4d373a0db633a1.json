@@ -1,0 +1,154 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            SELECT id, orders_id, first_name, last_name, company, address1, address2, city, state, country, zip, phone, type, created_at\n            FROM cartanza_order_addresses\n            WHERE orders_id = ?\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "orders_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "first_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "last_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "company",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "address1",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "address2",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 508
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "city",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 252
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "state",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 252
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "country",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 252
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "zip",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 60
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "phone",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 60
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "type",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 60
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "created_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "64ee78d5b57396d5cf0ce6a5b75cc67504e2f0c42ee09510fd4d373a0db633a1"
+}

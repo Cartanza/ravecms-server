@@ -1,0 +1,224 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        SELECT \n            s.id,\n            s.status,\n            s.stripe_price_id,\n            s.subscription_id,\n            s.start_date,\n            s.cancellation_reason,\n            s.cancel_at_period_end,\n            s.trial_start_at,\n            s.trial_end_at,\n            s.current_period_end,\n            s.default_payment_card_last4,\n            s.plan_nickname,\n            s.plan_amount,\n            s.plan_interval,\n            s.plan_currency,\n            p.name as tier_name,\n            p.monthly_price,\n            p.yearly_price,\n            p.currency as tier_currency,\n            p.type as tier_type,\n            p.trial_days as tier_trial_days\n        FROM members_stripe_customers_subscriptions s\n        INNER JOIN members_stripe_customers c ON s.customer_id = c.customer_id\n        LEFT JOIN stripe_prices sp ON s.stripe_price_id = sp.stripe_price_id\n        LEFT JOIN stripe_products sp2 ON sp.stripe_product_id = sp2.stripe_product_id\n        LEFT JOIN products p ON sp2.product_id = p.id\n        WHERE c.member_id = ?\n        ORDER BY s.start_date DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stripe_price_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "subscription_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "start_date",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "cancellation_reason",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 2000
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cancel_at_period_end",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "NOT_NULL",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "trial_start_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "trial_end_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "current_period_end",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "NOT_NULL | BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "default_payment_card_last4",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 16
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "plan_nickname",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "plan_amount",
+        "type_info": {
+          "type": "Long",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "plan_interval",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "plan_currency",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "tier_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "monthly_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "UNSIGNED",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "yearly_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "UNSIGNED",
+          "max_size": 10
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "tier_currency",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "tier_type",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "tier_trial_days",
+        "type_info": {
+          "type": "Long",
+          "flags": "UNSIGNED",
+          "max_size": 10
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "150f18bb01d7172c49f5bb4de2a6f60fcf234aeb5eb61e9c322542fb60b45a59"
+}

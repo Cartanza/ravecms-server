@@ -1,0 +1,47 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Tags</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <a href="/ghost/tag/new/edit" hx-get="/ghost/tag/new/edit" hx-target=".site-content" hx-push-url="true" class="gh-btn gh-btn-primary"><span>New tag</span></a>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <ol class="gh-list">
+                <li class="gh-list-row gh-list-header">
+                    <div class="gh-list-header gh-posts-list-header">Tag</div>
+                    <div class="gh-list-header gh-posts-list-status">Slug</div>
+                </li>
+                {{#foreach tags}}
+                <li class="gh-list-row gh-tags-list-item">
+                    <a href="/ghost/tag/{{id}}/edit" hx-get="/ghost/tag/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="permalink gh-list-data gh-tag-list-title">
+                        <h3 class="gh-content-entry-title">
+                            {{name}}
+                        </h3>
+                        <p class="gh-content-entry-meta">
+                            {{#if description}}
+                                {{description}}
+                            {{else}}
+                                No description
+                            {{/if}}
+                        </p>
+                    </a>
+                    <a href="/ghost/tag/{{id}}/edit" hx-get="/ghost/tag/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="permalink gh-list-data gh-tag-list-slug">
+                        <span>{{slug}}</span>
+                    </a>
+                    <a href="/ghost/tag/{{id}}/edit" hx-get="/ghost/tag/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="permalink gh-list-data gh-post-list-button" title="Edit tag">
+                        <span class="gh-post-list-cta edit">
+                            <svg viewBox="0 0 24 24"><path d="M12.667 14.136l-3.712.531.53-3.713 9.546-9.546a2.25 2.25 0 013.182 3.182z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path><path d="M19.122 14.25v7.5a1.5 1.5 0 01-1.5 1.5h-15a1.5 1.5 0 01-1.5-1.5v-15a1.5 1.5 0 011.5-1.5h7.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
+                        </span>
+                    </a>
+                </li>
+                {{/foreach}}
+            </ol>
+        </div>
+    </section>
+</section>

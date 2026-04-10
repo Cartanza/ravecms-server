@@ -1,0 +1,74 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/forms" hx-get="/ghost/forms" hx-target=".site-content" hx-push-url="true">Forms</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>All Forms</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>Form Designs</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <a href="/ghost/forms/forms/new" class="gh-btn gh-btn-primary"><span>New form</span></a>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <table class="gh-list">
+                <thead>
+                    <tr class="gh-list-row">
+                        <th class="gh-list-header">{{form_count}} forms</th>
+                        <th class="gh-list-header">Code</th>
+                        <th class="gh-list-header">Type</th>
+                        <th class="gh-list-header">Status</th>
+                        <th class="gh-list-header">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#foreach forms}}
+                    <tr class="gh-list-row gh-posts-list-item">
+                        <td class="gh-list-data">
+                            <a href="/ghost/forms/forms/{{id}}" hx-get="/ghost/forms/forms/{{id}}" hx-target=".site-content" hx-push-url="true" class="view gh-posts-list-item-title">
+                                <h3 class="gh-content-entry-title">
+                                    {{#if name}}{{name}}{{else}}Untitled{{/if}}
+                                </h3>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/forms/forms/{{id}}" hx-get="/ghost/forms/forms/{{id}}" hx-target=".site-content" hx-push-url="true" class="view">
+                                <code class="gh-list-code">{{code}}</code>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/forms/forms/{{id}}" hx-get="/ghost/forms/forms/{{id}}" hx-target=".site-content" hx-push-url="true" class="view">
+                                <span class="gh-list-type {{type}}">{{type}}</span>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/forms/forms/{{id}}" hx-get="/ghost/forms/forms/{{id}}" hx-target=".site-content" hx-push-url="true" class="view">
+                                <span class="gh-badge {{status}}">{{status}}</span>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/forms/forms/{{id}}" hx-get="/ghost/forms/forms/{{id}}" hx-target=".site-content" hx-push-url="true" class="view">
+                                <div class="middarkgrey f8">{{date created_at format="DD MMM YYYY"}}</div>
+                            </a>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr class="gh-list-row">
+                        <td class="gh-list-data" colspan="5">
+                            <p class="gh-members-empty">No forms yet. Create your first form to start collecting data.</p>
+                        </td>
+                    </tr>
+                    {{/foreach}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>

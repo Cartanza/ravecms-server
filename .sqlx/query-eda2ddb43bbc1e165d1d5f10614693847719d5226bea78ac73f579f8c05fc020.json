@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            UPDATE tags\n            SET name = ?,\n                slug = COALESCE(?, slug),\n                description = ?,\n                feature_image = ?,\n                visibility = COALESCE(?, visibility),\n                accent_color = ?,\n                updated_at = ?\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "eda2ddb43bbc1e165d1d5f10614693847719d5226bea78ac73f579f8c05fc020"
+}

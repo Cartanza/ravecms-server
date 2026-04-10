@@ -1,0 +1,434 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            SELECT\n                p.id as \"id!\", p.uuid as \"uuid!\", p.title, p.slug, p.html, p.comment_id,\n                p.feature_image, p.featured as \"featured!\", p.type as \"type!\", p.status as \"status!\", p.locale,\n                p.visibility as \"visibility!\", p.email_recipient_filter, p.created_at as \"created_at!\", p.created_by as \"created_by!\",\n                p.updated_at, p.updated_by, p.published_at, p.published_by,\n                p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot,\n                p.custom_template, p.canonical_url, p.newsletter_id,\n                p.show_title_and_feature_image as \"show_title_and_feature_image!\", p.plaintext, p.lexical,\n                pm.og_image, pm.og_title, pm.og_description,\n                pm.twitter_image, pm.twitter_title, pm.twitter_description,\n                pm.meta_title, pm.meta_description, pm.email_subject,\n                pm.frontmatter, pm.feature_image_alt, pm.feature_image_caption,\n                COALESCE(\n                    (SELECT JSON_ARRAYAGG(JSON_OBJECT(\n                        'id', u.id,\n                        'name', u.name,\n                        'slug', u.slug,\n                        'email', u.email,\n                        'profile_image', u.profile_image,\n                        'cover_image', u.cover_image,\n                        'bio', u.bio,\n                        'website', u.website,\n                        'location', u.location,\n                        'facebook', u.facebook,\n                        'twitter', u.twitter,\n                        'meta_title', u.meta_title,\n                        'meta_description', u.meta_description,\n                        'status', u.status\n                    ))\n                    FROM users u\n                    INNER JOIN posts_authors pa ON u.id = pa.author_id\n                    WHERE pa.post_id = p.id\n                    ORDER BY pa.sort_order ASC),\n                    JSON_ARRAY()\n                ) as \"authors_json: serde_json::Value\",\n                COALESCE(\n                    (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', t.id, 'name', t.name, 'slug', t.slug, 'visibility', t.visibility))\n                     FROM tags t\n                     INNER JOIN posts_tags pt ON t.id = pt.tag_id\n                     WHERE pt.post_id = p.id\n                     ORDER BY pt.sort_order ASC),\n                    JSON_ARRAY()\n                ) as \"tags_json: serde_json::Value\"\n            FROM posts p\n            LEFT JOIN posts_meta pm ON p.id = pm.post_id\n            WHERE p.status = 'published' AND p.type = 'post' AND p.id != ?\n            ORDER BY \n                CASE WHEN ? IS NOT NULL AND EXISTS (SELECT 1 FROM posts_tags pt WHERE pt.post_id = p.id AND pt.tag_id = ?) THEN 0 ELSE 1 END,\n                p.published_at DESC\n            LIMIT ?\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "uuid!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 144
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "slug",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "html",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 4294967295
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "comment_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "feature_image",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "featured!",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "type!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "status!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "locale",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 24
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "visibility!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 200
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "email_recipient_filter",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB | NO_DEFAULT_VALUE",
+          "max_size": 262140
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "created_at!",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "created_by!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "updated_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "MULTIPLE_KEY | BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "updated_by",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "published_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "MULTIPLE_KEY | BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "published_by",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "custom_excerpt",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "codeinjection_head",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "codeinjection_foot",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "custom_template",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 400
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "canonical_url",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "newsletter_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "show_title_and_feature_image!",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "plaintext",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 4294967295
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "lexical",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 4294967295
+        }
+      },
+      {
+        "ordinal": 28,
+        "name": "og_image",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 29,
+        "name": "og_title",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1200
+        }
+      },
+      {
+        "ordinal": 30,
+        "name": "og_description",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 2000
+        }
+      },
+      {
+        "ordinal": 31,
+        "name": "twitter_image",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 32,
+        "name": "twitter_title",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1200
+        }
+      },
+      {
+        "ordinal": 33,
+        "name": "twitter_description",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 2000
+        }
+      },
+      {
+        "ordinal": 34,
+        "name": "meta_title",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 35,
+        "name": "meta_description",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 36,
+        "name": "email_subject",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1200
+        }
+      },
+      {
+        "ordinal": 37,
+        "name": "frontmatter",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      },
+      {
+        "ordinal": 38,
+        "name": "feature_image_alt",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 764
+        }
+      },
+      {
+        "ordinal": 39,
+        "name": "feature_image_caption",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 262140
+        }
+      },
+      {
+        "ordinal": 40,
+        "name": "authors_json: serde_json::Value",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      },
+      {
+        "ordinal": 41,
+        "name": "tags_json: serde_json::Value",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "fbe00ea0dd89e6bf811520c586c1b134dd9d046afe13dd6f7031ce45c4f20a45"
+}

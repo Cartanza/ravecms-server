@@ -1,0 +1,131 @@
+<style>
+    .slider-toggle {
+        position: relative;
+        display: inline-block;
+        width: 34px;
+        height: 18px;
+        margin: 0;
+    }
+    .slider-toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider-thumb {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccd4dc;
+        transition: .4s;
+        border-radius: 34px;
+    }
+    .slider-thumb:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 2px;
+        bottom: 2px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider-thumb {
+        background-color: #30cf43;
+    }
+    input:checked + .slider-thumb:before {
+        transform: translateX(16px);
+    }
+</style>
+
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Tax Rules</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <div class="flex items-center mr4">
+                    <span class="mr2 fw6" style="font-size: 1.3rem; color: var(--midgrey);">Enable Tax Calculation</span>
+                    <label class="slider-toggle">
+                        <input type="checkbox" name="taxes_enabled" 
+                            {{#if taxes_enabled}}checked{{/if}}
+                            hx-post="/ghost/commerce/taxes/toggle"
+                            hx-include="this"
+                            hx-trigger="change"
+                            hx-target=".site-content">
+                        <span class="slider-thumb"></span>
+                    </label>
+                </div>
+                <button type="button" class="gh-btn gh-btn-primary"
+                    hx-get="/ghost/commerce/taxes/new"
+                    hx-target=".site-content"
+                    hx-push-url="true">
+                    <span>Add rule</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-main-section">
+            <div class="gh-main-section-block">
+                <h4 class="gh-main-section-header small bn">{{rule_count}} Tax Rules</h4>
+                <div class="gh-main-section-content grey">
+                    {{#foreach rules}}
+                    <div class="gh-setting-content" style="border-bottom: 1px solid var(--lightgrey); padding: 16px 0;">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="flex items-center" style="gap: 12px; margin-bottom: 8px;">
+                                    <h4 style="margin: 0;">{{name}}</h4>
+                                    <label class="slider-toggle ml2">
+                                        <input type="checkbox" name="enabled" 
+                                            {{#if enabled}}checked{{/if}}
+                                            hx-post="/ghost/commerce/taxes/{{id}}/toggle"
+                                            hx-target=".site-content">
+                                        <span class="slider-thumb"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center midgrey" style="gap: 16px; font-size: 0.9rem;">
+                                    <span><strong>Rate:</strong> {{rate}}</span>
+                                    <span><strong>Applies to:</strong> 
+                                        {{#is applies_to "sub_total_without_shipping"}}Subtotal (Excl. Shipping){{/is}}
+                                        {{#is applies_to "sub_total_only"}}Subtotal only{{/is}}
+                                        {{#unless (or (eq applies_to "sub_total_without_shipping") (eq applies_to "sub_total_only"))}}{{applies_to}}{{/unless}}
+                                    </span>
+                                    <span><strong>Based on:</strong> 
+                                        {{#is defined_by "billing_address"}}Billing Address{{/is}}
+                                        {{#is defined_by "shipping_address"}}Shipping Address{{/is}}
+                                        {{#unless (or (eq defined_by "billing_address") (eq defined_by "shipping_address"))}}{{defined_by}}{{/unless}}
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap" style="gap: 8px; margin-top: 12px;">
+                                    {{#each regions}}
+                                    <span class="gh-badge">{{name}} ({{code}})</span>
+                                    {{/each}}
+                                </div>
+                            </div>
+                            <div class="flex" style="gap: 8px;">
+                                <button type="button" class="gh-btn gh-btn-icon" title="Edit"
+                                    hx-get="/ghost/commerce/taxes/{{id}}/edit"
+                                    hx-target=".site-content"
+                                    hx-push-url="true">
+                                    <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2"/>
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" fill="none" stroke="currentColor" stroke-width="2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {{else}}
+                    <p class="gh-members-empty">No tax rules configured. Add a rule to enable tax calculation.</p>
+                    {{/foreach}}
+                </div>
+            </div>
+        </div>
+    </section>
+</section>

@@ -1,0 +1,110 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/commerce/discounts" hx-get="/ghost/commerce/discounts" hx-target=".site-content" hx-push-url="true">Discounts</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{#if discount}}{{discount.title}}{{else}}New Discount{{/if}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if discount}}{{discount.title}}{{else}}New Discount{{/if}}
+            </h2>
+        </div>
+        <section class="view-actions">
+            <button type="button" class="gh-btn gh-btn-primary"
+                hx-post="/ghost/commerce/discounts/{{#if discount}}{{discount.id}}{{else}}new{{/if}}/edit"
+                hx-include="#discount-form"
+                hx-target=".site-content">
+                <span>Save</span>
+            </button>
+        </section>
+    </header>
+
+    <div class="view-container">
+        <form id="discount-form">
+            <div class="gh-main-section">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Basic info</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="form-group">
+                            <label for="title">Name</label>
+                            <input type="text" id="title" name="title" class="gh-input" value="{{discount.title}}" placeholder="e.g. Summer Sale" required>
+                            <p>For internal use only.</p>
+                        </div>
+                        <div class="form-group">
+                            <label for="code">Discount code</label>
+                            <input type="text" id="code" name="code" class="gh-input" value="{{discount.code}}" placeholder="e.g. SUMMER20" required style="text-transform: uppercase;">
+                            <p>Customers will enter this code at checkout.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Discount</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="form-group">
+                            <label for="discount_type">Type</label>
+                            <span class="gh-select">
+                                <select id="discount_type" name="discount_type">
+                                    <option value="percentage" {{#match discount.discount_type "percentage"}}selected{{/match}}>Percentage</option>
+                                    <option value="fixed" {{#match discount.discount_type "fixed"}}selected{{/match}}>Fixed amount</option>
+                                </select>
+                            </span>
+                        </div>
+                        <div class="form-group">
+                            <label for="amount">Amount</label>
+                            <div class="flex items-center">
+                                <input type="number" id="amount" name="amount" class="gh-input" value="{{discount.amount}}" required>
+                                {{#match discount.discount_type "percentage"}}
+                                <span class="ml2">%</span>
+                                {{else}}
+                                <span class="ml2">cents (e.g. 1000 = $10.00)</span>
+                                {{/match}}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Settings</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="form-group">
+                            <label for="automatic">Automatic discount</label>
+                            <div class="for-switch">
+                                <label class="switch">
+                                    <input type="checkbox" name="automatic" id="automatic" value="1" {{#if discount.automatic}}checked{{/if}}>
+                                    <span class="input-toggle-component"></span>
+                                </label>
+                            </div>
+                            <p>If enabled, this discount will be applied automatically to all eligible orders.</p>
+                        </div>
+                        <div class="form-group">
+                            <label for="limit_value">Usage limit</label>
+                            <input type="number" id="limit_value" name="limit_value" class="gh-input" value="{{discount.limit_value}}" placeholder="No limit">
+                            <p>Total number of times this discount can be used.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+    document.body.addEventListener('discountUpdated', function() {
+        const btn = document.querySelector('.gh-btn-primary');
+        if (btn) {
+            const span = btn.querySelector('span');
+            const originalText = span.innerText;
+            span.innerText = 'Saved!';
+            btn.classList.add('gh-btn-green');
+            
+            setTimeout(() => {
+                span.innerText = originalText;
+                btn.classList.remove('gh-btn-green');
+            }, 2000);
+        }
+    });
+</script>

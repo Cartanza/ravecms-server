@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_settings (`key`, value) VALUES ('zones', ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "d5b76eb8b3985fcf0841cf001238c46ad650ce455490970630dff1ed3525bd98"
+}

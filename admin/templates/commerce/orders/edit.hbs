@@ -1,0 +1,296 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <div class="gh-canvas-breadcrumb">
+                <a href="/ghost/commerce/orders">Orders</a>
+                <span> / #{{order.id}}</span>
+            </div>
+            <h2 class="gh-canvas-title" data-test-screen-title>Order #{{order.id}}</h2>
+        </div>
+        <section class="view-actions">
+            {{#if (eq order.financial_status "succeeded")}}
+                {{#if (ne order.fulfillment_status "fulfilled")}}
+                <form action="/ghost/commerce/orders/{{order.id}}/fulfill" method="POST" style="display: inline;">
+                    <button class="gh-btn gh-btn-primary" type="submit"><span>Fulfill</span></button>
+                </form>
+                {{/if}}
+            {{/if}}
+            
+            <div class="gh-badge {{#if order.cancelled}}gh-badge-red{{else}}{{order.financial_status}}{{/if}} ml2">
+                {{#if order.cancelled}}Cancelled{{else}}{{order.financial_status}}{{/if}}
+            </div>
+            <div class="gh-badge {{order.fulfillment_status}} ml2">
+                {{order.fulfillment_status}}
+            </div>
+
+            <div class="gh-contentfilter-menu gh-contentfilter-type ml2">
+                <button class="gh-btn gh-btn-icon gh-btn-outline" data-toggle="dropdown">
+                    <span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 13C11.6569 13 13 11.6569 13 10C13 8.34315 11.6569 7 10 7C8.34315 7 7 8.34315 7 10C7 11.6569 8.34315 13 10 13Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.48 7.37999L17.76 6.10999C18.15 5.71999 18.15 5.08999 17.76 4.69999L15.3 2.23999C14.91 1.84999 14.28 1.84999 13.89 2.23999L12.62 3.51999" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.52 12.62L2.24 13.89C1.85 14.28 1.85 14.91 2.24 15.3L4.7 17.76C5.09 18.15 5.72 18.15 6.11 17.76L7.38 16.48" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.48 12.62L17.76 13.89C18.15 14.28 18.15 14.91 17.76 15.3L15.3 17.76C14.91 18.15 14.28 18.15 13.89 17.76L12.62 16.48" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.52 7.37999L2.24 6.10999C1.85 5.71999 1.85 5.08999 2.24 4.69999L4.7 2.23999C5.09 1.84999 5.72 1.84999 6.11 2.23999L7.38 3.51999" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-right">
+                    <li>
+                        <form action="/ghost/commerce/orders/{{order.id}}/refund" method="POST">
+                            <button type="submit" class="gh-btn-link text-red">Refund order</button>
+                        </form>
+                    </li>
+                    <li>
+                        <form action="/ghost/commerce/orders/{{order.id}}/cancel" method="POST">
+                            <button type="submit" class="gh-btn-link text-red">Cancel order</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </section>
+    </header>
+
+    <div class="view-container">
+        <div class="gh-main-section gh-main-section-columns">
+            <div class="gh-main-section-block">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn uppercase">Items</h4>
+                    <div class="gh-main-section-content grey br3 ba b--whitegrey bg-white">
+                        <table class="gh-list">
+                            <thead>
+                                <tr class="gh-list-row">
+                                    <th class="gh-list-header">Product</th>
+                                    <th class="gh-list-header">Price</th>
+                                    <th class="gh-list-header text-right">Qty</th>
+                                    <th class="gh-list-header text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#foreach items}}
+                                <tr class="gh-list-row">
+                                    <td class="gh-list-data">
+                                        <div class="flex items-center">
+                                            <div>
+                                                <div class="gh-setting-title">
+                                                    {{#if product.title}}{{product.title}}{{else}}{{products_id}}{{/if}}
+                                                    {{#if variant.option1_value}} - {{variant.option1_value}}{{/if}}
+                                                    {{#if variant.option2_value}} / {{variant.option2_value}}{{/if}}
+                                                    {{#if variant.option3_value}} / {{variant.option3_value}}{{/if}}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="gh-list-data">{{formatPrice unit_price}}</td>
+                                    <td class="gh-list-data text-right">{{quantity}}</td>
+                                    <td class="gh-list-data text-right"><strong>{{formatPrice final_price}}</strong></td>
+                                </tr>
+                                {{/foreach}}
+                            </tbody>
+                            <tfoot class="gh-list-tfoot">
+                                <tr class="gh-list-row">
+                                    <td colspan="3" class="gh-list-data text-right">Subtotal</td>
+                                    <td class="gh-list-data text-right">{{formatPrice order.subtotal_price}}</td>
+                                </tr>
+                                {{#if order.shipping_price}}
+                                <tr class="gh-list-row">
+                                    <td colspan="3" class="gh-list-data text-right">Shipping</td>
+                                    <td class="gh-list-data text-right">{{formatPrice order.shipping_price}}</td>
+                                </tr>
+                                {{/if}}
+                                {{#if order.tax_price}}
+                                <tr class="gh-list-row">
+                                    <td colspan="3" class="gh-list-data text-right">Tax</td>
+                                    <td class="gh-list-data text-right">{{formatPrice order.tax_price}}</td>
+                                </tr>
+                                {{/if}}
+                                <tr class="gh-list-row">
+                                    <td colspan="3" class="gh-list-data text-right"><strong>Total</strong></td>
+                                    <td class="gh-list-data text-right"><strong>{{formatPrice order.total_price}}</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="gh-main-section-block">
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn uppercase">Customer</h4>
+                    <div class="gh-main-section-content grey br3 ba b--whitegrey bg-white p4">
+                        <div class="gh-setting-content">
+                            <div class="gh-setting-title">{{order.customer_name}}</div>
+                            <div class="gh-setting-desc">{{order.customer_email}}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gh-main-section-block mt6">
+                    <div class="flex justify-between items-center mb2">
+                        <h4 class="gh-main-section-header small bn uppercase m0">Shipping Address</h4>
+                        <button class="gh-btn gh-btn-icon gh-btn-outline gh-btn-small" onclick="showModal('/ghost/commerce/orders/{{order.id}}/edit-address?type=shipping')">
+                            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span>
+                        </button>
+                    </div>
+                    <div class="gh-main-section-content grey br3 ba b--whitegrey bg-white p4">
+                        {{#if shipping_address}}
+                            <div>{{shipping_address.first_name}} {{shipping_address.last_name}}</div>
+                            {{#if shipping_address.company}}<div>{{shipping_address.company}}</div>{{/if}}
+                            <div>{{shipping_address.address1}}</div>
+                            {{#if shipping_address.address2}}<div>{{shipping_address.address2}}</div>{{/if}}
+                            <div>{{shipping_address.city}}, {{shipping_address.state}} {{shipping_address.zip}}</div>
+                            <div>{{shipping_address.country}}</div>
+                        {{else}}
+                            <div class="midgrey">No shipping address</div>
+                        {{/if}}
+                    </div>
+                </div>
+
+                <div class="gh-main-section-block mt6">
+                    <div class="flex justify-between items-center mb2">
+                        <h4 class="gh-main-section-header small bn uppercase m0">Billing Address</h4>
+                        <button class="gh-btn gh-btn-icon gh-btn-outline gh-btn-small" onclick="showModal('/ghost/commerce/orders/{{order.id}}/edit-address?type=billing')">
+                            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></span>
+                        </button>
+                    </div>
+                    <div class="gh-main-section-content grey br3 ba b--whitegrey bg-white p4">
+                        {{#if billing_address}}
+                            <div>{{billing_address.first_name}} {{billing_address.last_name}}</div>
+                            {{#if billing_address.company}}<div>{{billing_address.company}}</div>{{/if}}
+                            <div>{{billing_address.address1}}</div>
+                            {{#if billing_address.address2}}<div>{{billing_address.address2}}</div>{{/if}}
+                            <div>{{billing_address.city}}, {{billing_address.state}} {{billing_address.zip}}</div>
+                            <div>{{billing_address.country}}</div>
+                        {{else}}
+                            <div class="midgrey">No billing address</div>
+                        {{/if}}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Dropdown toggle logic
+    document.querySelectorAll('[data-toggle="dropdown"]').forEach(button => {
+        button.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const parent = button.parentElement;
+            const menu = parent.querySelector('.dropdown-menu');
+            if (menu.classList.contains('show')) {
+                menu.classList.remove('show');
+            } else {
+                // Close other dropdowns
+                document.querySelectorAll('.dropdown-menu.show').forEach(m => m.classList.remove('show'));
+                menu.classList.add('show');
+            }
+        });
+    });
+
+    window.addEventListener('click', () => {
+        document.querySelectorAll('.dropdown-menu.show').forEach(m => m.classList.remove('show'));
+    });
+
+    function showModal(url) {
+        fetch(url)
+            .then(response => response.text())
+            .then(html => {
+                const backdrop = document.createElement('div');
+                backdrop.className = 'gh-modal-backdrop';
+                backdrop.onclick = closeModal;
+                
+                const container = document.createElement('div');
+                container.className = 'gh-modal-container';
+                container.innerHTML = html;
+                
+                document.body.appendChild(backdrop);
+                document.body.appendChild(container);
+            });
+    }
+
+    function closeModal() {
+        const backdrop = document.querySelector('.gh-modal-backdrop');
+        const container = document.querySelector('.gh-modal-container');
+        if (backdrop) backdrop.remove();
+        if (container) container.remove();
+    }
+</script>
+
+<style>
+    .gh-modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+    }
+    .gh-modal-container {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 0;
+        border-radius: 8px;
+        z-index: 1001;
+        width: 100%;
+        max-width: 600px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    .modal-content {
+        padding: 0;
+    }
+    .modal-header {
+        padding: 24px;
+        border-bottom: 1px solid #eef1f3;
+    }
+    .modal-header h1 {
+        margin: 0;
+        font-size: 2.2rem;
+    }
+    .modal-body {
+        padding: 24px;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+    .modal-footer {
+        padding: 24px;
+        border-top: 1px solid #eef1f3;
+        display: flex;
+        justify-content: flex-end;
+    }
+    .modal-footer button + button {
+        margin-left: 12px;
+    }
+    .gh-contentfilter-menu {
+        position: relative;
+    }
+    .dropdown-menu {
+        display: none;
+        position: absolute;
+        background: white;
+        border: 1px solid #eef1f3;
+        border-radius: 4px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        z-index: 100;
+        min-width: 160px;
+        list-style: none;
+        padding: 8px 0;
+        margin-top: 4px;
+    }
+    .dropdown-menu.show {
+        display: block;
+    }
+    .dropdown-menu-right {
+        right: 0;
+    }
+    .gh-btn-link {
+        background: none;
+        border: none;
+        padding: 8px 16px;
+        width: 100%;
+        text-align: left;
+        cursor: pointer;
+    }
+    .gh-btn-link:hover {
+        background: #f0f4f7;
+    }
+    .text-red {
+        color: #f02525;
+    }
+</style>

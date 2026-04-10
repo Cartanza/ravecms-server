@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_settings (`key`, value, `group`, `type`) VALUES (?, ?, 'commerce', 'string')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "68e10a8b4c3db7d88e6d92c6e6417fa66679819b17f337233c1ea9d5d5f076e2"
+}

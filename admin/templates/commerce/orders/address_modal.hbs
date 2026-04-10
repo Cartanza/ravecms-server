@@ -1,0 +1,74 @@
+<div class="modal-content">
+    <header class="modal-header">
+        <h1>Edit {{#if (eq type "shipping")}}Shipping{{else}}Billing{{/if}} Address</h1>
+    </header>
+    <form action="/ghost/commerce/orders/{{order_id}}/save-address" method="POST">
+        <input type="hidden" name="type" value="{{type}}">
+        <div class="modal-body">
+            <div class="gh-main-section">
+                <div class="gh-main-section-block">
+                    <div class="gh-main-section-content">
+                        <div class="gh-setting-first">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">First Name</div>
+                                <input type="text" name="first_name" value="{{address.first_name}}" class="gh-input">
+                            </div>
+                        </div>
+                        <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">Last Name</div>
+                                <input type="text" name="last_name" value="{{address.last_name}}" class="gh-input">
+                            </div>
+                        </div>
+                        <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">Company</div>
+                                <input type="text" name="company" value="{{address.company}}" class="gh-input">
+                            </div>
+                        </div>
+                        <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">Address 1</div>
+                                <input type="text" name="address1" value="{{address.address1}}" class="gh-input">
+                            </div>
+                        </div>
+                        <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">Address 2</div>
+                                <input type="text" name="address2" value="{{address.address2}}" class="gh-input">
+                            </div>
+                        </div>
+                        <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">City</div>
+                                <input type="text" name="city" value="{{address.city}}" class="gh-input">
+                            </div>
+                        </div>
+                         <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">State / Province</div>
+                                <input type="text" name="state" value="{{address.state}}" class="gh-input">
+                            </div>
+                        </div>
+                        <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">Country</div>
+                                <input type="text" name="country" value="{{address.country}}" class="gh-input">
+                            </div>
+                        </div>
+                        <div class="gh-setting">
+                            <div class="gh-setting-content">
+                                <div class="gh-setting-title">Zip / Postal Code</div>
+                                <input type="text" name="zip" value="{{address.zip}}" class="gh-input">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer class="modal-footer">
+            <button class="gh-btn" type="button" onclick="closeModal()"><span>Cancel</span></button>
+            <button class="gh-btn gh-btn-primary" type="submit"><span>Save</span></button>
+        </footer>
+    </form>
+</div>

@@ -1,0 +1,123 @@
+<!-- New Tier Modal -->
+<style>
+    .backdrop-blur-md {
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+</style>
+<div id="new-tier-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center admin-x-base admin-x-settings">
+
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md" id="new-tier-modal-overlay"></div>
+    <div class="relative w-full max-w-4xl bg-white border border-grey-200 rounded-xl shadow-2xl p-8 max-h-[90vh] overflow-y-auto">
+        <h2 class="text-3xl font-bold mb-8 text-black" id="tier-modal-title">New tier</h2>
+        
+        <div class="flex flex-col md:flex-row gap-12 text-black">
+            <!-- Form -->
+            <div class="flex-grow space-y-8">
+                <section>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-grey-600 mb-4">Basic</h3>
+                    <div class="space-y-4 border border-grey-100 rounded-lg p-6 bg-grey-50">
+                        <div>
+                            <label class="block text-xs font-bold text-grey-600 mb-2">Name</label>
+                            <input type="text" id="tier-modal-name" class="w-full bg-white border border-grey-300 rounded px-3 py-2 text-black focus:border-green outline-none transition-colors" placeholder="Bronze">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-grey-600 mb-2">Description</label>
+                            <textarea id="tier-modal-description" class="w-full bg-white border border-grey-300 rounded px-3 py-2 text-black focus:border-green outline-none transition-colors h-24" placeholder="Full access to premium content"></textarea>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="text-xs font-bold text-grey-600">Prices</label>
+                                    <select id="tier-modal-currency" class="bg-transparent text-xs font-bold text-grey-600 outline-none cursor-pointer">
+                                    {{#each @root.currencies}}
+                                        <option value="{{this.iso_code}}" {{#if (eq this.iso_code "USD")}}selected{{/if}}>{{this.iso_code}}</option>
+                                    {{/each}}
+                                    </select>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="relative">
+                                        <input type="number" id="tier-modal-monthly" class="w-full bg-white border border-grey-300 rounded px-3 py-2 text-black focus:border-green outline-none transition-colors" value="5">
+                                        <span class="absolute right-3 top-2 text-grey-500 text-sm">/month</span>
+                                    </div>
+                                    <div class="relative">
+                                        <input type="number" id="tier-modal-yearly" class="w-full bg-white border border-grey-300 rounded px-3 py-2 text-black focus:border-green outline-none transition-colors" value="50">
+                                        <span class="absolute right-3 top-2 text-grey-500 text-sm">/year</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="text-xs font-bold text-grey-600">Add a free trial</label>
+                                    <button type="button" role="switch" id="tier-modal-trial-toggle" class="w-10 h-6 rounded-full bg-grey-200 relative transition-colors" data-state="unchecked">
+                                        <span class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform translate-x-0" id="trial-toggle-thumb"></span>
+                                    </button>
+                                </div>
+                                <div class="relative opacity-50 pointer-events-none" id="tier-modal-trial-container">
+                                    <input type="number" id="tier-modal-trial-days" class="w-full bg-white border border-grey-300 rounded px-3 py-2 text-black focus:border-green outline-none transition-colors" value="0">
+                                    <span class="absolute right-3 top-2 text-grey-500 text-sm">days</span>
+                                </div>
+                                <p class="text-xs text-grey-600 mt-2">Members will be subscribed at full price once the trial ends.</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-grey-600 mb-2">Welcome page</label>
+                            <input type="text" id="tier-modal-welcome-url" class="w-full bg-white border border-grey-300 rounded px-3 py-2 text-black focus:border-green outline-none transition-colors" placeholder="/">
+                            <p class="text-xs text-grey-600 mt-2">Redirect to this URL after signup for premium membership</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-grey-600 mb-4">Benefits</h3>
+                    <div class="border border-grey-100 rounded-lg p-6 bg-grey-50">
+                       <div id="tier-modal-benefits-list" class="space-y-3 mb-4">
+                           <!-- Benefits added here -->
+                       </div>
+                       <div class="flex gap-2">
+                           <input type="text" id="tier-modal-benefit-input" class="flex-grow bg-white border border-grey-300 rounded px-3 py-2 text-black focus:border-green outline-none transition-colors" placeholder="Expert analysis">
+                           <button id="tier-modal-add-benefit" class="bg-green text-white p-2 rounded hover:bg-green-600 transition-colors">
+                               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                           </button>
+                       </div>
+                    </div>
+                </section>
+
+                <div id="archive-tier-container" class="hidden pt-4 border-t border-grey-100">
+                    <button id="tier-modal-archive" class="text-red font-bold text-sm hover:underline">Archive tier</button>
+                </div>
+            </div>
+
+            <!-- Preview -->
+            <div class="w-full max-w-[420px] md:w-80 shrink-0">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-sm font-bold text-grey-600">Tier preview</span>
+                    <div class="flex gap-4 text-sm font-bold">
+                        <button id="preview-toggle-monthly" class="text-black">Monthly</button>
+                        <button id="preview-toggle-yearly" class="text-grey-600">Yearly</button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg p-6 text-black shadow-lg border border-grey-100">
+                    <h4 id="preview-name" class="text-2xl font-bold text-grey-800 mb-4 tracking-tight">Bronze</h4>
+                    <div class="flex items-baseline mb-4 text-black">
+                        <span class="text-3xl font-bold" id="preview-currency-symbol">$</span>
+                        <span class="text-5xl font-bold tracking-tight px-1" id="preview-price">5</span>
+                        <span class="text-grey-600 font-medium" id="preview-period">/month</span>
+                    </div>
+                    <p id="preview-description" class="text-grey-600 font-medium mb-6">Full access to premium content</p>
+                    <ul id="preview-benefits" class="space-y-3">
+                        <!-- Benefits -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-8 pt-8 border-t border-grey-100">
+            <button id="tier-modal-close" class="px-6 py-2 rounded font-bold border border-grey-300 hover:border-grey-400 transition-colors text-black">Close</button>
+            <button id="tier-modal-save" class="px-6 py-2 rounded font-bold bg-black text-white hover:opacity-80 transition-colors">Save</button>
+        </div>
+    </div>
+</div>

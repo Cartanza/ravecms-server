@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO members_cancel_events (id, member_id, from_plan, created_at)\n             VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "da12fb2a558dd1b2bd6b689ad4f3a51fbdb5a2b6f9beb43e35347ab756e3e3d6"
+}

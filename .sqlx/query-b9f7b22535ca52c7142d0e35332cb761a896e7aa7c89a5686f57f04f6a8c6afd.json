@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE brute SET lastRequest = ?, count = ?, lifetime = ? WHERE `key` = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "b9f7b22535ca52c7142d0e35332cb761a896e7aa7c89a5686f57f04f6a8c6afd"
+}

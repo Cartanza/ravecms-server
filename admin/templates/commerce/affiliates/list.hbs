@@ -1,0 +1,71 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Affiliates</h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <a href="/ghost/commerce/affiliates/new" hx-get="/ghost/commerce/affiliates/new" hx-target=".site-content" hx-push-url="true" class="gh-btn gh-btn-primary"><span>New affiliate</span></a>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <table class="gh-list">
+                <thead>
+                    <tr class="gh-list-row">
+                        <th class="gh-list-header">{{affiliate_count}} affiliates</th>
+                        <th class="gh-list-header">Code</th>
+                        <th class="gh-list-header">Commission</th>
+                        <th class="gh-list-header">Status</th>
+                        <th class="gh-list-header">Payment</th>
+                        <th class="gh-list-header">Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#foreach affiliates}}
+                    <tr class="gh-list-row gh-posts-list-item">
+                         <td class="gh-list-data">
+                             <a href="/ghost/members/{{member_id}}" hx-get="/ghost/members/{{member_id}}" hx-target=".site-content" hx-push-url="true" class="view gh-posts-list-item-title" title="View Member Profile">
+                                 <h3 class="gh-content-entry-title">
+                                     {{#if member_name}}{{member_name}}{{else}}Member {{member_id}}{{/if}}
+                                 </h3>
+                             </a>
+                         </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/commerce/affiliates/{{id}}/edit" hx-get="/ghost/commerce/affiliates/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="gh-list-data-inner">
+                                <code class="gh-list-code">{{affiliate_code}}</code>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/commerce/affiliates/{{id}}/edit" hx-get="/ghost/commerce/affiliates/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="gh-list-data-inner">
+                                <span class="middarkgrey">{{commission_rate}}%</span>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <a href="/ghost/commerce/affiliates/{{id}}/edit" hx-get="/ghost/commerce/affiliates/{{id}}/edit" hx-target=".site-content" hx-push-url="true" class="gh-list-data-inner">
+                                <span class="gh-badge {{#is status "active"}}gh-badge-green{{/is}} {{#is status "suspended"}}gh-badge-red{{/is}}">
+                                    {{#if status}}{{status}}{{else}}Pending{{/if}}
+                                </span>
+                            </a>
+                        </td>
+                        <td class="gh-list-data">
+                            <span class="midgrey">{{payment_method}}</span>
+                        </td>
+                        <td class="gh-list-data">
+                            <div class="middarkgrey f8">{{date created_at format="DD MMM YYYY"}}</div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr class="gh-list-row">
+                        <td class="gh-list-data" colspan="6">
+                            <p class="gh-members-empty">No affiliates yet. Start an affiliate program to grow your sales.</p>
+                        </td>
+                    </tr>
+                    {{/foreach}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>

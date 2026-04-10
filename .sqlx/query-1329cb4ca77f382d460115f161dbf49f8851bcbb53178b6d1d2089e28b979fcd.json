@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT product_id FROM members_products WHERE member_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1329cb4ca77f382d460115f161dbf49f8851bcbb53178b6d1d2089e28b979fcd"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            INSERT INTO newsletters (\n                id, uuid, name, description, sender_name, sender_email, sender_reply_to, subscribe_on_signup, status, slug, sort_order, visibility, created_at, updated_at,\n                header_image, show_header_icon, show_header_title, show_header_name,\n                show_post_title_section, title_font_category, title_alignment, show_excerpt, show_feature_image,\n                body_font_category, feedback_enabled, show_comment_cta, show_latest_posts, show_subscription_details,\n                footer_content, show_badge\n            )\n            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, 0, 'members', NOW(), NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 25
+    },
+    "nullable": []
+  },
+  "hash": "276f23719bfc440ac87ab10537bb70f8b16ee056030045c8480ce90ba47ee6b8"
+}

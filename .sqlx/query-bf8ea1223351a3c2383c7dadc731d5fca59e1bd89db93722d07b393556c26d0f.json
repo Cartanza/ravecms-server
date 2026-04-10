@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO members_subscription_created_events (id, created_at, member_id, subscription_id, attribution_id, attribution_type, attribution_url, referrer_source, referrer_medium, referrer_url)\n             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 10
+    },
+    "nullable": []
+  },
+  "hash": "bf8ea1223351a3c2383c7dadc731d5fca59e1bd89db93722d07b393556c26d0f"
+}

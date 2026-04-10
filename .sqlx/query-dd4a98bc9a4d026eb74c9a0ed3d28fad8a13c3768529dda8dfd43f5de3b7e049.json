@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_affiliates SET affiliate_code = ?, commission_rate = ?, status = ?, payment_method = ?, payment_details = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "dd4a98bc9a4d026eb74c9a0ed3d28fad8a13c3768529dda8dfd43f5de3b7e049"
+}

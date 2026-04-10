@@ -1,0 +1,645 @@
+<link rel="stylesheet" type="text/css" href="/ghost/assets/ghost.css">
+<link rel="stylesheet" type="text/css" href="/ghost/assets/main.css">
+<style>
+    .admin-x-settings .flex { display: flex; }
+    .admin-x-settings .flex-row { flex-direction: row; }
+    .admin-x-settings .flex-col { flex-direction: column; }
+    .admin-x-settings .items-start { align-items: flex-start; }
+    .admin-x-settings .items-center { align-items: center; }
+    .admin-x-settings .justify-start { justify-content: flex-start; }
+    .admin-x-settings .justify-center { justify-content: center; }
+    .admin-x-settings .justify-between { justify-content: space-between; }
+    .admin-x-settings .gap-1 { gap: 0.4rem; }
+    .admin-x-settings .gap-2 { gap: 0.8rem; }
+    .admin-x-settings .gap-3 { gap: 4rem; }
+    .admin-x-settings .bg-black { background-color: rgb(21 23 26); }
+    .admin-x-settings .text-white { color: #fff; }
+    .admin-x-settings .dark\:text-black:is(.dark *) { color: rgb(21 23 26); }
+    .admin-x-settings .dark\:bg-white:is(.dark *) { background-color: #fff; }
+    .admin-x-settings .gap-4 { gap: 1.6rem; }
+    .admin-x-settings .gap-8 { gap: 3.2rem; }
+    .admin-x-settings .sticky { position: sticky; }
+    .admin-x-settings .top-0 { top: 0px; }
+    .admin-x-settings .z-50 { z-index: 50; }
+    .admin-x-settings .h-7 { height: 2.8rem; }
+    .admin-x-settings .h-\[74px\] { height: 74px; }
+    .admin-x-settings .w-full { width: 100%; }
+    .admin-x-settings .px-3 { padding-left: 1.2rem; padding-right: 1.2rem; }
+    .admin-x-settings .px-8 { padding-left: 3.2rem; padding-right: 3.2rem; }
+    .admin-x-settings .py-2 { padding-top: 0.8rem; padding-bottom: 0.8rem; }
+    .admin-x-settings .py-4 { padding-top: 1.6rem; padding-bottom: 1.6rem; }
+    .admin-x-settings .mb-1 { margin-bottom: 0.4rem; }
+    .admin-x-settings .mb-2 { margin-bottom: 0.8rem; }
+    .admin-x-settings .mb-4 { margin-bottom: 1.6rem; }
+    .admin-x-settings .mt-1 { margin-top: 0.4rem; }
+    .admin-x-settings .bg-white { background-color: #fff; }
+    .admin-x-settings .bg-grey-100 { background-color: rgb(244 245 246); }
+    .admin-x-settings .bg-grey-200 { background-color: rgb(235 238 240); }
+    .admin-x-settings .dark\:bg-black:is(.dark *) { background-color: rgb(21 23 26); }
+    .admin-x-settings .dark\:bg-grey-900:is(.dark *) { background-color: rgb(57 64 71); }
+    .admin-x-settings .dark\:bg-grey-950:is(.dark *) { background-color: rgb(34 36 39); }
+    .admin-x-settings .border-b { border-bottom-width: 1px; }
+    .admin-x-settings .border-none { border-style: none; }
+    .admin-x-settings .border-grey-200 { border-color: rgb(235 238 240); }
+    .admin-x-settings .dark\:border-grey-900:is(.dark *) { border-color: rgb(57 64 71); }
+    .admin-x-settings .rounded { border-radius: 0.4rem; }
+    .admin-x-settings .text-xs { font-size: 1.2rem; }
+    .admin-x-settings .text-sm { font-size: 1.3rem; }
+    .admin-x-settings .text-md { font-size: 1.4rem; }
+    .admin-x-settings .text-xl { font-size: 2rem; }
+    .admin-x-settings .font-bold { font-weight: 700; }
+    .admin-x-settings .font-semibold { font-weight: 600; }
+    .admin-x-settings .font-medium { font-weight: 500; }
+    .admin-x-settings .uppercase { text-transform: uppercase; }
+    .admin-x-settings .tracking-tighter { letter-spacing: -0.05em; }
+    .admin-x-settings .tracking-normal { letter-spacing: 0; }
+    .admin-x-settings .whitespace-nowrap { white-space: nowrap; }
+    .admin-x-settings .inline-flex { display: inline-flex; }
+    .admin-x-settings .cursor-pointer { cursor: pointer; }
+    .admin-x-settings .cursor-default { cursor: default; }
+    .admin-x-settings .transition { transition: all 0.15s; }
+    .admin-x-settings .opacity-40 { opacity: 0.4; }
+    .admin-x-settings .text-grey-500 { color: rgb(174 183 193); }
+    .admin-x-settings .text-grey-700 { color: rgb(124 139 154); }
+    .admin-x-settings .text-grey-900 { color: rgb(57 64 71); }
+    .admin-x-settings .dark\:text-white:is(.dark *) { color: #fff; }
+    .admin-x-settings .dark\:text-grey-500:is(.dark *) { color: rgb(174 183 193); }
+    .admin-x-settings .hover\:text-black:hover { color: #000; }
+    .admin-x-settings .dark\:hover\:text-white:hover:is(.dark *) { color: #fff; }
+    .admin-x-settings .hover\:bg-grey-200:hover { background-color: rgb(235 238 240); }
+    .admin-x-settings .dark\:hover\:bg-grey-200:hover:is(.dark *) { background-color: rgb(235 238 240); }
+    .admin-x-settings .dark\:hover\:bg-grey-900:hover:is(.dark *) { background-color: rgb(57 64 71); }
+    .theme-editor-container {
+        display: flex;
+        flex-direction: row;
+        height: calc(100vh - 74px);
+    }
+    .theme-sidebar {
+        width: 350px;
+        border-right: 1px solid #e1e1e1;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        transition: background-color 0.2s, border-color 0.2s;
+    }
+    .nightshift .theme-sidebar {
+        background: #15171a;
+        border-right-color: #222427;
+    }
+    .theme-main {
+        flex-grow: 1;
+        background: #f4f4f4;
+        display: flex;
+        flex-direction: column;
+    }
+    .nightshift .theme-main {
+        background: #000;
+    }
+    .sidebar-header {
+        padding: 15px 20px;
+        border-bottom: 1px solid #e1e1e1;
+    }
+    .nightshift .sidebar-header {
+        border-bottom-color: #222427;
+    }
+    .sidebar-content {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 20px;
+    }
+    .file-tree {
+        font-family: monospace;
+        font-size: 12px;
+    }
+    .file-item {
+        padding: 4px 8px;
+        cursor: pointer;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #15171a;
+    }
+    .nightshift .file-item {
+        color: #fff;
+    }
+    .file-item:hover {
+        background: #f4f5f6;
+    }
+    .nightshift .file-item:hover {
+        background: #222427;
+    }
+    .file-item.active {
+        background: #eef1f3;
+        font-weight: bold;
+    }
+    .nightshift .file-item.active {
+        background: #394047;
+    }
+    .folder-item {
+        font-weight: bold;
+        color: #7c8b9a;
+        margin-top: 8px;
+    }
+    .theme-sidebar select {
+        border: 1px solid #e1e1e1;
+        padding: 10px 12px;
+        padding-right: 32px;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: url('data:image/svg+xml;charset=US-ASCII,<svg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 1.5L6 6.5L11 1.5" stroke="%2315171A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 12px;
+        border-radius: 6px;
+        color: #15171a;
+        background-color: rgb(244, 245, 246);
+    }
+    .nightshift .theme-sidebar select, .dark .theme-sidebar select {
+        border-color: #394047;
+        background-image: url('data:image/svg+xml;charset=US-ASCII,<svg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 1.5L6 6.5L11 1.5" stroke="%23FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+        color: #ffffff;
+        background-color: rgb(34, 36, 39);
+    }
+    .editor-container {
+        flex-grow: 1;
+        position: relative;
+        background: #fff;
+    }
+    .nightshift .editor-container {
+        background: #15171a;
+    }
+    #code-editor {
+        height: 100%;
+        width: 100%;
+    }
+    .cm-editor {
+        height: 100%;
+    }
+    .preview-container {
+        flex-grow: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .preview-iframe {
+        width: 100%;
+        height: 100%;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        border: none;
+        border-radius: 8px;
+    }
+    .hidden { display: none; }
+    
+    /* Brand Settings Styles */
+    .brand-setting {
+        margin-bottom: 20px;
+    }
+    .brand-setting label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #7c8b9a;
+        margin-bottom: 8px;
+        transition: color 0.2s;
+    }
+    .nightshift .brand-setting label {
+        color: #aeb7c1;
+    }
+    .color-picker-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .color-preview {
+        width: 34px;
+        height: 34px;
+        border-radius: 4px;
+        border: 1px solid #e1e1e1;
+        cursor: pointer;
+    }
+    .nightshift .color-preview {
+        border-color: #394047;
+    }
+    .image-setting-preview {
+        width: 100%;
+        height: 120px;
+        background-size: cover;
+        background-position: center;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        border: 1px solid #e1e1e1;
+        background-color: #f4f5f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #7c8b9a;
+        font-size: 12px;
+    }
+    .nightshift .image-setting-preview {
+        border-color: #394047;
+        background-color: #222427;
+    }
+    .icon-setting-preview {
+        width: 48px;
+        height: 48px;
+        background-size: contain;
+        background-position: center;
+        background-repeat: no-repeat;
+        border-radius: 4px;
+        border: 1px solid #e1e1e1;
+        margin-bottom: 8px;
+    }
+    .nightshift .icon-setting-preview {
+        border-color: #394047;
+    }
+
+    .image-setting-preview, .icon-setting-preview {
+        cursor: pointer;
+        transition: border-color 0.2s, background-color 0.2s;
+        position: relative;
+    }
+    .image-setting-preview:hover, .icon-setting-preview:hover {
+        border-color: #ccd4dc;
+        background-color: #eef1f3;
+    }
+    .nightshift .image-setting-preview:hover, .nightshift .icon-setting-preview:hover {
+        border-color: #555c66;
+        background-color: #2c2e33;
+    }
+    .image-setting-preview-add {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: #7c8b9a;
+        width: 100%;
+        height: 100%;
+    }
+    .image-setting-preview-add svg {
+        width: 24px;
+        height: 24px;
+    }
+    .icon-setting-preview .image-setting-preview-add svg {
+        width: 16px;
+        height: 16px;
+    }
+    .image-action {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        background: #ffffff;
+        border: 1px solid #e1e1e1;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        transition: all 0.2s ease;
+        padding: 6px;
+        color: #e25440;
+        z-index: 10;
+    }
+    .image-setting-preview:hover .image-action, .icon-setting-preview:hover .image-action {
+        opacity: 1;
+    }
+    .image-action:hover {
+        background: #e25440;
+        color: #ffffff;
+        border-color: #e25440;
+    }
+    .nightshift .image-action {
+        background: #15171a;
+        border-color: #394047;
+    }
+
+    /* Slider Toggle */
+    .slider-toggle {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 24px;
+    }
+    .slider-toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider-thumb {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccd4dc;
+        transition: .4s;
+        border-radius: 34px;
+    }
+    .slider-thumb:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider-thumb {
+        background-color: #30cf43;
+    }
+    input:checked + .slider-thumb:before {
+        transform: translateX(16px);
+    }
+    .setting-row-boolean {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+    }
+    .setting-row-boolean label {
+        margin-bottom: 0;
+        text-transform: none;
+        font-size: 13px;
+        font-weight: 500;
+        color: #15171a;
+    }
+    .nightshift .setting-row-boolean label {
+        color: #fff;
+    }
+    .folder-item {
+        cursor: pointer;
+        user-select: none;
+    }
+    .CodeMirror {
+        height: calc(100vh - 74px) !important;
+    }
+</style>
+
+<div class="admin-x-base admin-x-settings min-h-screen">
+    <header class="flex items-center justify-between px-8 py-4 border-b border-grey-200 dark:border-grey-900 bg-white dark:bg-black sticky top-0 z-50 h-[74px]">
+        <div class="flex items-center gap-4">
+            <a href="/ghost/settings" hx-get="/ghost/settings" hx-target=".site-content" hx-push-url="true" class="text-grey-700 hover:text-black dark:text-grey-500 dark:hover:text-white" onclick="exitEditorMode()">
+                <svg class="size-5" style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            </a>
+            <h2 class="text-xl font-bold tracking-tighter">Design & Branding</h2>
+        </div>
+        <div class="flex items-center gap-4">
+            <a href="/ghost/settings" hx-get="/ghost/settings" hx-target=".site-content" hx-push-url="true" id="theme-cancel-link" class="cursor-pointer text-grey-900 dark:text-white dark:hover:bg-grey-900 hover:bg-grey-200 hover:text-black inline-flex items-center justify-center whitespace-nowrap rounded text-sm transition font-semibold h-7 px-3" onclick="exitEditorMode()">
+                Cancel
+            </a>
+            <button id="save-theme-settings" class="inline-flex items-center justify-center whitespace-nowrap rounded text-sm transition font-bold h-7 px-3 bg-black text-white dark:bg-white dark:text-black cursor-pointer" disabled>
+                Save
+            </button>
+        </div>
+    </header>
+
+    <div class="theme-editor-container">
+        <aside class="theme-sidebar">
+            <div class="sidebar-header">
+                <select id="theme-nav-dropdown" class="w-full text-sm font-bold cursor-pointer">
+                    <option value="brand">Brand</option>
+                    <option value="site">Site</option>
+                    <option value="homepage">Homepage</option>
+                    <option value="post">Post</option>
+                    <option value="announcement">Announcements</option>
+                    <option value="installed">Manage</option>
+                    <option value="files">Files</option>
+                </select>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- Brand Tab -->
+                <div id="tab-brand">
+                    <div class="brand-setting">
+                        <label>Site title</label>
+                        <input type="text" id="brand-title" class="brand-input w-full bg-grey-100 dark:bg-grey-950 dark:text-white border-none rounded p-2 text-sm" value="{{setting "title" ""}}">
+                    </div>
+                    <div class="brand-setting">
+                        <label>Site description</label>
+                        <textarea id="brand-description" class="brand-input w-full bg-grey-100 dark:bg-grey-950 dark:text-white border-none rounded p-2 text-sm" rows="3">{{setting "description" ""}}</textarea>
+                    </div>
+                    <div class="brand-setting">
+                        <label>Accent color</label>
+                        <div class="color-picker-wrap">
+                            <input type="color" id="brand-accent_color-picker" class="hidden" value="{{setting "accent_color" "#000000"}}">
+                            <div class="color-preview" id="brand-accent_color-preview" style="background-color: {{setting "accent_color" "#000000"}}"></div>
+                            <input type="text" id="brand-accent_color" class="brand-input w-full bg-grey-100 dark:bg-grey-950 dark:text-white border-none rounded p-2 text-sm" value="{{setting "accent_color" "#000000"}}">
+                        </div>
+                    </div>
+                    <div class="brand-setting">
+                        <label>Publication icon</label>
+                        <div class="icon-setting-preview" id="brand-icon-preview" style="background-image: url('{{setting "icon" ""}}')" onclick="triggerSettingImageUpload('icon')">
+                            {{#unless (setting "icon")}}
+                                <div class="image-setting-preview-add">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                    <span class="text-[10px] font-bold uppercase">Add</span>
+                                </div>
+                            {{else}}
+                                <button class="image-action image-delete" type="button" onclick="deleteSettingImage(event, 'icon')" title="Delete icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                                </button>
+                            {{/unless}}
+                        </div>
+                        <input type="text" id="brand-icon" class="brand-input hidden" value="{{setting "icon" ""}}">
+                    </div>
+                    <div class="brand-setting">
+                        <label>Publication logo</label>
+                        <div class="image-setting-preview" id="brand-logo-preview" style="background-image: url('{{setting "logo" ""}}')" onclick="triggerSettingImageUpload('logo')">
+                            {{#unless (setting "logo")}}
+                                <div class="image-setting-preview-add">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                    <span class="text-xs font-bold uppercase">Add logo</span>
+                                </div>
+                            {{else}}
+                                <button class="image-action image-delete" type="button" onclick="deleteSettingImage(event, 'logo')" title="Delete logo">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                                </button>
+                            {{/unless}}
+                        </div>
+                        <input type="text" id="brand-logo" class="brand-input hidden" value="{{setting "logo" ""}}">
+                    </div>
+                    <div class="brand-setting">
+                        <label>Publication cover</label>
+                        <div class="image-setting-preview" id="brand-cover-preview" style="background-image: url('{{setting "cover_image" ""}}')" onclick="triggerSettingImageUpload('cover_image')">
+                            {{#unless (setting "cover_image")}}
+                                <div class="image-setting-preview-add">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                    <span class="text-xs font-bold uppercase">Add cover image</span>
+                                </div>
+                            {{else}}
+                                <button class="image-action image-delete" type="button" onclick="deleteSettingImage(event, 'cover_image')" title="Delete cover image">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                                </button>
+                            {{/unless}}
+                        </div>
+                        <input type="text" id="brand-cover_image" class="brand-input hidden" value="{{setting "cover_image" ""}}">
+                        <input type="file" id="setting-image-upload-input" class="hidden" accept="image/*" onchange="handleSettingImageFile(event)">
+                    </div>
+                </div>
+
+                <!-- Custom Settings Tabs -->
+                <div id="tab-site" class="hidden">
+                    <div id="custom-settings-site" class="custom-settings-list"></div>
+                </div>
+                <div id="tab-homepage" class="hidden">
+                    <div class="brand-setting">
+                        <label>Homepage</label>
+                        <select id="homepage-type" class="homepage-setting w-full text-sm font-bold cursor-pointer">
+                            <option value="posts" {{#if (eq homepage_type "posts")}}selected{{/if}}>Show posts (Default)</option>
+                            <option value="page" {{#if (eq homepage_type "page")}}selected{{/if}}>Show page</option>
+                        </select>
+                    </div>
+                    <div class="brand-setting {{#unless (eq homepage_type "page")}}hidden{{/unless}}" id="homepage-page-selector">
+                        <label>Select page</label>
+                        <select id="homepage-page-slug" class="homepage-setting w-full text-sm font-bold cursor-pointer">
+                            <option value="">— Select a page —</option>
+                            {{#each pages}}
+                            <option value="{{this.slug}}" {{#if (eq this.slug ../homepage_page_slug)}}selected{{/if}}>{{this.title}}</option>
+                            {{/each}}
+                        </select>
+                    </div>
+                    <div id="custom-settings-homepage" class="custom-settings-list"></div>
+                </div>
+                <div id="tab-post" class="hidden">
+                    <div id="custom-settings-post" class="custom-settings-list"></div>
+                </div>
+                
+                <div id="tab-announcement" class="hidden">
+                    <div class="brand-setting">
+                        <label>Announcement Bar Content</label>
+                        <textarea id="announcement-content" class="announcement-input w-full bg-grey-100 dark:bg-grey-950 dark:text-white border-none rounded p-2 text-sm" rows="3">{{setting "announcement_content" ""}}</textarea>
+                    </div>
+
+                    <div class="brand-setting">
+                        <label>Announcement Background</label>
+                        <select id="announcement-background" class="announcement-input w-full text-sm font-bold cursor-pointer">
+                            <option value="dark" {{#if (eq (setting "announcement_background") "dark")}}selected{{/if}}>Dark</option>
+                            <option value="light" {{#if (eq (setting "announcement_background") "light")}}selected{{/if}}>Light</option>
+                            <option value="accent" {{#if (eq (setting "announcement_background") "accent")}}selected{{/if}}>Accent</option>
+                        </select>
+                    </div>
+
+                    <div class="brand-setting">
+                        <label>Visibility</label>
+                        
+                        <div class="setting-row-boolean">
+                            <label>Visitors</label>
+                            <label class="slider-toggle">
+                                <input type="checkbox" id="announcement-vis-visitors" class="announcement-vis-input" {{#if (includes all_settings.announcement_visibility "visitors")}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+
+                        <div class="setting-row-boolean">
+                            <label>Free members</label>
+                            <label class="slider-toggle">
+                                <input type="checkbox" id="announcement-vis-free_members" class="announcement-vis-input" {{#if (includes all_settings.announcement_visibility "free_members")}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+
+                        <div class="setting-row-boolean">
+                            <label>Paid members</label>
+                            <label class="slider-toggle">
+                                <input type="checkbox" id="announcement-vis-paid_members" class="announcement-vis-input" {{#if (includes all_settings.announcement_visibility "paid_members")}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Files Tab -->
+                <div id="tab-files" class="hidden">
+                    <div class="file-tree" id="theme-file-tree">
+                        <p class="text-sm text-grey-500">Loading files...</p>
+                    </div>
+                </div>
+
+                <!-- Installed Tab -->
+                <div id="tab-installed" class="hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xs font-bold uppercase text-grey-500">Installed Themes</h3>
+                        <button id="upload-theme-btn" class="inline-flex items-center justify-center whitespace-nowrap rounded text-xs transition font-bold h-6 px-3 bg-black text-white dark:bg-white dark:text-black cursor-pointer">
+                            Upload theme
+                        </button>
+                        <input type="file" id="theme-upload-input" class="hidden" accept=".zip">
+                    </div>
+                    <div id="installed-themes-list" class="flex flex-col gap-2 mb-4">
+                        <p class="text-sm text-grey-500">Loading themes...</p>
+                    </div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xs font-bold uppercase text-grey-500"><a href="https://cartanza.com/themes" target="_blank">Available Themes</a></h3>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="theme-main">
+            <!-- Preview remains visible for Brand and Settings -->
+            <div id="theme-preview-container" class="preview-container">
+                <iframe src="/" class="preview-iframe" id="theme-preview-iframe"></iframe>
+            </div>
+
+            <!-- Editor replaces preview for Files -->
+            <div id="theme-editor-container" class="editor-container hidden">
+                <div id="code-editor"></div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/monokai.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/handlebars/handlebars.min.js"></script>
+
+<script src="/ghost/assets/theme.js"></script>
+<script>
+    // Force editor mode layout
+    if (window.enterEditorMode) enterEditorMode();
+
+    // Synchronize dark mode class with nightshift
+    (function() {
+        const updateDarkMode = () => {
+            const isDark = document.documentElement.classList.contains('nightshift');
+            const container = document.querySelector('.admin-x-settings');
+            if (container) {
+                if (isDark) {
+                    container.classList.add('dark');
+                } else {
+                    container.classList.remove('dark');
+                }
+            }
+        };
+        
+        // Initial check
+        updateDarkMode();
+        
+        // Watch for changes
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName === 'class') {
+                    updateDarkMode();
+                }
+            });
+        });
+        
+        observer.observe(document.documentElement, { attributes: true });
+    })();
+</script>

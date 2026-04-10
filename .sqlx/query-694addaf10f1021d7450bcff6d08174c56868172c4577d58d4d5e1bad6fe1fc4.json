@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_carts (id, token, currencies_id, created_at) VALUES (?, ?, ?, NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "694addaf10f1021d7450bcff6d08174c56868172c4577d58d4d5e1bad6fe1fc4"
+}

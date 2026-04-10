@@ -1,0 +1,26 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <a href="/ghost/plugins"
+               hx-get="/ghost/plugins"
+               hx-target=".site-content"
+               hx-push-url="true"
+               style="font-size:1.3rem;color:var(--midgrey);margin-bottom:4px">
+               ← Plugins
+            </a>
+            <h2 class="gh-canvas-title" data-test-screen-title>{{plugin_title}}</h2>
+        </div>
+    </header>
+
+    <section class="view-container">
+        {{! Plugin-rendered HTML is injected here.
+            The plugin returns an HTML fragment which is sandboxed by this wrapper.
+            HTMX attributes inside the fragment are handled by the admin HTMX instance. }}
+        <div id="plugin-panel-{{plugin_name}}" class="plugin-panel-container">
+            {{{panel_html}}}
+        </div>
+
+        {{! Save endpoint wired for HTMX forms inside the plugin panel.
+            Plugins emit forms with hx-post="/ghost/plugins/{name}/save" }}
+    </section>
+</section>

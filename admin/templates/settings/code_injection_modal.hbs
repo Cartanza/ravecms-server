@@ -1,0 +1,72 @@
+<div id="code-injection-modal" class="hidden fixed inset-0 z-[1000] flex items-center justify-center admin-x-base admin-x-settings">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md transition-opacity duration-200 opacity-0" id="code-injection-modal-overlay"></div>
+    <div class="relative w-full bg-white dark:bg-grey-950 border border-grey-200 dark:border-grey-900 rounded-xl shadow-2xl p-0 flex flex-col transform transition-all duration-200 scale-95 opacity-0" id="code-injection-modal-content" style="max-width: 80%; height: 80vh;">
+        <div class="flex items-center justify-between px-8 py-6 border-b border-grey-100 dark:border-grey-900">
+            <h2 class="text-2xl font-bold text-black dark:text-white">Code injection</h2>
+            <div class="flex items-center gap-3">
+                <button type="button" id="code-injection-modal-close" class="px-6 py-2 rounded-lg font-bold border border-grey-300 dark:border-grey-800 hover:border-grey-400 dark:hover:border-grey-700 transition-colors text-black dark:text-white">Close</button>
+                <button type="button" id="code-injection-modal-save" class="px-6 py-2 rounded-lg font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-80 transition-colors flex items-center gap-2">
+                    <span>Save</span>
+                    <span class="loader hidden w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full animate-spin"></span>
+                </button>
+            </div>
+        </div>
+        
+        <div class="flex flex-col flex-1 overflow-hidden">
+            <div class="px-8 pt-4">
+                <div class="flex border-b border-grey-100 dark:border-grey-900">
+                    <button id="tab-btn-header" class="px-6 py-3 text-sm font-bold border-b-2 border-black dark:border-white text-black dark:text-white">Site header</button>
+                    <button id="tab-btn-footer" class="px-6 py-3 text-sm font-bold border-b-2 border-transparent text-grey-500 hover:text-black dark:hover:text-white">Site footer</button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-hidden p-8">
+                <div id="tab-content-header" class="h-full flex flex-col">
+                    <p class="text-sm text-grey-600 dark:text-grey-500 mb-4">Add code to the <code>&lt;head&gt;</code> of your site.</p>
+                    <div class="flex-1 border border-grey-200 dark:border-grey-800 rounded-lg overflow-hidden">
+                        <textarea id="code-header-textarea"></textarea>
+                    </div>
+                </div>
+                <div id="tab-content-footer" class="h-full flex flex-col hidden">
+                    <p class="text-sm text-grey-600 dark:text-grey-500 mb-4">Add code before the <code>&lt;/body&gt;</code> of your site.</p>
+                    <div class="flex-1 border border-grey-200 dark:border-grey-800 rounded-lg overflow-hidden">
+                        <textarea id="code-footer-textarea"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #code-injection-modal .CodeMirror {
+        height: 100% !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 13px;
+    }
+    
+    #code-injection-modal .CodeMirror-gutters {
+        background-color: transparent !important;
+        border: none !important;
+        padding-right: 8px !important;
+    }
+    
+    #code-injection-modal .CodeMirror-linenumber {
+        color: #999;
+        font-size: 11px;
+    }
+    
+    #code-injection-modal .cm-s-monokai.CodeMirror {
+        background: #15171a;
+    }
+    
+    .nightshift #code-injection-modal .CodeMirror,
+    .dark #code-injection-modal .CodeMirror {
+        background: #15171a !important;
+    }
+    
+    .nightshift #code-injection-modal .CodeMirror-linenumber,
+    .dark #code-injection-modal .CodeMirror-linenumber {
+        color: #666;
+    }
+</style>

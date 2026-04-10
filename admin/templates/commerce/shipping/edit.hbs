@@ -1,0 +1,185 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/commerce/shipping" hx-get="/ghost/commerce/shipping" hx-target=".site-content" hx-push-url="true">Shipping Zones</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{#if is_new}}New Zone{{else}}{{zone.name}}{{/if}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if is_new}}Add shipping zone{{else}}Edit shipping zone{{/if}}
+            </h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn gh-btn-primary" 
+                    hx-post="/ghost/commerce/shipping/{{#if is_new}}new{{else}}{{zone.id}}/edit{{/if}}" 
+                    hx-include="#zone-form" 
+                    hx-target=".site-content">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <form id="zone-form">
+        <input type="hidden" name="id" value="{{zone.id}}">
+        <input type="hidden" name="is_new" value="{{#if is_new}}true{{else}}false{{/if}}">
+        <section class="view-container">
+            <div class="gh-main-section">
+                <!-- Zone Details -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Zone Details</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Zone Name</label>
+                                <input type="text" name="name" class="gh-input" value="{{zone.name}}" placeholder="International, Domestic, Europe, etc.">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Mode</label>
+                                <select name="mode" class="gh-input">
+                                    <option value="Ship" {{#if (eq zone.mode "Ship")}}selected{{/if}}>Shipping</option>
+                                    <option value="Pickup" {{#if (eq zone.mode "Pickup")}}selected{{/if}}>In-store Pickup</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Countries -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Countries</h4>
+                    <div class="gh-main-section-content grey">
+                        <div id="country-list" class="flex flex-wrap" style="gap: 8px; margin-bottom: 16px;">
+                            {{#each zone.countries}}
+                            <div class="gh-badge flex items-center">
+                                <span>{{name}}</span>
+                                <input type="hidden" name="country_codes[]" value="{{code}}">
+                                <input type="hidden" name="country_names[]" value="{{name}}">
+                                <button type="button" class="gh-btn-icon ml2" onclick="this.parentElement.remove()">
+                                    <svg viewBox="0 0 24 24" style="width: 12px; height: 12px;"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+                                </button>
+                            </div>
+                            {{/each}}
+                        </div>
+                        <div class="flex items-center" style="gap: 8px;">
+                            <select id="country-select" class="gh-input" style="width: 250px;">
+                                <option value="">Select a country...</option>
+                                <option value="US|United States">United States</option>
+                                <option value="GB|United Kingdom">United Kingdom</option>
+                                <option value="CA|Canada">Canada</option>
+                                <option value="AU|Australia">Australia</option>
+                                <option value="DE|Germany">Germany</option>
+                                <option value="FR|France">France</option>
+                                <option value="ES|Spain">Spain</option>
+                                <option value="IT|Italy">Italy</option>
+                                <option value="JP|Japan">Japan</option>
+                                <option value="BR|Brazil">Brazil</option>
+                                <option value="MX|Mexico">Mexico</option>
+                                <option value="IN|India">India</option>
+                            </select>
+                            <button type="button" class="gh-btn" onclick="addCountry()"><span>Add</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rates -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Shipping Rates</h4>
+                    <div class="gh-main-section-content grey">
+                        <table class="gh-list" id="rates-table" style="width: 100%;">
+                            <thead>
+                                <tr class="gh-list-row">
+                                    <th class="gh-list-header">Name</th>
+                                    <th class="gh-list-header">Min Order ($)</th>
+                                    <th class="gh-list-header">Max Order ($)</th>
+                                    <th class="gh-list-header">Rate ($)</th>
+                                    <th class="gh-list-header"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each zone.rates}}
+                                <tr class="gh-list-row">
+                                    <td class="gh-list-data"><input type="text" name="rate_names[]" class="gh-input" value="{{name}}"></td>
+                                    <td class="gh-list-data"><input type="text" name="rate_mins[]" class="gh-input" value="{{dollar_min}}"></td>
+                                    <td class="gh-list-data"><input type="text" name="rate_maxes[]" class="gh-input" value="{{dollar_max}}"></td>
+                                    <td class="gh-list-data"><input type="text" name="rate_values[]" class="gh-input" value="{{dollar_rate}}"></td>
+                                    <td class="gh-list-data">
+                                        <button type="button" class="gh-btn-icon" onclick="this.closest('tr').remove()">
+                                            <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                        <button type="button" class="gh-btn mt3" onclick="addRate()"><span>Add Rate</span></button>
+                    </div>
+                </div>
+                
+                {{#unless is_new}}
+                <div class="gh-main-section-block">
+                    <div class="gh-main-section-content grey">
+                        <button type="button" class="gh-btn gh-btn-red" 
+                            hx-delete="/ghost/commerce/shipping/{{zone.id}}" 
+                            data-confirm="Are you sure you want to delete this shipping zone?"
+                            hx-target=".site-content">
+                            <span>Delete Zone</span>
+                        </button>
+                    </div>
+                </div>
+                {{/unless}}
+            </div>
+        </section>
+    </form>
+</section>
+
+<script>
+function addCountry() {
+    const select = document.getElementById('country-select');
+    if (!select.value) return;
+    const [code, name] = select.value.split('|');
+    
+    // Check if already exists
+    if (document.querySelector(`input[name="country_codes"][value="${code}"]`)) {
+        alert('Country already added to this zone');
+        return;
+    }
+
+    const list = document.getElementById('country-list');
+    const badge = document.createElement('div');
+    badge.className = 'gh-badge flex items-center';
+    badge.innerHTML = `
+        <span>${name}</span>
+        <input type="hidden" name="country_codes[]" value="${code}">
+        <input type="hidden" name="country_names[]" value="${name}">
+        <button type="button" class="gh-btn-icon ml2" onclick="this.parentElement.remove()">
+            <svg viewBox="0 0 24 24" style="width: 12px; height: 12px;"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        </button>
+    `;
+    list.appendChild(badge);
+    select.value = '';
+}
+
+function addRate() {
+    const table = document.getElementById('rates-table').getElementsByTagName('tbody')[0];
+    const row = table.insertRow();
+    row.className = 'gh-list-row';
+    row.innerHTML = `
+        <td class="gh-list-data"><input type="text" name="rate_names[]" class="gh-input" value="Standard"></td>
+        <td class="gh-list-data"><input type="text" name="rate_mins[]" class="gh-input" value=""></td>
+        <td class="gh-list-data"><input type="text" name="rate_maxes[]" class="gh-input" value=""></td>
+        <td class="gh-list-data"><input type="text" name="rate_values[]" class="gh-input" value="10.00"></td>
+        <td class="gh-list-data">
+            <button type="button" class="gh-btn-icon" onclick="this.closest('tr').remove()">
+                <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+            </button>
+        </td>
+    `;
+}
+</script>

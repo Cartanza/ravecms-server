@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_settings SET value = ? WHERE `key` = 'rules'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "51a9609a2903c26103a6b13adb36187698b2902738072b06b66bef285d5ee6c5"
+}

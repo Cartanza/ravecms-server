@@ -1,0 +1,3893 @@
+{
+    "models": [
+        {
+            "name": "Collection",
+            "entries": [
+                {
+                    "title": "Latest",
+                    "slug": "latest",
+                    "description": "All posts",
+                    "type": "automatic",
+                    "filter": ""
+                },
+                {
+                    "title": "Featured",
+                    "slug": "featured",
+                    "description": "Featured posts",
+                    "type": "automatic",
+                    "filter": "featured:true"
+                }
+            ]
+        },
+        {
+            "name": "Product",
+            "entries": [
+                {
+                    "name": "Free",
+                    "slug": "free",
+                    "type": "free",
+                    "active": true,
+                    "visibility": "public"
+                },
+                {
+                    "name": "Default Product",
+                    "slug": "default-product",
+                    "type": "paid",
+                    "active": true,
+                    "visibility": "public",
+                    "currency": "usd",
+                    "monthly_price": 500,
+                    "yearly_price": 5000
+                }
+            ]
+        },
+        {
+            "name": "Newsletter",
+            "entries": [
+                {
+                    "name": "Default Newsletter",
+                    "slug": "default-newsletter",
+                    "show_header_name": false
+                }
+            ]
+        },
+        {
+            "name": "Tag",
+            "entries": [
+                {
+                    "name": "News",
+                    "slug": "news",
+                    "description": null,
+                    "parent_id": null,
+                    "meta_title": null,
+                    "meta_description": null
+                }
+            ]
+        },
+        {
+            "name": "Role",
+            "entries": [
+                {
+                    "name": "Administrator",
+                    "description": "Administrators"
+                },
+                {
+                    "name": "Editor",
+                    "description": "Editors"
+                },
+                {
+                    "name": "Author",
+                    "description": "Authors"
+                },
+                {
+                    "name": "Contributor",
+                    "description": "Contributors"
+                },
+                {
+                    "name": "Owner",
+                    "description": "Blog Owner"
+                },
+                {
+                    "name": "Admin Integration",
+                    "description": "External Apps"
+                },
+                {
+                    "name": "Ghost Explore Integration",
+                    "description": "Internal Integration for the Ghost Explore directory"
+                },
+                {
+                    "name": "Self-Serve Migration Integration",
+                    "description": "Internal Integration for the Self-Serve migration tool"
+                },
+                {
+                    "name": "DB Backup Integration",
+                    "description": "Internal DB Backup Client"
+                },
+                {
+                    "name": "Scheduler Integration",
+                    "description": "Internal Scheduler Client"
+                }
+            ]
+        },
+        {
+            "name": "Permission",
+            "entries": [
+                {
+                    "name": "Read explore data",
+                    "action_type": "read",
+                    "object_type": "explore"
+                },
+                {
+                    "name": "Export database",
+                    "action_type": "exportContent",
+                    "object_type": "db"
+                },
+                {
+                    "name": "Import database",
+                    "action_type": "importContent",
+                    "object_type": "db"
+                },
+                {
+                    "name": "Delete all content",
+                    "action_type": "deleteAllContent",
+                    "object_type": "db"
+                },
+                {
+                    "name": "Send mail",
+                    "action_type": "send",
+                    "object_type": "mail"
+                },
+                {
+                    "name": "Browse notifications",
+                    "action_type": "browse",
+                    "object_type": "notification"
+                },
+                {
+                    "name": "Add notifications",
+                    "action_type": "add",
+                    "object_type": "notification"
+                },
+                {
+                    "name": "Delete notifications",
+                    "action_type": "destroy",
+                    "object_type": "notification"
+                },
+                {
+                    "name": "Browse posts",
+                    "action_type": "browse",
+                    "object_type": "post"
+                },
+                {
+                    "name": "Read posts",
+                    "action_type": "read",
+                    "object_type": "post"
+                },
+                {
+                    "name": "Edit posts",
+                    "action_type": "edit",
+                    "object_type": "post"
+                },
+                {
+                    "name": "Add posts",
+                    "action_type": "add",
+                    "object_type": "post"
+                },
+                {
+                    "name": "Delete posts",
+                    "action_type": "destroy",
+                    "object_type": "post"
+                },
+                {
+                    "name": "Browse settings",
+                    "action_type": "browse",
+                    "object_type": "setting"
+                },
+                {
+                    "name": "Read settings",
+                    "action_type": "read",
+                    "object_type": "setting"
+                },
+                {
+                    "name": "Edit settings",
+                    "action_type": "edit",
+                    "object_type": "setting"
+                },
+                {
+                    "name": "Generate slugs",
+                    "action_type": "generate",
+                    "object_type": "slug"
+                },
+                {
+                    "name": "Browse tags",
+                    "action_type": "browse",
+                    "object_type": "tag"
+                },
+                {
+                    "name": "Read tags",
+                    "action_type": "read",
+                    "object_type": "tag"
+                },
+                {
+                    "name": "Edit tags",
+                    "action_type": "edit",
+                    "object_type": "tag"
+                },
+                {
+                    "name": "Add tags",
+                    "action_type": "add",
+                    "object_type": "tag"
+                },
+                {
+                    "name": "Delete tags",
+                    "action_type": "destroy",
+                    "object_type": "tag"
+                },
+                {
+                    "name": "Browse themes",
+                    "action_type": "browse",
+                    "object_type": "theme"
+                },
+                {
+                    "name": "Edit themes",
+                    "action_type": "edit",
+                    "object_type": "theme"
+                },
+                {
+                    "name": "Activate themes",
+                    "action_type": "activate",
+                    "object_type": "theme"
+                },
+                {
+                    "name": "View active theme details",
+                    "action_type": "readActive",
+                    "object_type": "theme"
+                },
+                {
+                    "name": "Upload themes",
+                    "action_type": "add",
+                    "object_type": "theme"
+                },
+                {
+                    "name": "Download themes",
+                    "action_type": "read",
+                    "object_type": "theme"
+                },
+                {
+                    "name": "Delete themes",
+                    "action_type": "destroy",
+                    "object_type": "theme"
+                },
+                {
+                    "name": "Browse users",
+                    "action_type": "browse",
+                    "object_type": "user"
+                },
+                {
+                    "name": "Read users",
+                    "action_type": "read",
+                    "object_type": "user"
+                },
+                {
+                    "name": "Edit users",
+                    "action_type": "edit",
+                    "object_type": "user"
+                },
+                {
+                    "name": "Add users",
+                    "action_type": "add",
+                    "object_type": "user"
+                },
+                {
+                    "name": "Delete users",
+                    "action_type": "destroy",
+                    "object_type": "user"
+                },
+                {
+                    "name": "Assign a role",
+                    "action_type": "assign",
+                    "object_type": "role"
+                },
+                {
+                    "name": "Browse roles",
+                    "action_type": "browse",
+                    "object_type": "role"
+                },
+                {
+                    "name": "Browse invites",
+                    "action_type": "browse",
+                    "object_type": "invite"
+                },
+                {
+                    "name": "Read invites",
+                    "action_type": "read",
+                    "object_type": "invite"
+                },
+                {
+                    "name": "Edit invites",
+                    "action_type": "edit",
+                    "object_type": "invite"
+                },
+                {
+                    "name": "Add invites",
+                    "action_type": "add",
+                    "object_type": "invite"
+                },
+                {
+                    "name": "Delete invites",
+                    "action_type": "destroy",
+                    "object_type": "invite"
+                },
+                {
+                    "name": "Download redirects",
+                    "action_type": "download",
+                    "object_type": "redirect"
+                },
+                {
+                    "name": "Upload redirects",
+                    "action_type": "upload",
+                    "object_type": "redirect"
+                },
+                {
+                    "name": "Add webhooks",
+                    "action_type": "add",
+                    "object_type": "webhook"
+                },
+                {
+                    "name": "Edit webhooks",
+                    "action_type": "edit",
+                    "object_type": "webhook"
+                },
+                {
+                    "name": "Delete webhooks",
+                    "action_type": "destroy",
+                    "object_type": "webhook"
+                },
+                {
+                    "name": "Browse integrations",
+                    "action_type": "browse",
+                    "object_type": "integration"
+                },
+                {
+                    "name": "Read integrations",
+                    "action_type": "read",
+                    "object_type": "integration"
+                },
+                {
+                    "name": "Edit integrations",
+                    "action_type": "edit",
+                    "object_type": "integration"
+                },
+                {
+                    "name": "Add integrations",
+                    "action_type": "add",
+                    "object_type": "integration"
+                },
+                {
+                    "name": "Delete integrations",
+                    "action_type": "destroy",
+                    "object_type": "integration"
+                },
+                {
+                    "name": "Browse API keys",
+                    "action_type": "browse",
+                    "object_type": "api_key"
+                },
+                {
+                    "name": "Read API keys",
+                    "action_type": "read",
+                    "object_type": "api_key"
+                },
+                {
+                    "name": "Edit API keys",
+                    "action_type": "edit",
+                    "object_type": "api_key"
+                },
+                {
+                    "name": "Add API keys",
+                    "action_type": "add",
+                    "object_type": "api_key"
+                },
+                {
+                    "name": "Delete API keys",
+                    "action_type": "destroy",
+                    "object_type": "api_key"
+                },
+                {
+                    "name": "Browse Actions",
+                    "action_type": "browse",
+                    "object_type": "action"
+                },
+                {
+                    "name": "Browse Members",
+                    "action_type": "browse",
+                    "object_type": "member"
+                },
+                {
+                    "name": "Read Members",
+                    "action_type": "read",
+                    "object_type": "member"
+                },
+                {
+                    "name": "Edit Members",
+                    "action_type": "edit",
+                    "object_type": "member"
+                },
+                {
+                    "name": "Add Members",
+                    "action_type": "add",
+                    "object_type": "member"
+                },
+                {
+                    "name": "Delete Members",
+                    "action_type": "destroy",
+                    "object_type": "member"
+                },
+                {
+                    "name": "Browse Products",
+                    "action_type": "browse",
+                    "object_type": "product"
+                },
+                {
+                    "name": "Read Products",
+                    "action_type": "read",
+                    "object_type": "product"
+                },
+                {
+                    "name": "Edit Products",
+                    "action_type": "edit",
+                    "object_type": "product"
+                },
+                {
+                    "name": "Add Products",
+                    "action_type": "add",
+                    "object_type": "product"
+                },
+                {
+                    "name": "Delete Products",
+                    "action_type": "destroy",
+                    "object_type": "product"
+                },
+                {
+                    "name": "Publish posts",
+                    "action_type": "publish",
+                    "object_type": "post"
+                },
+                {
+                    "name": "Backup database",
+                    "action_type": "backupContent",
+                    "object_type": "db"
+                },
+                {
+                    "name": "Email preview",
+                    "action_type": "read",
+                    "object_type": "email_preview"
+                },
+                {
+                    "name": "Send test email",
+                    "action_type": "sendTestEmail",
+                    "object_type": "email_preview"
+                },
+                {
+                    "name": "Browse emails",
+                    "action_type": "browse",
+                    "object_type": "email"
+                },
+                {
+                    "name": "Read emails",
+                    "action_type": "read",
+                    "object_type": "email"
+                },
+                {
+                    "name": "Retry emails",
+                    "action_type": "retry",
+                    "object_type": "email"
+                },
+                {
+                    "name": "Browse labels",
+                    "action_type": "browse",
+                    "object_type": "label"
+                },
+                {
+                    "name": "Read labels",
+                    "action_type": "read",
+                    "object_type": "label"
+                },
+                {
+                    "name": "Edit labels",
+                    "action_type": "edit",
+                    "object_type": "label"
+                },
+                {
+                    "name": "Add labels",
+                    "action_type": "add",
+                    "object_type": "label"
+                },
+                {
+                    "name": "Delete labels",
+                    "action_type": "destroy",
+                    "object_type": "label"
+                },
+                {
+                    "name": "Read member signin urls",
+                    "action_type": "read",
+                    "object_type": "member_signin_url"
+                },
+                {
+                    "name": "Read identities",
+                    "action_type": "read",
+                    "object_type": "identity"
+                },
+                {
+                    "name": "Auth Stripe Connect for Members",
+                    "action_type": "auth",
+                    "object_type": "members_stripe_connect"
+                },
+                {
+                    "name": "Browse snippets",
+                    "action_type": "browse",
+                    "object_type": "snippet"
+                },
+                {
+                    "name": "Read snippets",
+                    "action_type": "read",
+                    "object_type": "snippet"
+                },
+                {
+                    "name": "Edit snippets",
+                    "action_type": "edit",
+                    "object_type": "snippet"
+                },
+                {
+                    "name": "Add snippets",
+                    "action_type": "add",
+                    "object_type": "snippet"
+                },
+                {
+                    "name": "Delete snippets",
+                    "action_type": "destroy",
+                    "object_type": "snippet"
+                },
+                {
+                    "name": "Browse offers",
+                    "action_type": "browse",
+                    "object_type": "offer"
+                },
+                {
+                    "name": "Read offers",
+                    "action_type": "read",
+                    "object_type": "offer"
+                },
+                {
+                    "name": "Edit offers",
+                    "action_type": "edit",
+                    "object_type": "offer"
+                },
+                {
+                    "name": "Add offers",
+                    "action_type": "add",
+                    "object_type": "offer"
+                },
+                {
+                    "name": "Reset all passwords",
+                    "action_type": "resetAllPasswords",
+                    "object_type": "authentication"
+                },
+                {
+                    "name": "Browse custom theme settings",
+                    "action_type": "browse",
+                    "object_type": "custom_theme_setting"
+                },
+                {
+                    "name": "Edit custom theme settings",
+                    "action_type": "edit",
+                    "object_type": "custom_theme_setting"
+                },
+                {
+                    "name": "Browse newsletters",
+                    "action_type": "browse",
+                    "object_type": "newsletter"
+                },
+                {
+                    "name": "Read newsletters",
+                    "action_type": "read",
+                    "object_type": "newsletter"
+                },
+                {
+                    "name": "Add newsletters",
+                    "action_type": "add",
+                    "object_type": "newsletter"
+                },
+                {
+                    "name": "Edit newsletters",
+                    "action_type": "edit",
+                    "object_type": "newsletter"
+                },
+                {
+                    "name": "Browse comments",
+                    "action_type": "browse",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Read comments",
+                    "action_type": "read",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Edit comments",
+                    "action_type": "edit",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Add comments",
+                    "action_type": "add",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Delete comments",
+                    "action_type": "destroy",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Moderate comments",
+                    "action_type": "moderate",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Like comments",
+                    "action_type": "like",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Unlike comments",
+                    "action_type": "unlike",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Report comments",
+                    "action_type": "report",
+                    "object_type": "comment"
+                },
+                {
+                    "name": "Browse links",
+                    "action_type": "browse",
+                    "object_type": "link"
+                },
+                {
+                    "name": "Edit links",
+                    "action_type": "edit",
+                    "object_type": "link"
+                },
+                {
+                    "name": "Browse mentions",
+                    "action_type": "browse",
+                    "object_type": "mention"
+                },
+                {
+                    "name": "Browse collections",
+                    "action_type": "browse",
+                    "object_type": "collection"
+                },
+                {
+                    "name": "Read collections",
+                    "action_type": "read",
+                    "object_type": "collection"
+                },
+                {
+                    "name": "Edit collections",
+                    "action_type": "edit",
+                    "object_type": "collection"
+                },
+                {
+                    "name": "Add collections",
+                    "action_type": "add",
+                    "object_type": "collection"
+                },
+                {
+                    "name": "Delete collections",
+                    "action_type": "destroy",
+                    "object_type": "collection"
+                },
+                {
+                    "name": "Browse recommendations",
+                    "action_type": "browse",
+                    "object_type": "recommendation"
+                },
+                {
+                    "name": "Read recommendations",
+                    "action_type": "read",
+                    "object_type": "recommendation"
+                },
+                {
+                    "name": "Edit recommendations",
+                    "action_type": "edit",
+                    "object_type": "recommendation"
+                },
+                {
+                    "name": "Add recommendations",
+                    "action_type": "add",
+                    "object_type": "recommendation"
+                },
+                {
+                    "name": "Delete recommendations",
+                    "action_type": "destroy",
+                    "object_type": "recommendation"
+                },
+                {
+                    "name": "Browse product tags",
+                    "action_type": "browse",
+                    "object_type": "producttag"
+                },
+                {
+                    "name": "Read product tag",
+                    "action_type": "read",
+                    "object_type": "producttag"
+                },
+                {
+                    "name": "Browse types",
+                    "action_type": "browse",
+                    "object_type": "type"
+                },
+                {
+                    "name": "Read type",
+                    "action_type": "read",
+                    "object_type": "type"
+                },
+                {
+                    "name": "Browse vendors",
+                    "action_type": "browse",
+                    "object_type": "vendor"
+                },
+                {
+                    "name": "Read vendor",
+                    "action_type": "read",
+                    "object_type": "vendor"
+                },
+                {
+                    "name": "Add Cartanza Collection",
+                    "action_type": "add",
+                    "object_type": "cartanzacollection"
+                },
+                {
+                    "name": "Browse Cartanza Collections",
+                    "action_type": "browse",
+                    "object_type": "cartanzacollection"
+                },
+                {
+                    "name": "Destroy Cartanza Collection",
+                    "action_type": "destroy",
+                    "object_type": "cartanzacollection"
+                },
+                {
+                    "name": "Edit Cartanza Collection",
+                    "action_type": "edit",
+                    "object_type": "cartanzacollection"
+                },
+                {
+                    "name": "Read Cartanza Collection",
+                    "action_type": "read",
+                    "object_type": "cartanzacollection"
+                },
+                {
+                    "name": "Browse Cartanza countries",
+                    "action_type": "browse",
+                    "object_type": "cartanzacountry"
+                },
+                {
+                    "name": "Read Cartanza countries",
+                    "action_type": "read",
+                    "object_type": "cartanzacountry"
+                },
+                {
+                    "name": "Add Cartanza customers",
+                    "action_type": "add",
+                    "object_type": "cartanzacustomer"
+                },
+                {
+                    "name": "Browse Cartanza customers",
+                    "action_type": "browse",
+                    "object_type": "cartanzacustomer"
+                },
+                {
+                    "name": "Edit Cartanza customers",
+                    "action_type": "edit",
+                    "object_type": "cartanzacustomer"
+                },
+                {
+                    "name": "Read Cartanza customers",
+                    "action_type": "read",
+                    "object_type": "cartanzacustomer"
+                },
+                {
+                    "name": "Add Cartanza discounts",
+                    "action_type": "add",
+                    "object_type": "cartanzadiscount"
+                },
+                {
+                    "name": "Browse Cartanza discounts",
+                    "action_type": "browse",
+                    "object_type": "cartanzadiscount"
+                },
+                {
+                    "name": "Destroy Cartanza discounts",
+                    "action_type": "destroy",
+                    "object_type": "cartanzadiscount"
+                },
+                {
+                    "name": "Edit Cartanza discounts",
+                    "action_type": "edit",
+                    "object_type": "cartanzadiscount"
+                },
+                {
+                    "name": "Read Cartanza discounts",
+                    "action_type": "read",
+                    "object_type": "cartanzadiscount"
+                },
+                {
+                    "name": "Add Cartanza orders",
+                    "action_type": "add",
+                    "object_type": "cartanzaorder"
+                },
+                {
+                    "name": "Browse Cartanza orders",
+                    "action_type": "browse",
+                    "object_type": "cartanzaorder"
+                },
+                {
+                    "name": "Cancel Cartanza orders",
+                    "action_type": "cancel",
+                    "object_type": "cartanzaorder"
+                },
+                {
+                    "name": "Edit Cartanza orders",
+                    "action_type": "edit",
+                    "object_type": "cartanzaorder"
+                },
+                {
+                    "name": "Fulfill Cartanza orders",
+                    "action_type": "fulfill",
+                    "object_type": "cartanzaorder"
+                },
+                {
+                    "name": "Read Cartanza orders",
+                    "action_type": "read",
+                    "object_type": "cartanzaorder"
+                },
+                {
+                    "name": "Refund Cartanza orders",
+                    "action_type": "refund",
+                    "object_type": "cartanzaorder"
+                },
+                {
+                    "name": "Add Cartanza products",
+                    "action_type": "add",
+                    "object_type": "cartanzaproduct"
+                },
+                {
+                    "name": "Browse Cartanza products",
+                    "action_type": "browse",
+                    "object_type": "cartanzaproduct"
+                },
+                {
+                    "name": "destroy Cartanza products",
+                    "action_type": "destroy",
+                    "object_type": "cartanzaproduct"
+                },
+                {
+                    "name": "Edit Cartanza products",
+                    "action_type": "edit",
+                    "object_type": "cartanzaproduct"
+                },
+                {
+                    "name": "Read Cartanza products",
+                    "action_type": "read",
+                    "object_type": "cartanzaproduct"
+                },
+                {
+                    "name": "Browse Cartanza regions",
+                    "action_type": "browse",
+                    "object_type": "cartanzaregion"
+                },
+                {
+                    "name": "Read Cartanza regions",
+                    "action_type": "read",
+                    "object_type": "cartanzaregion"
+                },
+                {
+                    "name": "Read Cartanza Services",
+                    "action_type": "read",
+                    "object_type": "cartanzaservice"
+                },
+                {
+                    "name": "Add Cartanza settings",
+                    "action_type": "add",
+                    "object_type": "cartanzasetting"
+                },
+                {
+                    "name": "Browse Cartanza settings",
+                    "action_type": "browse",
+                    "object_type": "cartanzasetting"
+                },
+                {
+                    "name": "Destroy Cartanza settings",
+                    "action_type": "destroy",
+                    "object_type": "cartanzasetting"
+                },
+                {
+                    "name": "Edit Cartanza settings",
+                    "action_type": "edit",
+                    "object_type": "cartanzasetting"
+                },
+                {
+                    "name": "Read Cartanza settings",
+                    "action_type": "read",
+                    "object_type": "cartanzasetting"
+                },
+                {
+                    "name": "Browse Cartanza variants",
+                    "action_type": "browse",
+                    "object_type": "cartanzavariant"
+                },
+                {
+                    "name": "Read Cartanza variants",
+                    "action_type": "read",
+                    "object_type": "cartanzavariant"
+                },
+                {
+                    "name": "Browse Cartanza affiliates",
+                    "action_type": "browse",
+                    "object_type": "cartanzaaffiliate"
+                },
+                {
+                    "name": "Destroy Cartanza affiliates",
+                    "action_type": "destroy",
+                    "object_type": "cartanzaaffiliate"
+                },
+                {
+                    "name": "Edit Cartanza affiliates",
+                    "action_type": "edit",
+                    "object_type": "cartanzaaffiliate"
+                },
+                {
+                    "name": "Read Cartanza affiliates",
+                    "action_type": "read",
+                    "object_type": "cartanzaaffiliate"
+                }
+            ]
+        },
+        {
+            "name": "User",
+            "entries": [
+                {
+                    "id": "1",
+                    "name": "Ghost",
+                    "email": "ghost@example.com",
+                    "password": "",
+                    "slug": "ghost",
+                    "status": "inactive",
+                    "free_member_signup_notification": true,
+                    "paid_subscription_started_notification": true,
+                    "paid_subscription_canceled_notification": false,
+                    "donation_notifications": true,
+                    "roles": []
+                }
+            ]
+        },
+        {
+            "name": "Post",
+            "entries": [
+                {
+                    "title": "Coming soon",
+                    "slug": "coming-soon",
+                    "feature_image": "https://static.ghost.org/v4.0.0/images/feature-image.jpg",
+                    "featured": false,
+                    "type": "post",
+                    "status": "published",
+                    "visibility": "public",
+                    "email_recipient_filter": "all",
+                    "created_by": "1",
+                    "published_by": "1",
+                    "lexical": "{\"root\":{\"children\":[{\"type\":\"markdown\",\"version\":1,\"markdown\":\"# Introducing Cartanza: The All-in-One Platform for Content and E-Commerce\\n\\nIn today\u2019s digital landscape, businesses need versatile solutions that can adapt to their rapidly changing requirements. With the rise of content-driven marketing and the relentless growth of e-commerce, it\u2019s paramount to have tools that not only deliver exceptional content but also streamline online sales. Enter **Cartanza**, the innovative platform that combines the best of Ghost CMS, AI content generation, and cutting-edge e-commerce capabilities all in one seamless package.\\n\\n## What is Cartanza?\\n\\nCartanza is the ultimate solution for entrepreneurs, content creators, and businesses looking to enhance their online presence. By integrating Ghost CMS, a robust open-source platform known for its performance and simplicity, with advanced AI content generation techniques, Cartanza empowers users to create high-quality, engaging content while effortlessly managing their online stores.\\n\\n### Key Features of Cartanza\\n\\n1. **Integrated Ghost CMS**: \\n   - Cartanza harnesses the power of Ghost CMS, which is renowned for its speed and flexibility. Users can effortlessly publish and manage their content, maintain aesthetic consistency, and enjoy a distraction-free writing environment.\\n\\n2. **AI Content Generation**:\\n   - Say goodbye to writer's block! With integrated AI content generation tools, Cartanza helps users create compelling blog posts, product descriptions, and marketing materials quickly. This feature not only saves time but also enhances content quality and relevance.\\n\\n3. **E-Commerce Powerhouse**:\\n   - Cartanza combines all necessary e-commerce features into one platform. From product management to payment processing, it provides everything you need to run your online store efficiently. Users can easily showcase products, manage inventory, and track sales analytics.\\n\\n4. **User-Friendly Interface**:\\n   - The intuitive interface makes it easy for users of all technical abilities to navigate the platform. Whether you\u2019re a seasoned developer or just starting out, Cartanza offers a smooth onboarding experience.\\n\\n5. **SEO Optimization**:\\n   - Cartanza ensures your content gets the visibility it deserves. With built-in SEO tools, you can optimize your articles and product pages, helping you rank higher in search engines and attract more customers.\\n\\n6. **Custom Design Options**:\\n   - With various themes and customization options, users can create a unique online identity that reflects their brand. Whether you want a minimalist look or a vibrant, eye-catching design, Cartanza has got you covered.\\n\\n## Who Can Benefit from Cartanza?\\n\\n- **Small Businesses**: Perfect for startups looking to establish a strong online presence without juggling multiple platforms.\\n- **Content Creators**: Ideal for bloggers and writers who want to automate content creation while maintaining quality.\\n- **E-Commerce Brands**: A great fit for companies wanting to enhance their e-commerce operations and drive traffic with valuable content.\\n\\n## Why Choose Cartanza?\\n\\nWith Cartanza, you\u2019ll gain the advantage of working with a unified system, eliminating the need for multiple tools and software. Combining powerful content management, AI-enhanced creation, and comprehensive e-commerce features means you can focus on growing your business without the hassle of integrating various services.\\n\\n### Conclusion\\n\\nReady to transform the way you create and sell online? **Cartanza** is the solution you\u2019ve been waiting for. Elevate your content strategy and streamline your e-commerce operations in a single, user-friendly platform conducive to success.\\n\\nSign up today and join the Cartanza revolution\u2014where content meets commerce seamlessly!\\n\",\"aiprompt\":\"\"},{\"children\":[],\"direction\":null,\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":null,\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+                    "html": "<h1 id=\"introducing-cartanza-the-all-in-one-platform-for-content-and-e-commerce\">Introducing Cartanza: The All-in-One Platform for Content and E-Commerce</h1>\n<p>In today\u2019s digital landscape, businesses need versatile solutions that can adapt to their rapidly changing requirements. With the rise of content-driven marketing and the relentless growth of e-commerce, it\u2019s paramount to have tools that not only deliver exceptional content but also streamline online sales. Enter <strong>Cartanza</strong>, the innovative platform that combines the best of Ghost CMS, AI content generation, and cutting-edge e-commerce capabilities all in one seamless package.</p>\n<h2 id=\"what-is-cartanza\">What is Cartanza?</h2>\n<p>Cartanza is the ultimate solution for entrepreneurs, content creators, and businesses looking to enhance their online presence. By integrating Ghost CMS, a robust open-source platform known for its performance and simplicity, with advanced AI content generation techniques, Cartanza empowers users to create high-quality, engaging content while effortlessly managing their online stores.</p>\n<h3 id=\"key-features-of-cartanza\">Key Features of Cartanza</h3>\n<ol>\n<li>\n<p><strong>Integrated Ghost CMS</strong>:</p>\n<ul>\n<li>Cartanza harnesses the power of Ghost CMS, which is renowned for its speed and flexibility. Users can effortlessly publish and manage their content, maintain aesthetic consistency, and enjoy a distraction-free writing environment.</li>\n</ul>\n</li>\n<li>\n<p><strong>AI Content Generation</strong>:</p>\n<ul>\n<li>Say goodbye to writer's block! With integrated AI content generation tools, Cartanza helps users create compelling blog posts, product descriptions, and marketing materials quickly. This feature not only saves time but also enhances content quality and relevance.</li>\n</ul>\n</li>\n<li>\n<p><strong>E-Commerce Powerhouse</strong>:</p>\n<ul>\n<li>Cartanza combines all necessary e-commerce features into one platform. From product management to payment processing, it provides everything you need to run your online store efficiently. Users can easily showcase products, manage inventory, and track sales analytics.</li>\n</ul>\n</li>\n<li>\n<p><strong>User-Friendly Interface</strong>:</p>\n<ul>\n<li>The intuitive interface makes it easy for users of all technical abilities to navigate the platform. Whether you\u2019re a seasoned developer or just starting out, Cartanza offers a smooth onboarding experience.</li>\n</ul>\n</li>\n<li>\n<p><strong>SEO Optimization</strong>:</p>\n<ul>\n<li>Cartanza ensures your content gets the visibility it deserves. With built-in SEO tools, you can optimize your articles and product pages, helping you rank higher in search engines and attract more customers.</li>\n</ul>\n</li>\n<li>\n<p><strong>Custom Design Options</strong>:</p>\n<ul>\n<li>With various themes and customization options, users can create a unique online identity that reflects their brand. Whether you want a minimalist look or a vibrant, eye-catching design, Cartanza has got you covered.</li>\n</ul>\n</li>\n</ol>\n<h2 id=\"who-can-benefit-from-cartanza\">Who Can Benefit from Cartanza?</h2>\n<ul>\n<li><strong>Small Businesses</strong>: Perfect for startups looking to establish a strong online presence without juggling multiple platforms.</li>\n<li><strong>Content Creators</strong>: Ideal for bloggers and writers who want to automate content creation while maintaining quality.</li>\n<li><strong>E-Commerce Brands</strong>: A great fit for companies wanting to enhance their e-commerce operations and drive traffic with valuable content.</li>\n</ul>\n<h2 id=\"why-choose-cartanza\">Why Choose Cartanza?</h2>\n<p>With Cartanza, you\u2019ll gain the advantage of working with a unified system, eliminating the need for multiple tools and software. Combining powerful content management, AI-enhanced creation, and comprehensive e-commerce features means you can focus on growing your business without the hassle of integrating various services.</p>\n<h3 id=\"conclusion\">Conclusion</h3>\n<p>Ready to transform the way you create and sell online? <strong>Cartanza</strong> is the solution you\u2019ve been waiting for. Elevate your content strategy and streamline your e-commerce operations in a single, user-friendly platform conducive to success.</p>\n<p>Sign up today and join the Cartanza revolution\u2014where content meets commerce seamlessly!</p>",
+                    "plaintext": "Introducing Cartanza: The All-in-One Platform for Content and E-Commerce\n\n\nIn today\u2019s digital landscape, businesses need versatile solutions that can adapt to their rapidly changing requirements. With the rise of content-driven marketing and the relentless growth of e-commerce, it\u2019s paramount to have tools that not only deliver exceptional content but also streamline online sales. Enter Cartanza, the innovative platform that combines the best of Ghost CMS, AI content generation, and cutting-edge e-commerce capabilities all in one seamless package.\n\n\n\nWhat is Cartanza?\n\n\nCartanza is the ultimate solution for entrepreneurs, content creators, and businesses looking to enhance their online presence. By integrating Ghost CMS, a robust open-source platform known for its performance and simplicity, with advanced AI content generation techniques, Cartanza empowers users to create high-quality, engaging content while effortlessly managing their online stores.\n\n\n\nKey Features of Cartanza\n\n\n 1. \n    \n    \n    Integrated Ghost CMS:\n    \n    \n    * Cartanza harnesses the power of Ghost CMS, which is renowned for its speed and flexibility. Users can effortlessly publish and manage their content, maintain aesthetic consistency, and enjoy a distraction-free writing environment.\n    \n 2. \n    \n    \n    AI Content Generation:\n    \n    \n    * Say goodbye to writer's block! With integrated AI content generation tools, Cartanza helps users create compelling blog posts, product descriptions, and marketing materials quickly. This feature not only saves time but also enhances content quality and relevance.\n    \n 3. \n    \n    \n    E-Commerce Powerhouse:\n    \n    \n    * Cartanza combines all necessary e-commerce features into one platform. From product management to payment processing, it provides everything you need to run your online store efficiently. Users can easily showcase products, manage inventory, and track sales analytics.\n    \n 4. \n    \n    \n    User-Friendly Interface:\n    \n    \n    * The intuitive interface makes it easy for users of all technical abilities to navigate the platform. Whether you\u2019re a seasoned developer or just starting out, Cartanza offers a smooth onboarding experience.\n    \n 5. \n    \n    \n    SEO Optimization:\n    \n    \n    * Cartanza ensures your content gets the visibility it deserves. With built-in SEO tools, you can optimize your articles and product pages, helping you rank higher in search engines and attract more customers.\n    \n 6. \n    \n    \n    Custom Design Options:\n    \n    \n    * With various themes and customization options, users can create a unique online identity that reflects their brand. Whether you want a minimalist look or a vibrant, eye-catching design, Cartanza has got you covered.\n    \n\n\n\nWho Can Benefit from Cartanza?\n\n\n * Small Businesses: Perfect for startups looking to establish a strong online presence without juggling multiple platforms.\n * Content Creators: Ideal for bloggers and writers who want to automate content creation while maintaining quality.\n * E-Commerce Brands: A great fit for companies wanting to enhance their e-commerce operations and drive traffic with valuable content.\n\n\n\nWhy Choose Cartanza?\n\n\nWith Cartanza, you\u2019ll gain the advantage of working with a unified system, eliminating the need for multiple tools and software. Combining powerful content management, AI-enhanced creation, and comprehensive e-commerce features means you can focus on growing your business without the hassle of integrating various services.\n\n\n\nConclusion\n\n\nReady to transform the way you create and sell online? Cartanza is the solution you\u2019ve been waiting for. Elevate your content strategy and streamline your e-commerce operations in a single, user-friendly platform conducive to success.\n\n\nSign up today and join the Cartanza revolution\u2014where content meets commerce seamlessly!"
+                },
+                {
+                    "title": "About this site",
+                    "slug": "about",
+                    "featured": false,
+                    "type": "page",
+                    "status": "published",
+                    "visibility": "public",
+                    "email_recipient_filter": "all",
+                    "created_by": "1",
+                    "published_by": "1",
+                    "lexical": "{\"root\":{\"children\":[{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"This is an independent publication. If you subscribe today, you'll get full access to the website as well as email newsletters about new content when it's available. Your subscription makes this site possible. Thank you!\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Access all areas\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h3\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"By signing up, you'll get access to the full archive of everything that's been published before and everything that's still to come. Your very own private library.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Fresh content, delivered\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h3\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Stay up to date with new content sent straight to your inbox! No more worrying about whether you missed something because of a pesky algorithm or news feed.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Meet people like you\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h3\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Join a community of other subscribers who share the same interests.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"type\":\"horizontalrule\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Start your own thing\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"extended-heading\",\"version\":1,\"tag\":\"h3\"},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Enjoying the experience? Get started for free and set up your very own subscription business using \",\"type\":\"extended-text\",\"version\":1},{\"children\":[{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\"Ghost\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"link\",\"version\":1,\"rel\":null,\"target\":null,\"title\":null,\"url\":\"https://ghost.org\"},{\"detail\":0,\"format\":0,\"mode\":\"normal\",\"style\":\"\",\"text\":\", the same platform that powers this website.\",\"type\":\"extended-text\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1},{\"type\":\"html\",\"version\":1,\"html\":\"<div id=\\\"cartanzaformdiv\\\" data-form-code=\\\"amazongiftcard\\\"/>\",\"visibility\":{\"showOnEmail\":true,\"showOnWeb\":true,\"segment\":\"\"}},{\"children\":[],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":\"ltr\",\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+                    "html": "<p>This is an independent publication. If you subscribe today, you'll get full access to the website as well as email newsletters about new content when it's available. Your subscription makes this site possible. Thank you!</p><h3 id=\"access-all-areas\">Access all areas</h3><p>By signing up, you'll get access to the full archive of everything that's been published before and everything that's still to come. Your very own private library.</p><h3 id=\"fresh-content-delivered\">Fresh content, delivered</h3><p>Stay up to date with new content sent straight to your inbox! No more worrying about whether you missed something because of a pesky algorithm or news feed.</p><h3 id=\"meet-people-like-you\">Meet people like you</h3><p>Join a community of other subscribers who share the same interests.</p><hr><h3 id=\"start-your-own-thing\">Start your own thing</h3><p>Enjoying the experience? Get started for free and set up your very own subscription business using <a href=\"https://ghost.org\">Ghost</a>, the same platform that powers this website.</p>\n<!--kg-card-begin: html-->\n<div id=\"cartanzaformdiv\" data-form-code=\"amazongiftcard\"/>\n<!--kg-card-end: html-->",
+                    "plaintext": "This is an independent publication. If you subscribe today, you'll get full access to the website as well as email newsletters about new content when it's available. Your subscription makes this site possible. Thank you!\n\n\nAccess all areas\n\nBy signing up, you'll get access to the full archive of everything that's been published before and everything that's still to come. Your very own private library.\n\n\nFresh content, delivered\n\nStay up to date with new content sent straight to your inbox! No more worrying about whether you missed something because of a pesky algorithm or news feed.\n\n\nMeet people like you\n\nJoin a community of other subscribers who share the same interests.\n\n\nStart your own thing\n\nEnjoying the experience? Get started for free and set up your very own subscription business using Ghost, the same platform that powers this website."
+                },
+                {
+                    "title": "How to Start a Home Based Business",
+                    "slug": "how-to-start-a-home-based-business",
+                    "lexical": "{\"root\":{\"children\":[{\"type\":\"markdown\",\"version\":1,\"markdown\":\"\\n# Starting a Home-Based Business: Your Comprehensive Guide\\n\\nIn today's world, the idea of starting a home-based business is more appealing than ever. As I embark on my blogging journey, I find myself inspired by the desire for greater flexibility and independence, as well as the potential for additional income, just like so many others who are making the leap into entrepreneurship from the comfort of their own homes. If you\u2019re considering starting your own home-based business, this guide is here to help you navigate the process.\\n\\n## Benefits of a Home-Based Business\\n\\n### 1. **Flexibility**\\nOne of the biggest advantages of a home-based business is the flexibility it offers. You can set your own hours, create your own schedule, and work at your own pace. This way, you can balance work with personal commitments like taking care of family or pursuing hobbies.\\n\\n### 2. **Cost Savings**\\nRunning a business from home eliminates the need for commercial office space, which significantly reduces overhead costs. You can save on rent, utilities, and transportation costs associated with commuting to a separate workplace.\\n\\n### 3. **Work-Life Balance**\\nA home-based business allows for greater control over your time, which can lead to a healthier work-life balance. You can integrate work with your personal life, making it easier to manage daily responsibilities.\\n\\n## Steps to Start Your Home-Based Business\\n\\n### Step 1: **Identify Your Business Idea**\\n\\nThe first step is to develop a business idea that aligns with your skills, interests, and market demand. Consider what services or products you can offer. You might explore options such as:\\n\\n- Freelancing (writing, graphic design, consulting, etc.)\\n- Ecommerce (selling handmade crafts, dropshipping, etc.)\\n- Virtual assistant services\\n- Online tutoring or coaching\\n- Blogging or content creation\\n\\n### Step 2: **Conduct Market Research**\\n\\nOnce you have a business idea, it\u2019s crucial to conduct thorough market research. Identify your target audience, assess your competition, and understand industry trends. This research will help you refine your business concept and create a viable business plan.\\n\\n### Step 3: **Create a Business Plan**\\n\\nA solid business plan acts as a roadmap for your home-based business. It should outline your business goals, target market, marketing strategies, financial projections, and operational structure. Having a clear plan will guide you as you start and grow your business.\\n\\n### Step 4: **Register Your Business**\\n\\nCheck local laws and regulations regarding home-based businesses. Depending on your location and the nature of your business, you may need to register your business name, apply for permits or licenses, and ensure you're complying with zoning laws.\\n\\n### Step 5: **Set Up Your Workspace**\\n\\nDesignate a specific area in your home to serve as your workspace. This could be a spare room, a corner of your living room, or even a dedicated office shed. Having a dedicated workspace helps you separate work from personal life and stay organized.\\n\\n### Step 6: **Develop Your Online Presence**\\n\\nIn today's digital age, having an online presence is vital. Create a professional website to showcase your products or services, and consider using social media platforms to connect with potential customers and build your brand. If applicable, consider using online marketplaces (like Etsy or Amazon) to reach a wider audience.\\n\\n### Step 7: **Market Your Business**\\n\\nExplore various marketing strategies to promote your home-based business, including:\\n\\n- Social media marketing\\n- Email marketing\\n- Content marketing (blogs, videos, etc.)\\n- Networking within your community or online industry groups\\n\\n### Step 8: **Track Your Finances**\\n\\nKeep meticulous records of your income and expenses. Consider using accounting software or hiring a professional accountant to help manage your finances. Understanding your financial position will be crucial for making informed business decisions.\\n\\n## Final Thoughts\\n\\nStarting a home-based business can be a fulfilling and rewarding endeavor. With careful planning, dedication, and creativity, you can build a successful venture that suits your lifestyle. Remember to stay adaptable, continue learning, and never hesitate to seek advice from other business owners. Your dream of entrepreneurship is within reach\u2014take the first step today!\\n\",\"aiprompt\":\"Rewrite this sentence from the point of view of someone starting a blogging business.\"},{\"children\":[],\"direction\":null,\"format\":\"\",\"indent\":0,\"type\":\"paragraph\",\"version\":1}],\"direction\":null,\"format\":\"\",\"indent\":0,\"type\":\"root\",\"version\":1}}",
+                    "feature_image": "https://static.ghost.org/v4.0.0/images/publication-cover.jpg",
+                    "type": "post",
+                    "status": "published",
+                    "visibility": "public",
+                    "email_recipient_filter": "all",
+                    "published_at": "2025-01-25 21:06:17",
+                    "html": "<h1>Starting a Home-Based Business: Your Comprehensive Guide</h1>\n<p>In today\u2019s world, the idea of starting a home-based business is more appealing than ever. As I embark on my blogging journey, I find myself inspired by the desire for greater flexibility and independence, as well as the potential for additional income, just like so many others who are making the leap into entrepreneurship from the comfort of their own homes. If you\u2019re considering starting your own home-based business, this guide is here to help you navigate the process.</p>\n<h2>Benefits of a Home-Based Business</h2>\n<h3>1. <strong>Flexibility</strong></h3>\n<p>One of the biggest advantages of a home-based business is the flexibility it offers. You can set your own hours, create your own schedule, and work at your own pace. This way, you can balance work with personal commitments like taking care of family or pursuing hobbies.</p>\n<h3>2. <strong>Cost Savings</strong></h3>\n<p>Running a business from home eliminates the need for commercial office space, which significantly reduces overhead costs. You can save on rent, utilities, and transportation costs associated with commuting to a separate workplace.</p>\n<h3>3. <strong>Work-Life Balance</strong></h3>\n<p>A home-based business allows for greater control over your time, which can lead to a healthier work-life balance. You can integrate work with your personal life, making it easier to manage daily responsibilities.</p>\n<h2>Steps to Start Your Home-Based Business</h2>\n<h3>Step 1: <strong>Identify Your Business Idea</strong></h3>\n<p>The first step is to develop a business idea that aligns with your skills, interests, and market demand. Consider what services or products you can offer. You might explore options such as:</p>\n<ul>\n<li>Freelancing (writing, graphic design, consulting, etc.)</li>\n<li>Ecommerce (selling handmade crafts, dropshipping, etc.)</li>\n<li>Virtual assistant services</li>\n<li>Online tutoring or coaching</li>\n<li>Blogging or content creation</li>\n</ul>\n<h3>Step 2: <strong>Conduct Market Research</strong></h3>\n<p>Once you have a business idea, it\u2019s crucial to conduct thorough market research. Identify your target audience, assess your competition, and understand industry trends. This research will help you refine your business concept and create a viable business plan.</p>\n<h3>Step 3: <strong>Create a Business Plan</strong></h3>\n<p>A solid business plan acts as a roadmap for your home-based business. It should outline your business goals, target market, marketing strategies, financial projections, and operational structure. Having a clear plan will guide you as you start and grow your business.</p>\n<h3>Step 4: <strong>Register Your Business</strong></h3>\n<p>Check local laws and regulations regarding home-based businesses. Depending on your location and the nature of your business, you may need to register your business name, apply for permits or licenses, and ensure you\u2019re complying with zoning laws.</p>\n<h3>Step 5: <strong>Set Up Your Workspace</strong></h3>\n<p>Designate a specific area in your home to serve as your workspace. This could be a spare room, a corner of your living room, or even a dedicated office shed. Having a dedicated workspace helps you separate work from personal life and stay organized.</p>\n<h3>Step 6: <strong>Develop Your Online Presence</strong></h3>\n<p>In today\u2019s digital age, having an online presence is vital. Create a professional website to showcase your products or services, and consider using social media platforms to connect with potential customers and build your brand. If applicable, consider using online marketplaces (like Etsy or Amazon) to reach a wider audience.</p>\n<h3>Step 7: <strong>Market Your Business</strong></h3>\n<p>Explore various marketing strategies to promote your home-based business, including:</p>\n<ul>\n<li>Social media marketing</li>\n<li>Email marketing</li>\n<li>Content marketing (blogs, videos, etc.)</li>\n<li>Networking within your community or online industry groups</li>\n</ul>\n<h3>Step 8: <strong>Track Your Finances</strong></h3>\n<p>Keep meticulous records of your income and expenses. Consider using accounting software or hiring a professional accountant to help manage your finances. Understanding your financial position will be crucial for making informed business decisions.</p>\n<h2>Final Thoughts</h2>\n<p>Starting a home-based business can be a fulfilling and rewarding endeavor. With careful planning, dedication, and creativity, you can build a successful venture that suits your lifestyle. Remember to stay adaptable, continue learning, and never hesitate to seek advice from other business owners. Your dream of entrepreneurship is within reach\u2014take the first step today!</p>\n<p></p>"
+                }
+            ]
+        },
+        {
+            "name": "Integration",
+            "entries": [
+                {
+                    "slug": "zapier",
+                    "name": "Zapier",
+                    "description": "Built-in Zapier integration",
+                    "type": "builtin",
+                    "api_keys": [
+                        {
+                            "type": "admin"
+                        }
+                    ]
+                },
+                {
+                    "slug": "ghost-explore",
+                    "name": "Ghost Explore",
+                    "description": "Built-in Ghost Explore integration",
+                    "type": "core",
+                    "api_keys": [
+                        {
+                            "type": "admin",
+                            "role": "Ghost Explore Integration"
+                        }
+                    ]
+                },
+                {
+                    "slug": "self-serve-migration",
+                    "name": "Self-Serve Migration Integration",
+                    "description": "Core Self-Serve Migration integration",
+                    "type": "core",
+                    "api_keys": [
+                        {
+                            "type": "admin",
+                            "role": "Self-Serve Migration Integration"
+                        }
+                    ]
+                },
+                {
+                    "slug": "ghost-backup",
+                    "name": "Ghost Backup",
+                    "description": "Internal DB Backup integration",
+                    "type": "internal",
+                    "api_keys": [
+                        {
+                            "type": "admin",
+                            "role": "DB Backup Integration"
+                        }
+                    ]
+                },
+                {
+                    "slug": "ghost-scheduler",
+                    "name": "Ghost Scheduler",
+                    "description": "Internal Scheduler integration",
+                    "type": "internal",
+                    "api_keys": [
+                        {
+                            "type": "admin",
+                            "role": "Scheduler Integration"
+                        }
+                    ]
+                },
+                {
+                    "slug": "ghost-internal-frontend",
+                    "name": "Ghost Internal Frontend",
+                    "description": "Internal frontend integration",
+                    "type": "internal",
+                    "api_keys": [
+                        {
+                            "type": "content"
+                        }
+                    ]
+                },
+                {
+                    "slug": "ghost-core-content",
+                    "name": "Ghost Core Content API",
+                    "description": "Internal Content API integration for Admin access",
+                    "type": "core",
+                    "api_keys": [
+                        {
+                            "type": "content"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "CartanzaCountries",
+            "entries": [
+                {
+                    "code": "CA",
+                    "name": "Canada",
+                    "position": 1
+                },
+                {
+                    "code": "AF",
+                    "name": "Afghanistan",
+                    "position": 2
+                },
+                {
+                    "code": "US",
+                    "name": "United States",
+                    "position": 2
+                },
+                {
+                    "code": "AL",
+                    "name": "Albania",
+                    "position": 3
+                },
+                {
+                    "code": "DZ",
+                    "name": "Algeria",
+                    "position": 4
+                },
+                {
+                    "code": "AS",
+                    "name": "American Samoa",
+                    "position": 5
+                },
+                {
+                    "code": "AD",
+                    "name": "Andorra",
+                    "position": 6
+                },
+                {
+                    "code": "AO",
+                    "name": "Angola",
+                    "position": 7
+                },
+                {
+                    "code": "AI",
+                    "name": "Anguilla",
+                    "position": 8
+                },
+                {
+                    "code": "AQ",
+                    "name": "Antarctica",
+                    "position": 9
+                },
+                {
+                    "code": "AG",
+                    "name": "Antigua And Barbuda",
+                    "position": 10
+                },
+                {
+                    "code": "AR",
+                    "name": "Argentina",
+                    "position": 11
+                },
+                {
+                    "code": "AM",
+                    "name": "Armenia",
+                    "position": 12
+                },
+                {
+                    "code": "AW",
+                    "name": "Aruba",
+                    "position": 13
+                },
+                {
+                    "code": "AU",
+                    "name": "Australia",
+                    "position": 14
+                },
+                {
+                    "code": "AT",
+                    "name": "Austria",
+                    "position": 15
+                },
+                {
+                    "code": "AZ",
+                    "name": "Azerbaijan",
+                    "position": 16
+                },
+                {
+                    "code": "BS",
+                    "name": "Bahamas",
+                    "position": 17
+                },
+                {
+                    "code": "BH",
+                    "name": "Bahrain",
+                    "position": 18
+                },
+                {
+                    "code": "BD",
+                    "name": "Bangladesh",
+                    "position": 19
+                },
+                {
+                    "code": "BB",
+                    "name": "Barbados",
+                    "position": 20
+                },
+                {
+                    "code": "BY",
+                    "name": "Belarus",
+                    "position": 21
+                },
+                {
+                    "code": "BE",
+                    "name": "Belgium",
+                    "position": 22
+                },
+                {
+                    "code": "BZ",
+                    "name": "Belize",
+                    "position": 23
+                },
+                {
+                    "code": "BJ",
+                    "name": "Benin",
+                    "position": 24
+                },
+                {
+                    "code": "BM",
+                    "name": "Bermuda",
+                    "position": 25
+                },
+                {
+                    "code": "BT",
+                    "name": "Bhutan",
+                    "position": 26
+                },
+                {
+                    "code": "BO",
+                    "name": "Bolivia",
+                    "position": 27
+                },
+                {
+                    "code": "BA",
+                    "name": "Bosnia And Herzegovina",
+                    "position": 28
+                },
+                {
+                    "code": "BW",
+                    "name": "Botswana",
+                    "position": 29
+                },
+                {
+                    "code": "BV",
+                    "name": "Bouvet Island",
+                    "position": 30
+                },
+                {
+                    "code": "BR",
+                    "name": "Brazil",
+                    "position": 31
+                },
+                {
+                    "code": "IO",
+                    "name": "British Indian Ocean Territory",
+                    "position": 32
+                },
+                {
+                    "code": "BN",
+                    "name": "Brunei Darussalam",
+                    "position": 33
+                },
+                {
+                    "code": "BG",
+                    "name": "Bulgaria",
+                    "position": 34
+                },
+                {
+                    "code": "BF",
+                    "name": "Burkina Faso",
+                    "position": 35
+                },
+                {
+                    "code": "BI",
+                    "name": "Burundi",
+                    "position": 36
+                },
+                {
+                    "code": "KH",
+                    "name": "Cambodia",
+                    "position": 37
+                },
+                {
+                    "code": "CM",
+                    "name": "Cameroon",
+                    "position": 38
+                },
+                {
+                    "code": "CV",
+                    "name": "Cape Verde",
+                    "position": 40
+                },
+                {
+                    "code": "KY",
+                    "name": "Cayman Islands",
+                    "position": 41
+                },
+                {
+                    "code": "CF",
+                    "name": "Central African Republic",
+                    "position": 42
+                },
+                {
+                    "code": "TD",
+                    "name": "Chad",
+                    "position": 43
+                },
+                {
+                    "code": "CL",
+                    "name": "Chile",
+                    "position": 44
+                },
+                {
+                    "code": "CN",
+                    "name": "China",
+                    "position": 45
+                },
+                {
+                    "code": "CX",
+                    "name": "Christmas Island",
+                    "position": 46
+                },
+                {
+                    "code": "CC",
+                    "name": "Cocos (keeling) Islands",
+                    "position": 47
+                },
+                {
+                    "code": "CO",
+                    "name": "Colombia",
+                    "position": 48
+                },
+                {
+                    "code": "KM",
+                    "name": "Comoros",
+                    "position": 49
+                },
+                {
+                    "code": "CG",
+                    "name": "Congo",
+                    "position": 50
+                },
+                {
+                    "code": "CD",
+                    "name": "Congo, The Democratic Republic Of The",
+                    "position": 51
+                },
+                {
+                    "code": "CK",
+                    "name": "Cook Islands",
+                    "position": 52
+                },
+                {
+                    "code": "CR",
+                    "name": "Costa Rica",
+                    "position": 53
+                },
+                {
+                    "code": "CI",
+                    "name": "Cote D'ivoire",
+                    "position": 54
+                },
+                {
+                    "code": "HR",
+                    "name": "Croatia",
+                    "position": 55
+                },
+                {
+                    "code": "CU",
+                    "name": "Cuba",
+                    "position": 56
+                },
+                {
+                    "code": "CY",
+                    "name": "Cyprus",
+                    "position": 57
+                },
+                {
+                    "code": "CZ",
+                    "name": "Czech Republic",
+                    "position": 58
+                },
+                {
+                    "code": "DK",
+                    "name": "Denmark",
+                    "position": 59
+                },
+                {
+                    "code": "DJ",
+                    "name": "Djibouti",
+                    "position": 60
+                },
+                {
+                    "code": "DM",
+                    "name": "Dominica",
+                    "position": 61
+                },
+                {
+                    "code": "DO",
+                    "name": "Dominican Republic",
+                    "position": 62
+                },
+                {
+                    "code": "TP",
+                    "name": "East Timor",
+                    "position": 63
+                },
+                {
+                    "code": "EC",
+                    "name": "Ecuador",
+                    "position": 64
+                },
+                {
+                    "code": "EG",
+                    "name": "Egypt",
+                    "position": 65
+                },
+                {
+                    "code": "SV",
+                    "name": "El Salvador",
+                    "position": 66
+                },
+                {
+                    "code": "GQ",
+                    "name": "Equatorial Guinea",
+                    "position": 67
+                },
+                {
+                    "code": "ER",
+                    "name": "Eritrea",
+                    "position": 68
+                },
+                {
+                    "code": "EE",
+                    "name": "Estonia",
+                    "position": 69
+                },
+                {
+                    "code": "ET",
+                    "name": "Ethiopia",
+                    "position": 70
+                },
+                {
+                    "code": "FK",
+                    "name": "Falkland Islands (malvinas)",
+                    "position": 71
+                },
+                {
+                    "code": "FO",
+                    "name": "Faroe Islands",
+                    "position": 72
+                },
+                {
+                    "code": "FJ",
+                    "name": "Fiji",
+                    "position": 73
+                },
+                {
+                    "code": "FI",
+                    "name": "Finland",
+                    "position": 74
+                },
+                {
+                    "code": "FR",
+                    "name": "France",
+                    "position": 75
+                },
+                {
+                    "code": "GF",
+                    "name": "French Guiana",
+                    "position": 76
+                },
+                {
+                    "code": "PF",
+                    "name": "French Polynesia",
+                    "position": 77
+                },
+                {
+                    "code": "TF",
+                    "name": "French Southern Territories",
+                    "position": 78
+                },
+                {
+                    "code": "GA",
+                    "name": "Gabon",
+                    "position": 79
+                },
+                {
+                    "code": "GM",
+                    "name": "Gambia",
+                    "position": 80
+                },
+                {
+                    "code": "GE",
+                    "name": "Georgia",
+                    "position": 81
+                },
+                {
+                    "code": "DE",
+                    "name": "Germany",
+                    "position": 82
+                },
+                {
+                    "code": "GH",
+                    "name": "Ghana",
+                    "position": 83
+                },
+                {
+                    "code": "GI",
+                    "name": "Gibraltar",
+                    "position": 84
+                },
+                {
+                    "code": "GR",
+                    "name": "Greece",
+                    "position": 85
+                },
+                {
+                    "code": "GL",
+                    "name": "Greenland",
+                    "position": 86
+                },
+                {
+                    "code": "GD",
+                    "name": "Grenada",
+                    "position": 87
+                },
+                {
+                    "code": "GP",
+                    "name": "Guadeloupe",
+                    "position": 88
+                },
+                {
+                    "code": "GU",
+                    "name": "Guam",
+                    "position": 89
+                },
+                {
+                    "code": "GT",
+                    "name": "Guatemala",
+                    "position": 90
+                },
+                {
+                    "code": "GN",
+                    "name": "Guinea",
+                    "position": 91
+                },
+                {
+                    "code": "GW",
+                    "name": "Guinea-bissau",
+                    "position": 92
+                },
+                {
+                    "code": "GY",
+                    "name": "Guyana",
+                    "position": 93
+                },
+                {
+                    "code": "HT",
+                    "name": "Haiti",
+                    "position": 94
+                },
+                {
+                    "code": "HM",
+                    "name": "Heard Island And Mcdonald Islands",
+                    "position": 95
+                },
+                {
+                    "code": "VA",
+                    "name": "Holy See (vatican City State)",
+                    "position": 96
+                },
+                {
+                    "code": "HN",
+                    "name": "Honduras",
+                    "position": 97
+                },
+                {
+                    "code": "HK",
+                    "name": "Hong Kong",
+                    "position": 98
+                },
+                {
+                    "code": "HU",
+                    "name": "Hungary",
+                    "position": 99
+                },
+                {
+                    "code": "IS",
+                    "name": "Iceland",
+                    "position": 100
+                },
+                {
+                    "code": "IN",
+                    "name": "India",
+                    "position": 101
+                },
+                {
+                    "code": "ID",
+                    "name": "Indonesia",
+                    "position": 102
+                },
+                {
+                    "code": "IR",
+                    "name": "Iran, Islamic Republic Of",
+                    "position": 103
+                },
+                {
+                    "code": "IQ",
+                    "name": "Iraq",
+                    "position": 104
+                },
+                {
+                    "code": "IE",
+                    "name": "Ireland",
+                    "position": 105
+                },
+                {
+                    "code": "IL",
+                    "name": "Israel",
+                    "position": 106
+                },
+                {
+                    "code": "IT",
+                    "name": "Italy",
+                    "position": 107
+                },
+                {
+                    "code": "JM",
+                    "name": "Jamaica",
+                    "position": 108
+                },
+                {
+                    "code": "JP",
+                    "name": "Japan",
+                    "position": 109
+                },
+                {
+                    "code": "JO",
+                    "name": "Jordan",
+                    "position": 110
+                },
+                {
+                    "code": "KZ",
+                    "name": "Kazakstan",
+                    "position": 111
+                },
+                {
+                    "code": "KE",
+                    "name": "Kenya",
+                    "position": 112
+                },
+                {
+                    "code": "KI",
+                    "name": "Kiribati",
+                    "position": 113
+                },
+                {
+                    "code": "KP",
+                    "name": "Korea, Democratic People's Republic Of",
+                    "position": 114
+                },
+                {
+                    "code": "KR",
+                    "name": "Korea, Republic Of",
+                    "position": 115
+                },
+                {
+                    "code": "KV",
+                    "name": "Kosovo",
+                    "position": 116
+                },
+                {
+                    "code": "KW",
+                    "name": "Kuwait",
+                    "position": 117
+                },
+                {
+                    "code": "KG",
+                    "name": "Kyrgyzstan",
+                    "position": 118
+                },
+                {
+                    "code": "LA",
+                    "name": "Lao People's Democratic Republic",
+                    "position": 119
+                },
+                {
+                    "code": "LV",
+                    "name": "Latvia",
+                    "position": 120
+                },
+                {
+                    "code": "LB",
+                    "name": "Lebanon",
+                    "position": 121
+                },
+                {
+                    "code": "LS",
+                    "name": "Lesotho",
+                    "position": 122
+                },
+                {
+                    "code": "LR",
+                    "name": "Liberia",
+                    "position": 123
+                },
+                {
+                    "code": "LY",
+                    "name": "Libyan Arab Jamahiriya",
+                    "position": 124
+                },
+                {
+                    "code": "LI",
+                    "name": "Liechtenstein",
+                    "position": 125
+                },
+                {
+                    "code": "LT",
+                    "name": "Lithuania",
+                    "position": 126
+                },
+                {
+                    "code": "LU",
+                    "name": "Luxembourg",
+                    "position": 127
+                },
+                {
+                    "code": "MO",
+                    "name": "Macau",
+                    "position": 128
+                },
+                {
+                    "code": "MK",
+                    "name": "Macedonia, The Former Yugoslav Republic Of",
+                    "position": 129
+                },
+                {
+                    "code": "MG",
+                    "name": "Madagascar",
+                    "position": 130
+                },
+                {
+                    "code": "MW",
+                    "name": "Malawi",
+                    "position": 131
+                },
+                {
+                    "code": "MY",
+                    "name": "Malaysia",
+                    "position": 132
+                },
+                {
+                    "code": "MV",
+                    "name": "Maldives",
+                    "position": 133
+                },
+                {
+                    "code": "ML",
+                    "name": "Mali",
+                    "position": 134
+                },
+                {
+                    "code": "MT",
+                    "name": "Malta",
+                    "position": 135
+                },
+                {
+                    "code": "MH",
+                    "name": "Marshall Islands",
+                    "position": 136
+                },
+                {
+                    "code": "MQ",
+                    "name": "Martinique",
+                    "position": 137
+                },
+                {
+                    "code": "MR",
+                    "name": "Mauritania",
+                    "position": 138
+                },
+                {
+                    "code": "MU",
+                    "name": "Mauritius",
+                    "position": 139
+                },
+                {
+                    "code": "YT",
+                    "name": "Mayotte",
+                    "position": 140
+                },
+                {
+                    "code": "MX",
+                    "name": "Mexico",
+                    "position": 141
+                },
+                {
+                    "code": "FM",
+                    "name": "Micronesia, Federated States Of",
+                    "position": 142
+                },
+                {
+                    "code": "MD",
+                    "name": "Moldova, Republic Of",
+                    "position": 143
+                },
+                {
+                    "code": "MC",
+                    "name": "Monaco",
+                    "position": 144
+                },
+                {
+                    "code": "MN",
+                    "name": "Mongolia",
+                    "position": 145
+                },
+                {
+                    "code": "MS",
+                    "name": "Montserrat",
+                    "position": 146
+                },
+                {
+                    "code": "ME",
+                    "name": "Montenegro",
+                    "position": 147
+                },
+                {
+                    "code": "MA",
+                    "name": "Morocco",
+                    "position": 148
+                },
+                {
+                    "code": "MZ",
+                    "name": "Mozambique",
+                    "position": 149
+                },
+                {
+                    "code": "MM",
+                    "name": "Myanmar",
+                    "position": 150
+                },
+                {
+                    "code": "NA",
+                    "name": "Namibia",
+                    "position": 151
+                },
+                {
+                    "code": "NR",
+                    "name": "Nauru",
+                    "position": 152
+                },
+                {
+                    "code": "NP",
+                    "name": "Nepal",
+                    "position": 153
+                },
+                {
+                    "code": "NL",
+                    "name": "Netherlands",
+                    "position": 154
+                },
+                {
+                    "code": "AN",
+                    "name": "Netherlands Antilles",
+                    "position": 155
+                },
+                {
+                    "code": "NC",
+                    "name": "New Caledonia",
+                    "position": 156
+                },
+                {
+                    "code": "NZ",
+                    "name": "New Zealand",
+                    "position": 157
+                },
+                {
+                    "code": "NI",
+                    "name": "Nicaragua",
+                    "position": 158
+                },
+                {
+                    "code": "NE",
+                    "name": "Niger",
+                    "position": 159
+                },
+                {
+                    "code": "NG",
+                    "name": "Nigeria",
+                    "position": 160
+                },
+                {
+                    "code": "NU",
+                    "name": "Niue",
+                    "position": 161
+                },
+                {
+                    "code": "NF",
+                    "name": "Norfolk Island",
+                    "position": 162
+                },
+                {
+                    "code": "MP",
+                    "name": "Northern Mariana Islands",
+                    "position": 163
+                },
+                {
+                    "code": "NO",
+                    "name": "Norway",
+                    "position": 164
+                },
+                {
+                    "code": "OM",
+                    "name": "Oman",
+                    "position": 165
+                },
+                {
+                    "code": "PK",
+                    "name": "Pakistan",
+                    "position": 166
+                },
+                {
+                    "code": "PW",
+                    "name": "Palau",
+                    "position": 167
+                },
+                {
+                    "code": "PS",
+                    "name": "Palestinian Territory, Occupied",
+                    "position": 168
+                },
+                {
+                    "code": "PA",
+                    "name": "Panama",
+                    "position": 169
+                },
+                {
+                    "code": "PG",
+                    "name": "Papua New Guinea",
+                    "position": 170
+                },
+                {
+                    "code": "PY",
+                    "name": "Paraguay",
+                    "position": 171
+                },
+                {
+                    "code": "PE",
+                    "name": "Peru",
+                    "position": 172
+                },
+                {
+                    "code": "PH",
+                    "name": "Philippines",
+                    "position": 173
+                },
+                {
+                    "code": "PN",
+                    "name": "Pitcairn",
+                    "position": 174
+                },
+                {
+                    "code": "PL",
+                    "name": "Poland",
+                    "position": 175
+                },
+                {
+                    "code": "PT",
+                    "name": "Portugal",
+                    "position": 176
+                },
+                {
+                    "code": "PR",
+                    "name": "Puerto Rico",
+                    "position": 177
+                },
+                {
+                    "code": "QA",
+                    "name": "Qatar",
+                    "position": 178
+                },
+                {
+                    "code": "RE",
+                    "name": "Reunion",
+                    "position": 179
+                },
+                {
+                    "code": "RO",
+                    "name": "Romania",
+                    "position": 180
+                },
+                {
+                    "code": "RU",
+                    "name": "Russian Federation",
+                    "position": 181
+                },
+                {
+                    "code": "RW",
+                    "name": "Rwanda",
+                    "position": 182
+                },
+                {
+                    "code": "SH",
+                    "name": "Saint Helena",
+                    "position": 183
+                },
+                {
+                    "code": "KN",
+                    "name": "Saint Kitts And Nevis",
+                    "position": 184
+                },
+                {
+                    "code": "LC",
+                    "name": "Saint Lucia",
+                    "position": 185
+                },
+                {
+                    "code": "PM",
+                    "name": "Saint Pierre And Miquelon",
+                    "position": 186
+                },
+                {
+                    "code": "VC",
+                    "name": "Saint Vincent And The Grenadines",
+                    "position": 187
+                },
+                {
+                    "code": "WS",
+                    "name": "Samoa",
+                    "position": 188
+                },
+                {
+                    "code": "SM",
+                    "name": "San Marino",
+                    "position": 189
+                },
+                {
+                    "code": "ST",
+                    "name": "Sao Tome And Principe",
+                    "position": 190
+                },
+                {
+                    "code": "SA",
+                    "name": "Saudi Arabia",
+                    "position": 191
+                },
+                {
+                    "code": "SN",
+                    "name": "Senegal",
+                    "position": 192
+                },
+                {
+                    "code": "RS",
+                    "name": "Serbia",
+                    "position": 193
+                },
+                {
+                    "code": "SC",
+                    "name": "Seychelles",
+                    "position": 194
+                },
+                {
+                    "code": "SL",
+                    "name": "Sierra Leone",
+                    "position": 195
+                },
+                {
+                    "code": "SG",
+                    "name": "Singapore",
+                    "position": 196
+                },
+                {
+                    "code": "SK",
+                    "name": "Slovakia",
+                    "position": 197
+                },
+                {
+                    "code": "SI",
+                    "name": "Slovenia",
+                    "position": 198
+                },
+                {
+                    "code": "SB",
+                    "name": "Solomon Islands",
+                    "position": 199
+                },
+                {
+                    "code": "SO",
+                    "name": "Somalia",
+                    "position": 200
+                }
+            ]
+        },
+        {
+            "name": "CartanzaRegions",
+            "entries": [
+                {
+                    "code": "AB",
+                    "name": "Alberta",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "BC",
+                    "name": "British Columbia",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "MB",
+                    "name": "Manitoba",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "NB",
+                    "name": "New Brunswick",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "NL",
+                    "name": "Newfoundland And Labrador",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "NS",
+                    "name": "Nova Scotia",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "NT",
+                    "name": "Northwest Territories",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "NU",
+                    "name": "Nunavut",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "ON",
+                    "name": "Ontario",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "PE",
+                    "name": "Prince Edward Island",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "QC",
+                    "name": "Quebec",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "SK",
+                    "name": "Saskatchewan",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "YT",
+                    "name": "Yukon",
+                    "country_code": "CA"
+                },
+                {
+                    "code": "AK",
+                    "name": "Alaska",
+                    "country_code": "US"
+                },
+                {
+                    "code": "AL",
+                    "name": "Alabama",
+                    "country_code": "US"
+                },
+                {
+                    "code": "AR",
+                    "name": "Arkansas",
+                    "country_code": "US"
+                },
+                {
+                    "code": "AZ",
+                    "name": "Arizona",
+                    "country_code": "US"
+                },
+                {
+                    "code": "CA",
+                    "name": "California",
+                    "country_code": "US"
+                },
+                {
+                    "code": "CO",
+                    "name": "Colorado",
+                    "country_code": "US"
+                },
+                {
+                    "code": "CT",
+                    "name": "Connecticut",
+                    "country_code": "US"
+                },
+                {
+                    "code": "DC",
+                    "name": "District of Columbia",
+                    "country_code": "US"
+                },
+                {
+                    "code": "DE",
+                    "name": "Delaware",
+                    "country_code": "US"
+                },
+                {
+                    "code": "FL",
+                    "name": "Florida",
+                    "country_code": "US"
+                },
+                {
+                    "code": "GA",
+                    "name": "Georgia",
+                    "country_code": "US"
+                },
+                {
+                    "code": "HI",
+                    "name": "Hawaii",
+                    "country_code": "US"
+                },
+                {
+                    "code": "IA",
+                    "name": "Iowa",
+                    "country_code": "US"
+                },
+                {
+                    "code": "ID",
+                    "name": "Idaho",
+                    "country_code": "US"
+                },
+                {
+                    "code": "IL",
+                    "name": "Illinois",
+                    "country_code": "US"
+                },
+                {
+                    "code": "IN",
+                    "name": "Indiana",
+                    "country_code": "US"
+                },
+                {
+                    "code": "KS",
+                    "name": "Kansas",
+                    "country_code": "US"
+                },
+                {
+                    "code": "KY",
+                    "name": "Kentucky",
+                    "country_code": "US"
+                },
+                {
+                    "code": "LA",
+                    "name": "Louisiana",
+                    "country_code": "US"
+                },
+                {
+                    "code": "MA",
+                    "name": "Massachusetts",
+                    "country_code": "US"
+                },
+                {
+                    "code": "MD",
+                    "name": "Maryland",
+                    "country_code": "US"
+                },
+                {
+                    "code": "ME",
+                    "name": "Maine",
+                    "country_code": "US"
+                },
+                {
+                    "code": "MI",
+                    "name": "Michigan",
+                    "country_code": "US"
+                },
+                {
+                    "code": "MN",
+                    "name": "Minnesota",
+                    "country_code": "US"
+                },
+                {
+                    "code": "MO",
+                    "name": "Missouri",
+                    "country_code": "US"
+                },
+                {
+                    "code": "MS",
+                    "name": "Mississippi",
+                    "country_code": "US"
+                },
+                {
+                    "code": "MT",
+                    "name": "Montana",
+                    "country_code": "US"
+                },
+                {
+                    "code": "NC",
+                    "name": "North Carolina",
+                    "country_code": "US"
+                },
+                {
+                    "code": "ND",
+                    "name": "North Dakota",
+                    "country_code": "US"
+                },
+                {
+                    "code": "NE",
+                    "name": "Nebraska",
+                    "country_code": "US"
+                },
+                {
+                    "code": "NH",
+                    "name": "New Hampshire",
+                    "country_code": "US"
+                },
+                {
+                    "code": "NJ",
+                    "name": "New Jersey",
+                    "country_code": "US"
+                },
+                {
+                    "code": "NM",
+                    "name": "New Mexico",
+                    "country_code": "US"
+                },
+                {
+                    "code": "NV",
+                    "name": "Nevada",
+                    "country_code": "US"
+                },
+                {
+                    "code": "NY",
+                    "name": "New York",
+                    "country_code": "US"
+                },
+                {
+                    "code": "OH",
+                    "name": "Ohio",
+                    "country_code": "US"
+                },
+                {
+                    "code": "OK",
+                    "name": "Oklahoma",
+                    "country_code": "US"
+                },
+                {
+                    "code": "OR",
+                    "name": "Oregon",
+                    "country_code": "US"
+                },
+                {
+                    "code": "PA",
+                    "name": "Pennsylvania",
+                    "country_code": "US"
+                },
+                {
+                    "code": "PR",
+                    "name": "Puerto Rico",
+                    "country_code": "US"
+                },
+                {
+                    "code": "RI",
+                    "name": "Rhode Island",
+                    "country_code": "US"
+                },
+                {
+                    "code": "SC",
+                    "name": "South Carolina",
+                    "country_code": "US"
+                },
+                {
+                    "code": "SD",
+                    "name": "South Dakota",
+                    "country_code": "US"
+                },
+                {
+                    "code": "TN",
+                    "name": "Tennessee",
+                    "country_code": "US"
+                },
+                {
+                    "code": "TX",
+                    "name": "Texas",
+                    "country_code": "US"
+                },
+                {
+                    "code": "UT",
+                    "name": "Utah",
+                    "country_code": "US"
+                },
+                {
+                    "code": "VA",
+                    "name": "Virginia",
+                    "country_code": "US"
+                },
+                {
+                    "code": "VT",
+                    "name": "Vermont",
+                    "country_code": "US"
+                },
+                {
+                    "code": "WA",
+                    "name": "Washington",
+                    "country_code": "US"
+                },
+                {
+                    "code": "WI",
+                    "name": "Wisconsin",
+                    "country_code": "US"
+                },
+                {
+                    "code": "WV",
+                    "name": "West Virginia",
+                    "country_code": "US"
+                },
+                {
+                    "code": "WY",
+                    "name": "Wyoming",
+                    "country_code": "US"
+                }
+            ]
+        },
+        {
+            "name": "CartanzaCurrencies",
+            "entries": [
+                {
+                    "name": "United Arab Emirates dirham",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "AED"
+                },
+                {
+                    "name": "Afghan afghani",
+                    "active": 0,
+                    "symbol": "\u060b",
+                    "iso_code": "AFN"
+                },
+                {
+                    "name": "Albanian lek",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "ALL"
+                },
+                {
+                    "name": "Armenian dram",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "AMD"
+                },
+                {
+                    "name": "Netherlands Antillean guilder",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "ANG"
+                },
+                {
+                    "name": "Angolan kwanza",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "AOA"
+                },
+                {
+                    "name": "Argentine peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "ARS"
+                },
+                {
+                    "name": "Australian dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "AUD"
+                },
+                {
+                    "name": "Aruban florin",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "AWG"
+                },
+                {
+                    "name": "Azerbaijani manat",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "AZN"
+                },
+                {
+                    "name": "Bosnia and Herzegovina convertible mark",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BAM"
+                },
+                {
+                    "name": "Barbados dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "BBD"
+                },
+                {
+                    "name": "Bangladeshi taka",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BDT"
+                },
+                {
+                    "name": "Bulgarian lev",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BGN"
+                },
+                {
+                    "name": "Bahraini dinar",
+                    "active": 0,
+                    "symbol": ".\u062f.\u0628",
+                    "iso_code": "BHD"
+                },
+                {
+                    "name": "Burundian franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BIF"
+                },
+                {
+                    "name": "Bermudian dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "BMD"
+                },
+                {
+                    "name": "Brunei dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "BND"
+                },
+                {
+                    "name": "Boliviano",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BOB"
+                },
+                {
+                    "name": "Brazilian real",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BRL"
+                },
+                {
+                    "name": "Bahamian dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "BSD"
+                },
+                {
+                    "name": "Bhutanese ngultrum",
+                    "active": 0,
+                    "symbol": "Ch.",
+                    "iso_code": "BTN"
+                },
+                {
+                    "name": "Botswana pula",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BWP"
+                },
+                {
+                    "name": "Belarusian ruble",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "BYN"
+                },
+                {
+                    "name": "Belize dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "BZD"
+                },
+                {
+                    "name": "Canadian dollar",
+                    "active": 1,
+                    "symbol": "$",
+                    "iso_code": "CAD"
+                },
+                {
+                    "name": "Congolese franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "CDF"
+                },
+                {
+                    "name": "WIR\u00a0Euro",
+                    "active": 0,
+                    "symbol": "\u20ac",
+                    "iso_code": "CHE"
+                },
+                {
+                    "name": "Swiss franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "CHF"
+                },
+                {
+                    "name": "WIR\u00a0Franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "CHW"
+                },
+                {
+                    "name": "Chilean peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "CLP"
+                },
+                {
+                    "name": "Renminbi (Chinese) yuan",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "CNY"
+                },
+                {
+                    "name": "Colombian peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "COP"
+                },
+                {
+                    "name": "Costa Rican colon",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "CRC"
+                },
+                {
+                    "name": "Cuban convertible peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "CUC"
+                },
+                {
+                    "name": "Cuban peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "CUP"
+                },
+                {
+                    "name": "Cape Verdean escudo",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "CVE"
+                },
+                {
+                    "name": "Czech koruna",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "CZK"
+                },
+                {
+                    "name": "Djiboutian franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "DJF"
+                },
+                {
+                    "name": "Danish krone",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "DKK"
+                },
+                {
+                    "name": "Dominican peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "DOP"
+                },
+                {
+                    "name": "Algerian dinar",
+                    "active": 0,
+                    "symbol": "\u062f\u062c",
+                    "iso_code": "DZD"
+                },
+                {
+                    "name": "Egyptian pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "EGP"
+                },
+                {
+                    "name": "Eritrean nakfa",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "ERN"
+                },
+                {
+                    "name": "Ethiopian birr",
+                    "active": 0,
+                    "symbol": "Br",
+                    "iso_code": "ETB"
+                },
+                {
+                    "name": "Euro",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "EUR"
+                },
+                {
+                    "name": "Fiji dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "FJD"
+                },
+                {
+                    "name": "Falkland Islands pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "FKP"
+                },
+                {
+                    "name": "Pound sterling",
+                    "active": 0,
+                    "symbol": "\u00a3",
+                    "iso_code": "GBP"
+                },
+                {
+                    "name": "Georgian lari",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "GEL"
+                },
+                {
+                    "name": "Ghanaian cedi",
+                    "active": 0,
+                    "symbol": "GH\u20b5",
+                    "iso_code": "GHS"
+                },
+                {
+                    "name": "Gibraltar pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "GIP"
+                },
+                {
+                    "name": "Gambian dalasi",
+                    "active": 0,
+                    "symbol": "D",
+                    "iso_code": "GMD"
+                },
+                {
+                    "name": "Guinean franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "GNF"
+                },
+                {
+                    "name": "Guatemalan quetzal",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "GTQ"
+                },
+                {
+                    "name": "Guyanese dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "GYD"
+                },
+                {
+                    "name": "Hong Kong dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "HKD"
+                },
+                {
+                    "name": "Honduran lempira",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "HNL"
+                },
+                {
+                    "name": "Croatian kuna",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "HRK"
+                },
+                {
+                    "name": "Haitian gourde",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "HTG"
+                },
+                {
+                    "name": "Hungarian forint",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "HUF"
+                },
+                {
+                    "name": "Indonesian rupiah",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "IDR"
+                },
+                {
+                    "name": "Israeli new shekel",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "ILS"
+                },
+                {
+                    "name": "Indian rupee",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "INR"
+                },
+                {
+                    "name": "Iraqi dinar",
+                    "active": 0,
+                    "symbol": "\u062f.\u0639",
+                    "iso_code": "IQD"
+                },
+                {
+                    "name": "Iranian rial",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "IRR"
+                },
+                {
+                    "name": "Icelandic kr\u00f3na",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "ISK"
+                },
+                {
+                    "name": "Jamaican dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "JMD"
+                },
+                {
+                    "name": "Jordanian dinar",
+                    "active": 0,
+                    "symbol": "JD",
+                    "iso_code": "JOD"
+                },
+                {
+                    "name": "Japanese yen",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "JPY"
+                },
+                {
+                    "name": "Kenyan shilling",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KES"
+                },
+                {
+                    "name": "Kyrgyzstani som",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KGS"
+                },
+                {
+                    "name": "Cambodian riel",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KHR"
+                },
+                {
+                    "name": "Comoro franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KMF"
+                },
+                {
+                    "name": "North Korean won",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KPW"
+                },
+                {
+                    "name": "South Korean won",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KRW"
+                },
+                {
+                    "name": "Kuwaiti dinar",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KWD"
+                },
+                {
+                    "name": "Cayman Islands dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "KYD"
+                },
+                {
+                    "name": "Kazakhstani tenge",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "KZT"
+                },
+                {
+                    "name": "Lao kip",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "LAK"
+                },
+                {
+                    "name": "Lebanese pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "LBP"
+                },
+                {
+                    "name": "Sri Lankan rupee",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "LKR"
+                },
+                {
+                    "name": "Liberian dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "LRD"
+                },
+                {
+                    "name": "Lesotho loti",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "LSL"
+                },
+                {
+                    "name": "Libyan dinar",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "LYD"
+                },
+                {
+                    "name": "Moroccan dirham",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MAD"
+                },
+                {
+                    "name": "Moldovan leu",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MDL"
+                },
+                {
+                    "name": "Malagasy ariary",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MGA"
+                },
+                {
+                    "name": "Macedonian denar",
+                    "active": 0,
+                    "symbol": "\u0434\u0435\u043d",
+                    "iso_code": "MKD"
+                },
+                {
+                    "name": "Myanmar kyat",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MMK"
+                },
+                {
+                    "name": "Mongolian t\u00f6gr\u00f6g",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MNT"
+                },
+                {
+                    "name": "Macanese pataca",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MOP"
+                },
+                {
+                    "name": "Mauritanian ouguiya",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MRU"
+                },
+                {
+                    "name": "Mauritian rupee",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MUR"
+                },
+                {
+                    "name": "Maldivian rufiyaa",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MVR"
+                },
+                {
+                    "name": "Malawian kwacha",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MWK"
+                },
+                {
+                    "name": "Mexican peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "MXN"
+                },
+                {
+                    "name": "Malaysian ringgit",
+                    "active": 0,
+                    "symbol": "Ar",
+                    "iso_code": "MYR"
+                },
+                {
+                    "name": "Mozambican metical",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "MZN"
+                },
+                {
+                    "name": "Namibian dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "NAD"
+                },
+                {
+                    "name": "Nigerian naira",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "NGN"
+                },
+                {
+                    "name": "Nicaraguan c\u00f3rdoba",
+                    "active": 0,
+                    "symbol": "C$",
+                    "iso_code": "NIO"
+                },
+                {
+                    "name": "Norwegian krone",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "NOK"
+                },
+                {
+                    "name": "Nepalese rupee",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "NPR"
+                },
+                {
+                    "name": "New Zealand dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "NZD"
+                },
+                {
+                    "name": "Omani rial",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "OMR"
+                },
+                {
+                    "name": "Panamanian balboa",
+                    "active": 0,
+                    "symbol": "B/.",
+                    "iso_code": "PAB"
+                },
+                {
+                    "name": "Peruvian sol",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "PEN"
+                },
+                {
+                    "name": "Papua New Guinean kina",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "PGK"
+                },
+                {
+                    "name": "Philippine peso",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "PHP"
+                },
+                {
+                    "name": "Pakistani rupee",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "PKR"
+                },
+                {
+                    "name": "Polish z\u0142oty",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "PLN"
+                },
+                {
+                    "name": "Paraguayan guaran\u00ed",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "PYG"
+                },
+                {
+                    "name": "Qatari riyal",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "QAR"
+                },
+                {
+                    "name": "Romanian leu",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "RON"
+                },
+                {
+                    "name": "Serbian dinar",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "RSD"
+                },
+                {
+                    "name": "Russian ruble",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "RUB"
+                },
+                {
+                    "name": "Rwandan franc",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "RWF"
+                },
+                {
+                    "name": "Saudi riyal",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SAR"
+                },
+                {
+                    "name": "Solomon Islands dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "SBD"
+                },
+                {
+                    "name": "Seychelles rupee",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SCR"
+                },
+                {
+                    "name": "Sudanese pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SDG"
+                },
+                {
+                    "name": "Swedish krona/kronor",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SEK"
+                },
+                {
+                    "name": "Singapore dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "SGD"
+                },
+                {
+                    "name": "Saint Helena pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SHP"
+                },
+                {
+                    "name": "Sierra Leonean leone",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SLL"
+                },
+                {
+                    "name": "Somali shilling",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SOS"
+                },
+                {
+                    "name": "Surinamese dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "SRD"
+                },
+                {
+                    "name": "South Sudanese pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SSP"
+                },
+                {
+                    "name": "S\u00e3o Tom\u00e9 and Pr\u00edncipe dobra",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "STN"
+                },
+                {
+                    "name": "Salvadoran col\u00f3n",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SVC"
+                },
+                {
+                    "name": "Syrian pound",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SYP"
+                },
+                {
+                    "name": "Swazi lilangeni",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "SZL"
+                },
+                {
+                    "name": "Thai baht",
+                    "active": 0,
+                    "symbol": "\u0e3f",
+                    "iso_code": "THB"
+                },
+                {
+                    "name": "Tajikistani somoni",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "TJS"
+                },
+                {
+                    "name": "Turkmenistan manat",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "TMT"
+                },
+                {
+                    "name": "Tunisian dinar",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "TND"
+                },
+                {
+                    "name": "Tongan pa\u02bbanga",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "TOP"
+                },
+                {
+                    "name": "Turkish lira",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "TRY"
+                },
+                {
+                    "name": "Trinidad and Tobago dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "TTD"
+                },
+                {
+                    "name": "New Taiwan dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "TWD"
+                },
+                {
+                    "name": "Tanzanian shilling",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "TZS"
+                },
+                {
+                    "name": "Ukrainian hryvnia",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "UAH"
+                },
+                {
+                    "name": "Ugandan shilling",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "UGX"
+                },
+                {
+                    "name": "United States dollar",
+                    "active": 1,
+                    "symbol": "$",
+                    "iso_code": "USD"
+                },
+                {
+                    "name": "Uruguayan peso",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "UYU"
+                },
+                {
+                    "name": "Unidad previsional",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "UYW"
+                },
+                {
+                    "name": "Uzbekistan som",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "UZS"
+                },
+                {
+                    "name": "Venezuelan bol\u00edvar soberano",
+                    "active": 0,
+                    "symbol": "Bs.",
+                    "iso_code": "VES"
+                },
+                {
+                    "name": "Vietnamese \u0111\u1ed3ng",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "VND"
+                },
+                {
+                    "name": "Vanuatu vatu",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "VUV"
+                },
+                {
+                    "name": "Samoan tala",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "WST"
+                },
+                {
+                    "name": "CFA franc BEAC",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "XAF"
+                },
+                {
+                    "name": "East Caribbean dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "XCD"
+                },
+                {
+                    "name": "Special drawing rights",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "XDR"
+                },
+                {
+                    "name": "CFA franc BCEAO",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "XOF"
+                },
+                {
+                    "name": "CFP franc\u00a0(franc Pacifique)",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "XPF"
+                },
+                {
+                    "name": "SUCRE",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "XSU"
+                },
+                {
+                    "name": "ADB Unit of Account",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "XUA"
+                },
+                {
+                    "name": "Yemeni rial",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "YER"
+                },
+                {
+                    "name": "South African rand",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "ZAR"
+                },
+                {
+                    "name": "Zambian kwacha",
+                    "active": 0,
+                    "symbol": "",
+                    "iso_code": "ZMW"
+                },
+                {
+                    "name": "Zimbabwean dollar",
+                    "active": 0,
+                    "symbol": "$",
+                    "iso_code": "ZWL"
+                }
+            ]
+        },
+        {
+            "name": "CartanzaProductVendor",
+            "entries": [
+                {
+                    "title": "Cartanza"
+                }
+            ]
+        },
+        {
+            "name": "CartanzaProductType",
+            "entries": [
+                {
+                    "title": "Apparel"
+                }
+            ]
+        },
+        {
+            "name": "CartanzaOption",
+            "entries": [
+                {
+                    "name": "Size",
+                    "position": 1
+                }
+            ]
+        },
+        {
+            "name": "CartanzaOptionValue",
+            "entries": [
+                {
+                    "option_name": "Size",
+                    "value": "Medium"
+                }
+            ]
+        },
+        {
+            "name": "CartanzaProduct",
+            "entries": [
+                {
+                    "slug": "ravecms-tshirt",
+                    "title": "RaveCMS T-Shirt",
+                    "type_title": "Apparel",
+                    "vendor_title": "Cartanza",
+                    "description": "High-quality RaveCMS T-Shirt",
+                    "published_at": "2024-01-01 00:00:00",
+                    "option_1_name": "Size"
+                }
+            ]
+        },
+        {
+            "name": "CartanzaVariant",
+            "entries": [
+                {
+                    "product_slug": "ravecms-tshirt",
+                    "option_1_value": "Medium",
+                    "price": 2500,
+                    "image_src": "ravecms-tshirt.jpg",
+                    "sku": "RAVECMS-TSHIRT-M",
+                    "inventory_quantity": 100,
+                    "requires_shipping": true,
+                    "taxable": true
+                }
+            ]
+        },
+        {
+            "name": "CartanzaProductImage",
+            "entries": [
+                {
+                    "product_slug": "ravecms-tshirt",
+                    "src": "ravecms-tshirt.jpg",
+                    "alt": "RaveCMS T-Shirt",
+                    "position": 1,
+                    "featured": true
+                }
+            ]
+        },
+        {
+            "name": "CartanzaCollection",
+            "entries": [
+                {
+                    "slug": "featured",
+                    "title": "Featured",
+                    "description": "Featured Cartanza Collection",
+                    "image_src": "ravecms-tshirt.jpg",
+                    "published_at": "2024-01-01 00:00:00"
+                }
+            ]
+        }
+    ],
+    "relations": [
+        {
+            "from": {
+                "model": "Role",
+                "match": "name",
+                "relation": "permissions"
+            },
+            "to": {
+                "model": "Permission",
+                "match": [
+                    "object_type",
+                    "action_type"
+                ]
+            },
+            "entries": {
+                "Administrator": {
+                    "db": "all",
+                    "mail": "all",
+                    "notification": "all",
+                    "post": "all",
+                    "setting": "all",
+                    "slug": "all",
+                    "tag": "all",
+                    "theme": "all",
+                    "user": "all",
+                    "role": "all",
+                    "invite": "all",
+                    "redirect": "all",
+                    "webhook": "all",
+                    "integration": "all",
+                    "api_key": "all",
+                    "action": "all",
+                    "member": "all",
+                    "product": "all",
+                    "label": "all",
+                    "email_preview": "all",
+                    "email": "all",
+                    "member_signin_url": "read",
+                    "snippet": "all",
+                    "custom_theme_setting": "all",
+                    "offer": "all",
+                    "authentication": "resetAllPasswords",
+                    "members_stripe_connect": "auth",
+                    "newsletter": "all",
+                    "explore": "read",
+                    "comment": "all",
+                    "link": "all",
+                    "mention": "browse",
+                    "collection": "all",
+                    "recommendation": "all",
+                    "cartanzacollection": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit",
+                        "destroy"
+                    ],
+                    "cartanzacountry": [
+                        "browse",
+                        "read"
+                    ],
+                    "cartanzacustomer": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit"
+                    ],
+                    "cartanzadiscount": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit",
+                        "destroy"
+                    ],
+                    "cartanzaorder": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit",
+                        "cancel",
+                        "fulfill",
+                        "refund"
+                    ],
+                    "cartanzaproduct": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit",
+                        "destroy"
+                    ],
+                    "cartanzaregion": [
+                        "browse",
+                        "read"
+                    ],
+                    "cartanzaservice": "read",
+                    "cartanzasetting": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit",
+                        "destroy"
+                    ],
+                    "cartanzavariant": [
+                        "browse",
+                        "read"
+                    ],
+                    "producttag": [
+                        "browse",
+                        "read"
+                    ],
+                    "type": [
+                        "browse",
+                        "read"
+                    ],
+                    "vendor": [
+                        "browse",
+                        "read"
+                    ]
+                },
+                "DB Backup Integration": {
+                    "db": "all"
+                },
+                "Scheduler Integration": {
+                    "post": "publish"
+                },
+                "Ghost Explore Integration": {
+                    "explore": "read"
+                },
+                "Self-Serve Migration Integration": {
+                    "db": "importContent",
+                    "member": "add",
+                    "tag": "read"
+                },
+                "Admin Integration": {
+                    "mail": "all",
+                    "notification": "all",
+                    "post": "all",
+                    "setting": "all",
+                    "slug": "all",
+                    "tag": "all",
+                    "theme": "all",
+                    "user": "all",
+                    "role": "all",
+                    "invite": "all",
+                    "redirect": "all",
+                    "webhook": "all",
+                    "action": "all",
+                    "member": "all",
+                    "label": "all",
+                    "email_preview": "all",
+                    "email": "all",
+                    "snippet": "all",
+                    "product": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit"
+                    ],
+                    "offer": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit"
+                    ],
+                    "newsletter": [
+                        "browse",
+                        "read",
+                        "add",
+                        "edit"
+                    ],
+                    "explore": "read",
+                    "comment": "all",
+                    "link": "all",
+                    "mention": "browse",
+                    "collection": "all",
+                    "recommendation": "all"
+                },
+                "Editor": {
+                    "notification": "all",
+                    "post": "all",
+                    "setting": [
+                        "browse",
+                        "read"
+                    ],
+                    "slug": "all",
+                    "tag": "all",
+                    "user": "all",
+                    "role": "all",
+                    "invite": "all",
+                    "theme": [
+                        "browse",
+                        "readActive"
+                    ],
+                    "email_preview": "all",
+                    "email": "all",
+                    "snippet": "all",
+                    "label": [
+                        "browse",
+                        "read"
+                    ],
+                    "product": [
+                        "browse",
+                        "read"
+                    ],
+                    "newsletter": [
+                        "browse",
+                        "read"
+                    ],
+                    "collection": "all",
+                    "recommendation": [
+                        "browse",
+                        "read"
+                    ]
+                },
+                "Author": {
+                    "post": [
+                        "browse",
+                        "read",
+                        "edit",
+                        "add",
+                        "destroy"
+                    ],
+                    "setting": [
+                        "browse",
+                        "read"
+                    ],
+                    "slug": "all",
+                    "tag": [
+                        "browse",
+                        "read",
+                        "add"
+                    ],
+                    "user": [
+                        "browse",
+                        "read"
+                    ],
+                    "role": [
+                        "browse"
+                    ],
+                    "theme": [
+                        "browse",
+                        "readActive"
+                    ],
+                    "email_preview": "read",
+                    "email": "read",
+                    "snippet": [
+                        "browse",
+                        "read"
+                    ],
+                    "label": [
+                        "browse",
+                        "read"
+                    ],
+                    "product": [
+                        "browse",
+                        "read"
+                    ],
+                    "newsletter": [
+                        "browse",
+                        "read"
+                    ],
+                    "collection": [
+                        "browse",
+                        "read",
+                        "add"
+                    ],
+                    "recommendation": [
+                        "browse",
+                        "read"
+                    ]
+                },
+                "Contributor": {
+                    "post": [
+                        "browse",
+                        "read",
+                        "edit",
+                        "add",
+                        "destroy"
+                    ],
+                    "setting": [
+                        "browse",
+                        "read"
+                    ],
+                    "slug": "all",
+                    "tag": [
+                        "browse",
+                        "read"
+                    ],
+                    "user": [
+                        "browse",
+                        "read"
+                    ],
+                    "role": [
+                        "browse"
+                    ],
+                    "theme": [
+                        "browse"
+                    ],
+                    "email_preview": "read",
+                    "email": "read",
+                    "snippet": [
+                        "browse",
+                        "read"
+                    ],
+                    "collection": [
+                        "browse",
+                        "read"
+                    ],
+                    "recommendation": [
+                        "browse",
+                        "read"
+                    ]
+                }
+            }
+        },
+        {
+            "from": {
+                "model": "Post",
+                "match": "slug",
+                "relation": "tags"
+            },
+            "to": {
+                "model": "Tag",
+                "match": "name"
+            },
+            "entries": {
+                "coming-soon": [
+                    "News"
+                ]
+            }
+        },
+        {
+            "from": {
+                "model": "User",
+                "match": "id",
+                "relation": "roles"
+            },
+            "to": {
+                "model": "Role",
+                "match": "name"
+            },
+            "entries": {
+                "1": [
+                    "Owner"
+                ]
+            }
+        },
+        {
+            "from": {
+                "model": "CartanzaCollection",
+                "match": "slug",
+                "relation": "products"
+            },
+            "to": {
+                "model": "CartanzaProduct",
+                "match": "slug"
+            },
+            "entries": {
+                "featured": [
+                    "ravecms-tshirt"
+                ]
+            }
+        },
+        {
+            "from": {
+                "model": "Post",
+                "match": "slug",
+                "relation": "authors"
+            },
+            "to": {
+                "model": "User",
+                "match": "id"
+            },
+            "entries": {
+                "how-to-start-a-home-based-business": [
+                    "1"
+                ]
+            }
+        }
+    ]
+}

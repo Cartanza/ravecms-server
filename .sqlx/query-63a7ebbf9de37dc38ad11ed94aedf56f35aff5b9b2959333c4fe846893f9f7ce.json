@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE offers SET active = ?, name = ?, code = ?, product_id = ?, discount_type = ?, discount_amount = ?, `interval` = ?, currency = ?, duration = ?, duration_in_months = ?, portal_title = ?, portal_description = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 14
+    },
+    "nullable": []
+  },
+  "hash": "63a7ebbf9de37dc38ad11ed94aedf56f35aff5b9b2959333c4fe846893f9f7ce"
+}

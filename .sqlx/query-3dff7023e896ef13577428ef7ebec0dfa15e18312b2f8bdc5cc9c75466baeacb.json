@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO members_email_change_events (id, member_id, from_email, to_email, created_at)\n             VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "3dff7023e896ef13577428ef7ebec0dfa15e18312b2f8bdc5cc9c75466baeacb"
+}

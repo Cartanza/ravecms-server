@@ -1,0 +1,650 @@
+
+<style>
+    .admin-x-settings .flex { display: flex; }
+    .admin-x-settings .flex-row { flex-direction: row; }
+    .admin-x-settings .flex-col { flex-direction: column; }
+    .admin-x-settings .items-center { align-items: center; }
+    .admin-x-settings .justify-between { justify-content: space-between; }
+    .admin-x-settings .justify-center { justify-content: center; }
+    .admin-x-settings .bg-black { background-color: rgb(21 23 26); }
+    .admin-x-settings .text-white { color: #fff; }
+    .admin-x-settings .bg-white { background-color: #fff; }
+    .admin-x-settings .bg-grey-100 { background-color: rgb(244 245 246); }
+    .admin-x-settings .dark\:bg-black:is(.dark *) { background-color: rgb(21 23 26); }
+    .admin-x-settings .border-b { border-bottom-width: 1px; }
+    .admin-x-settings .border-none { border-style: none; }
+    .admin-x-settings .border-grey-200 { border-color: rgb(235 238 240); }
+    .admin-x-settings .rounded { border-radius: 0.4rem; }
+    .admin-x-settings .text-xl { font-size: 2rem; }
+    .admin-x-settings .font-bold { font-weight: 700; }
+    .admin-x-settings .font-semibold { font-weight: 600; }
+    .admin-x-settings .cursor-pointer { cursor: pointer; }
+    .admin-x-settings .transition { transition: all 0.15s; }
+    .admin-x-settings .text-grey-700 { color: rgb(124 139 154); }
+    .admin-x-settings .hover\:text-black:hover { color: #000; }
+    .admin-x-settings .hover\:bg-grey-200:hover { background-color: rgb(235 238 240); }
+    
+    .newsletter-editor-container {
+        display: flex;
+        flex-direction: row;
+        height: calc(100vh - 74px);
+    }
+    .newsletter-sidebar {
+        width: 380px;
+        border-left: 1px solid #e1e1e1;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        transition: background-color 0.2s, border-color 0.2s;
+    }
+    .nightshift .newsletter-sidebar {
+        background: #15171a;
+        border-left-color: #222427;
+    }
+    .newsletter-main {
+        flex-grow: 1;
+        background: #f4f4f4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .nightshift .newsletter-main {
+        background: #000;
+    }
+    .sidebar-header {
+        padding: 15px 20px;
+        border-bottom: 1px solid #e1e1e1;
+        display: flex;
+        gap: 20px;
+    }
+    .nightshift .sidebar-header {
+        border-bottom-color: #222427;
+    }
+    .sidebar-tab {
+        font-weight: 600;
+        font-size: 14px;
+        color: #7c8b9a;
+        cursor: pointer;
+        padding-bottom: 10px;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -16px;
+    }
+    .sidebar-tab.active {
+        color: #15171a;
+        border-bottom-color: #15171a;
+    }
+    .nightshift .sidebar-tab.active {
+        color: #fff;
+        border-bottom-color: #fff;
+    }
+    .sidebar-content {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 24px;
+    }
+    .setting-group {
+        margin-bottom: 24px;
+    }
+    .setting-group > label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #7c8b9a;
+        margin-bottom: 12px;
+        letter-spacing: 0.2px;
+    }
+    .setting-item {
+        margin-bottom: 16px;
+    }
+    .setting-item > label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: #15171a;
+        margin-bottom: 6px;
+    }
+    .nightshift .setting-item > label {
+        color: #fff;
+    }
+    .newsletter-input {
+        width: 100%;
+        background-color: #f4f5f6;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        padding: 8px 12px;
+        font-size: 14px;
+        color: #15171a;
+        transition: all 0.2s;
+    }
+    .newsletter-input:focus {
+        border-color: #30cf43;
+        background-color: #fff;
+        outline: none;
+    }
+    .nightshift .newsletter-input {
+        background-color: #222427;
+        color: #fff;
+    }
+    .nightshift .newsletter-input:focus {
+        background-color: #000;
+    }
+    
+    .slider-toggle {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 24px;
+        margin: 0;
+    }
+    .slider-toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider-thumb {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccd4dc;
+        transition: .4s;
+        border-radius: 34px;
+    }
+    .slider-thumb:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider-thumb {
+        background-color: #30cf43;
+    }
+    input:checked + .slider-thumb:before {
+        transform: translateX(16px);
+    }
+    .setting-row-boolean {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .setting-row-boolean .toggle-label {
+        font-size: 13px;
+        font-weight: 500;
+        color: #15171a;
+    }
+    .nightshift .setting-row-boolean .toggle-label {
+        color: #fff;
+    }
+    .email-preview-wrapper {
+        width: 100%;
+        max-width: 600px;
+        height: calc(100vh - 120px);
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    .email-preview-header {
+        border-bottom: 1px solid #e1e1e1;
+        padding: 12px 16px;
+        font-size: 13px;
+        color: #7c8b9a;
+    }
+    .email-preview-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 32px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .email-preview-title {
+        text-align: center;
+        margin-bottom: 24px;
+        font-size: 24px;
+        font-weight: 700;
+        color: #15171a;
+    }
+    .email-preview-subtitle {
+        text-align: center;
+        color: #7c8b9a;
+        font-size: 14px;
+        margin-bottom: 32px;
+    }
+    .hidden {
+        display: none !important;
+    }
+</style>
+
+<div class="admin-x-base admin-x-settings min-h-screen">
+    <form hx-post="/ghost/newsletters/{{newsletter.id}}/edit" hx-target=".site-content" hx-swap="innerHTML" novalidate>
+        <header class="flex items-center justify-between px-8 py-4 border-b border-grey-200 dark:border-grey-900 bg-white dark:bg-black sticky top-0 z-50 h-[74px]">
+            <div class="flex items-center gap-4">
+                <a href="/ghost/newsletters" hx-get="/ghost/newsletters" hx-target=".site-content" hx-push-url="true" class="text-grey-700 hover:text-black dark:text-grey-500 dark:hover:text-white" onclick="exitEditorMode()">
+                    <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </a>
+                <h2 class="text-xl font-bold tracking-tighter" style="color: var(--black)">{{newsletter.name}}</h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="/ghost/newsletters" hx-get="/ghost/newsletters" hx-target=".site-content" hx-push-url="true" class="cursor-pointer text-grey-900 dark:text-white hover:bg-grey-200 inline-flex items-center justify-center rounded text-sm transition font-semibold px-3" style="padding: 6px 12px; text-decoration: none;" onclick="exitEditorMode()">
+                    Close
+                </a>
+                <button type="submit" class="inline-flex items-center justify-center rounded text-sm transition font-bold px-3 bg-black text-white dark:bg-white dark:text-black cursor-pointer" style="padding: 6px 16px; border: none;">
+                    Save
+                </button>
+            </div>
+        </header>
+
+        <div class="newsletter-editor-container">
+            <main class="newsletter-main">
+                <!-- Live Email Preview -->
+                <div class="email-preview-wrapper" style="position: relative;">
+                    <!-- Publication Header Row (Optional if no header name/icon configured, we'll just stack everything) -->
+                    <div id="preview-header-area" style="padding: 32px 32px 0 32px;">
+                        <div id="preview-header-image" style="display: {{#if newsletter.header_image}}block{{else}}none{{/if}}; margin-bottom: 24px;">
+                            {{#if newsletter.header_image}}
+                                <img src="{{newsletter.header_image}}" style="max-width: 100%; height: auto; border-radius: 4px;">
+                            {{/if}}
+                        </div>
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <div id="preview-pub-icon" style="display: {{#if newsletter.show_header_icon}}block{{else}}none{{/if}}; width: 32px; height: 32px; background: #e1e1e1; border-radius: 4px;"></div>
+                            <div id="preview-pub-title" style="display: {{#if newsletter.show_header_title}}block{{else}}none{{/if}}; font-weight: 700; color: #15171a; font-size: 16px;">
+                                Publication Title
+                            </div>
+                        </div>
+                        <div id="preview-header-name" style="display: {{#if newsletter.show_header_name}}block{{else}}none{{/if}}; text-align: center; color: #7c8b9a; font-size: 13px; margin-top: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">
+                            {{newsletter.name}}
+                        </div>
+                    </div>
+
+                    <div class="email-preview-body" id="preview-body" style="font-family: {{#if (eq newsletter.body_font_category "serif")}}Georgia, serif{{else}}-apple-system, sans-serif{{/if}};">
+                        <div id="preview-post-title-section" style="display: {{#if newsletter.show_post_title_section}}block{{else}}none{{/if}}; margin-top: 16px;">
+                            <div class="email-preview-title" id="preview-title" style="font-family: {{#if (eq newsletter.title_font_category "serif")}}Georgia, serif{{else}}-apple-system, sans-serif{{/if}}; text-align: {{#if (eq newsletter.title_alignment "left")}}left{{else}}center{{/if}};">
+                                Post Title Example
+                            </div>
+                        </div>
+                        <div id="preview-post-excerpt" style="display: {{#if newsletter.show_excerpt}}block{{else}}none{{/if}};">
+                            <div class="email-preview-subtitle" id="preview-description" style="text-align: {{#if (eq newsletter.title_alignment "left")}}left{{else}}center{{/if}};">
+                                {{#if newsletter.description}}{{newsletter.description}}{{else}}This is a short excerpt for the post.{{/if}}
+                            </div>
+                        </div>
+                        
+                        <div id="preview-feature-image" style="display: {{#if newsletter.show_feature_image}}flex{{else}}none{{/if}}; background: #f4f5f6; height: 200px; align-items: center; justify-content: center; color: #7c8b9a; border-radius: 4px; margin-bottom: 24px;">
+                            Feature Image
+                        </div>
+                        
+                        <div style="color: #15171a; font-size: 16px; line-height: 1.6; margin-bottom: 40px;">
+                            <p>Here's a preview of how your newsletter content will appear to your subscribers.</p>
+                            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+                        </div>
+                        
+                        <div id="preview-feedback" style="display: {{#if newsletter.feedback_enabled}}block{{else}}none{{/if}}; text-align: center; margin-bottom: 24px;">
+                            <strong style="color: #15171a; font-size: 14px;">Did you like this email?</strong><br>
+                            <div style="display: flex; gap: 8px; justify-content: center; margin-top: 8px;">
+                                <span style="background: #f4f5f6; padding: 6px 16px; border-radius: 20px; font-size: 12px; color: #15171a;">More like this</span>
+                                <span style="background: #f4f5f6; padding: 6px 16px; border-radius: 20px; font-size: 12px; color: #15171a;">Less like this</span>
+                            </div>
+                        </div>
+                        <div id="preview-comment-cta" style="display: {{#if newsletter.show_comment_cta}}block{{else}}none{{/if}}; text-align: center; margin-bottom: 24px;">
+                            <a href="#" style="color: var(--blue); font-weight: 500; font-size: 14px; text-decoration: none;">View comments</a>
+                        </div>
+                        <div id="preview-latest-posts" style="display: {{#if newsletter.show_latest_posts}}block{{else}}none{{/if}}; margin-bottom: 24px; border-top: 1px solid #e1e1e1; padding-top: 24px;">
+                            <strong style="font-size: 14px; color: #15171a; display: block; margin-bottom: 12px;">Keep reading</strong>
+                            <div style="font-size: 14px; font-weight: 600; color: #15171a;">Another recent post</div>
+                            <div style="font-size: 13px; color: #7c8b9a; margin-top: 4px;">A short description of another post.</div>
+                        </div>
+                        
+                        <div style="text-align: center; color: #7c8b9a; font-size: 12px; border-top: 1px solid #e1e1e1; padding-top: 24px;">
+                            <div id="preview-subscription-details" style="display: {{#if newsletter.show_subscription_details}}block{{else}}none{{/if}}; margin-bottom: 12px;">
+                                You received this email because you are subscribed to <span id="preview-sub-name">{{newsletter.name}}</span>.
+                            </div>
+                            <div id="preview-footer-content-text" style="margin-bottom: 12px;">
+                                {{{newsletter.footer_content}}}
+                            </div>
+                            <p style="text-decoration: underline;">Unsubscribe</p>
+                            
+                            <div id="preview-badge" style="display: {{#if newsletter.show_badge}}flex{{else}}none{{/if}}; align-items: center; justify-content: center; gap: 6px; margin-top: 24px; font-weight: 500; font-size: 13px;">
+                                <svg style="width: 14px; height: 14px; color: #e25440;" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                                <span>Powered by Cartanza</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="newsletter-sidebar">
+                <div class="sidebar-header">
+                    <div class="sidebar-tab active" id="tab-btn-general" onclick="switchTab('general')">General</div>
+                    <div class="sidebar-tab" id="tab-btn-design" onclick="switchTab('design')">Design</div>
+                </div>
+
+                <div class="sidebar-content" id="tab-content-general">
+                    <div class="setting-group">
+                        <label>Name and description</label>
+                        <div class="setting-item">
+                            <label>Name</label>
+                            <input type="text" name="name" id="newsletter-name" class="newsletter-input" value="{{newsletter.name}}" required>
+                        </div>
+                        <div class="setting-item">
+                            <label>Description</label>
+                            <textarea name="description" id="newsletter-description" class="newsletter-input" rows="3">{{newsletter.description}}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Email info</label>
+                        <div class="setting-item">
+                            <label>Sender name</label>
+                            <input type="text" name="sender_name" id="newsletter-sender-name" class="newsletter-input" value="{{newsletter.sender_name}}" placeholder="Cartanza">
+                        </div>
+                        <div class="setting-item">
+                            <label>Sender email address</label>
+                            <input type="email" name="sender_email" id="newsletter-sender-email" class="newsletter-input" value="{{newsletter.sender_email}}" placeholder="noreply@cartanza.com">
+                        </div>
+                        <div class="setting-item">
+                            <label>Reply-to email</label>
+                            <input type="text" name="sender_reply_to" class="newsletter-input" value="{{newsletter.sender_reply_to}}" placeholder="newsletter">
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Member settings</label>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Subscribe new members on signup</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="subscribe_on_signup" id="newsletter-subscribe" {{#if newsletter.subscribe_on_signup}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-group" style="padding-top: 20px; border-top: 1px solid var(--lightgrey);">
+                        <button type="button" class="gh-btn gh-btn-red" hx-post="/ghost/newsletters/{{newsletter.id}}/archive" hx-target=".site-content" hx-push-url="true" hx-confirm="Are you sure you want to archive this newsletter?" style="width: 100%; background: none; color: #e25440; border: none; text-align: left; padding: 0; font-weight: 500; cursor: pointer;">
+                            Archive newsletter
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="sidebar-content hidden" id="tab-content-design">
+                    <div class="setting-group">
+                        <label>Header</label>
+                        <div class="setting-item">
+                            <label>Header image</label>
+                            <div style="background: #f4f5f6; height: 100px; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px dashed #e1e1e1; margin-bottom: 4px; cursor: pointer;">
+                                {{#if newsletter.header_image}}
+                                    <img src="{{newsletter.header_image}}" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                                {{else}}
+                                    <span style="color: #7c8b9a; font-size: 13px;">Upload image</span>
+                                {{/if}}
+                            </div>
+                            <input type="text" name="header_image" class="newsletter-input" placeholder="Image URL..." value="{{newsletter.header_image}}" style="margin-top: 8px;">
+                            <div style="font-size: 12px; color: #7c8b9a;">1200x600, optional</div>
+                        </div>
+                        
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Publication icon</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_header_icon" {{#if newsletter.show_header_icon}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Publication title</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_header_title" {{#if newsletter.show_header_title}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Newsletter name</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_header_name" {{#if newsletter.show_header_name}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Body</label>
+                        <div class="setting-item setting-row-boolean" style="margin-bottom: 8px;">
+                            <span class="toggle-label">Post title</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_post_title_section" {{#if newsletter.show_post_title_section}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item" style="display: flex; gap: 8px; margin-bottom: 16px;">
+                            <select name="title_font_category" class="newsletter-input" style="flex: 1;">
+                                <option value="sans_serif" {{#if (eq newsletter.title_font_category "sans_serif")}}selected{{/if}}>Clean sans-serif</option>
+                                <option value="serif" {{#if (eq newsletter.title_font_category "serif")}}selected{{/if}}>Elegant serif</option>
+                            </select>
+                            <div style="display: flex; gap: 4px; align-items: center; color: var(--midgrey);">
+                                <label>
+                                    <input type="radio" name="title_alignment" value="center" style="display: none;" {{#if (eq newsletter.title_alignment "center")}}checked{{/if}}>
+                                    <svg style="width: 20px; height: 20px; cursor: pointer;" fill="currentColor" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm4 5h8v2H8zm-4 5h16v2H4z"/></svg> 
+                                </label>
+                                <label>
+                                    <input type="radio" name="title_alignment" value="left" style="display: none;" {{#if (eq newsletter.title_alignment "left")}}checked{{/if}}>
+                                    <svg style="width: 20px; height: 20px; cursor: pointer;" fill="currentColor" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h10v2H4zm0 5h16v2H4z"/></svg>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Post excerpt</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_excerpt" {{#if newsletter.show_excerpt}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Feature image</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_feature_image" {{#if newsletter.show_feature_image}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label style="font-size: 11px; text-transform: none; color: #7c8b9a; margin-top: 16px;">Body style</label>
+                            <select name="body_font_category" class="newsletter-input">
+                                <option value="sans_serif" {{#if (eq newsletter.body_font_category "sans_serif")}}selected{{/if}}>Clean sans-serif</option>
+                                <option value="serif" {{#if (eq newsletter.body_font_category "serif")}}selected{{/if}}>Elegant serif</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Footer</label>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Ask your readers for feedback</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="feedback_enabled" {{#if newsletter.feedback_enabled}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Add a link to your comments</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_comment_cta" {{#if newsletter.show_comment_cta}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Share your latest posts</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_latest_posts" {{#if newsletter.show_latest_posts}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item setting-row-boolean">
+                            <span class="toggle-label">Show subscription details</span>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_subscription_details" {{#if newsletter.show_subscription_details}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                        
+                        <div class="setting-item" style="margin-top: 24px;">
+                            <label style="font-size: 11px; text-transform: none; color: #7c8b9a;">Email footer</label>
+                            <input type="text" name="footer_content" class="newsletter-input" value="{{newsletter.footer_content}}" placeholder="Copyright @Cartanza">
+                            <div style="font-size: 12px; color: #7c8b9a; margin-top: 4px;">Any extra information or legal text</div>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-group" style="border-top: 1px solid var(--lightgrey); padding-top: 24px;">
+                        <div class="setting-item setting-row-boolean" style="align-items: flex-start;">
+                            <div style="display: flex; gap: 12px;">
+                                <svg style="width: 20px; height: 20px; color: #e25440;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                <div>
+                                    <div class="toggle-label" style="font-weight: 600; margin-bottom: 2px;">Promote independent publishing</div>
+                                    <div style="font-size: 12px; color: #7c8b9a; line-height: 1.4;">Show you're a part of the indie publishing movement <br>with a small badge in the footer</div>
+                                </div>
+                            </div>
+                            <label class="slider-toggle">
+                                <input type="checkbox" name="show_badge" {{#if newsletter.show_badge}}checked{{/if}}>
+                                <span class="slider-thumb"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Force editor mode layout
+    if (window.enterEditorMode) enterEditorMode();
+
+    document.getElementById('newsletter-name')?.addEventListener('input', function(e) {
+        document.getElementById('preview-header-name').textContent = e.target.value;
+        document.getElementById('preview-sub-name').textContent = e.target.value;
+        // Don't override title if the user is editing it, wait actually title is post title.
+        // We'll leave preview-title as 'Post Title Example' statically over written above.
+    });
+    document.getElementById('newsletter-description')?.addEventListener('input', function(e) {
+        document.getElementById('preview-description').textContent = e.target.value || 'This is a short excerpt for the post.';
+    });
+    document.getElementById('newsletter-sender-name')?.addEventListener('input', function(e) {
+        // Only if we added sender name to preview, currently we don't have sender info in preview 
+        // Oh wait, From: is missing in new layout? It's gone or in email clients. 
+    });
+
+    // Helper for toggling display logic
+    var bindToggle = (name, targetId, displayMode = 'block') => {
+        document.querySelector(`input[name="${name}"]`)?.addEventListener('change', e => {
+            const el = document.getElementById(targetId);
+            if (el) el.style.display = e.target.checked ? displayMode : 'none';
+        });
+    };
+    
+    // Bind all toggles
+    bindToggle('show_header_icon', 'preview-pub-icon');
+    bindToggle('show_header_title', 'preview-pub-title');
+    bindToggle('show_header_name', 'preview-header-name');
+    bindToggle('show_post_title_section', 'preview-post-title-section');
+    bindToggle('show_excerpt', 'preview-post-excerpt');
+    bindToggle('show_feature_image', 'preview-feature-image', 'flex');
+    bindToggle('feedback_enabled', 'preview-feedback');
+    bindToggle('show_comment_cta', 'preview-comment-cta');
+    bindToggle('show_latest_posts', 'preview-latest-posts');
+    bindToggle('show_subscription_details', 'preview-subscription-details');
+    bindToggle('show_badge', 'preview-badge', 'flex');
+
+    // Handle header image input
+    document.querySelector('input[name="header_image"]')?.addEventListener('input', e => {
+        const val = e.target.value;
+        const cont = document.getElementById('preview-header-image');
+        if(val.trim() === '') {
+            cont.style.display = 'none';
+            cont.innerHTML = '';
+        } else {
+            cont.style.display = 'block';
+            cont.innerHTML = `<img src="${val.replace('__GHOST_URL__', '')}" style="max-width: 100%; height: auto; border-radius: 4px;">`;
+        }
+    });
+
+    // Handle fonts
+    document.querySelector('select[name="title_font_category"]')?.addEventListener('change', e => {
+        const titleEl = document.getElementById('preview-title');
+        titleEl.style.fontFamily = e.target.value === 'serif' ? 'Georgia, serif' : '-apple-system, sans-serif';
+    });
+    document.querySelector('select[name="body_font_category"]')?.addEventListener('change', e => {
+        const bodyEl = document.getElementById('preview-body');
+        bodyEl.style.fontFamily = e.target.value === 'serif' ? 'Georgia, serif' : '-apple-system, sans-serif';
+    });
+
+    // Handle alignment
+    document.querySelectorAll('input[name="title_alignment"]').forEach(radio => {
+        radio.addEventListener('change', e => {
+            const titleEl = document.getElementById('preview-title');
+            const descEl = document.getElementById('preview-description');
+            const align = e.target.value; // "left" or "center"
+            titleEl.style.textAlign = align;
+            descEl.style.textAlign = align;
+            
+            document.querySelectorAll('input[name="title_alignment"]').forEach(r => {
+                r.nextElementSibling.style.color = 'var(--midgrey)';
+            });
+            if(e.target.checked) {
+                e.target.nextElementSibling.style.color = 'var(--blue)';
+            }
+        });
+        if(radio.checked) {
+            radio.nextElementSibling.style.color = 'var(--blue)';
+        }
+    });
+
+    // Footer content
+    document.querySelector('input[name="footer_content"]')?.addEventListener('input', e => {
+        document.getElementById('preview-footer-content-text').textContent = e.target.value;
+    });
+
+    // Handle tab switching
+    window.switchTab = function(tab) {
+        document.getElementById('tab-btn-general').classList.remove('active');
+        document.getElementById('tab-btn-design').classList.remove('active');
+        document.getElementById('tab-content-general').classList.add('hidden');
+        document.getElementById('tab-content-design').classList.add('hidden');
+        
+        document.getElementById('tab-btn-' + tab).classList.add('active');
+        document.getElementById('tab-content-' + tab).classList.remove('hidden');
+    };
+    
+    // Synchronize dark mode class with nightshift
+    (function() {
+        const updateDarkMode = () => {
+            const isDark = document.documentElement.classList.contains('nightshift');
+            const container = document.querySelector('.admin-x-settings');
+            if (container) {
+                if (isDark) {
+                    container.classList.add('dark');
+                    const title = container.querySelector('.tracking-tighter');
+                    if(title) title.style.color = '#fff';
+                } else {
+                    container.classList.remove('dark');
+                    const title = container.querySelector('.tracking-tighter');
+                    if(title) title.style.color = '#15171a';
+                }
+            }
+        };
+        updateDarkMode();
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName === 'class') updateDarkMode();
+            });
+        });
+        observer.observe(document.documentElement, { attributes: true });
+    })();
+</script>
+

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO users (id, name, slug, password, email, status, created_at, created_by) VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "85abaa5482525c6a3d7b1d33bb650d6e6d0d2cad6fc6945fb79d07790a1a92fc"
+}

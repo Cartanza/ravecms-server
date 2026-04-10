@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_order_discount_applications (id, orders_id, target_selection, type, value_type, title, value, total_allocated_amount, combinable, created_at) VALUES (?, ?, 'all', 'discount_code', ?, ?, ?, ?, 0, NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "e736c69c58a02ccb5d77e90670c0246f6c6f1813c843bff6ba2249e3dd7c65c3"
+}

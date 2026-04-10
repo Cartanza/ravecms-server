@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT s.stripe_price_id \n         FROM members_stripe_customers_subscriptions s\n         INNER JOIN members_stripe_customers c ON s.customer_id = c.customer_id\n         WHERE c.member_id = ? AND s.status IN ('active', 'trialing')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stripe_price_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY",
+          "max_size": 1020
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f802c23b4841d02d1cdfbd6ed838c7e4c2994a237b9c0ec5b0a3e252340471da"
+}

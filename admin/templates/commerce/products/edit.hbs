@@ -1,0 +1,1659 @@
+<style>
+    .gh-select-dropdown {
+        position: absolute;
+        z-index: 1000;
+        width: 100%;
+        background: #fff;
+        border: 1px solid #e5e5e5;
+        border-radius: 5px;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        margin-top: 4px;
+        max-height: 280px;
+        overflow-y: auto;
+        padding: 4px;
+    }
+
+    .gh-product-image-item .image-action {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 28px;
+        height: 28px;
+        background: #ffffff;
+        border: 1px solid #e5e5e5;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        transform: translateY(-2px);
+        transition: all 0.2s ease;
+        padding: 5px;
+        color: #e25440;
+    }
+
+    .gh-product-image-item:hover .image-action {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .gh-product-image-item .image-action:hover {
+        background: #e25440;
+        color: #ffffff;
+        border-color: #e25440;
+    }
+
+    .nightshift .gh-product-image-item .image-action {
+        background: #242629;
+        border-color: #34373a;
+        color: #fa5e4b;
+    }
+    
+    .nightshift .gh-product-image-item .image-action:hover {
+        background: #fa5e4b;
+        color: #fff;
+        border-color: #fa5e4b;
+    }
+
+    .gh-select-option {
+        padding: 8px 12px;
+        cursor: pointer;
+        border-radius: 4px;
+        font-size: 1.4rem;
+        color: #15171a;
+        transition: background-color 0.1s ease;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .gh-select-option:hover {
+        background: #f8f9fa;
+    }
+
+    .gh-select-option-selected {
+        background: #f8f9fa;
+        font-weight: 600;
+        color: #15171a;
+    }
+    
+    .gh-select-option-key {
+        color: #aeb4b9;
+        font-size: 1.2rem;
+        font-weight: 500;
+        border: 1px solid #e5e5e5;
+        border-radius: 3px;
+        padding: 2px 6px;
+        line-height: 1;
+    }
+
+    /* Dark Mode Overrides */
+    .nightshift .gh-select-dropdown {
+        background: #242629 !important;
+        border-color: #34373a !important;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.4) !important;
+    }
+
+    .nightshift .gh-select-option {
+        color: #e3e6e8 !important;
+    }
+
+    .nightshift .gh-select-option:hover {
+        background: #393d42 !important;
+    }
+    
+    .nightshift .gh-select-option-selected {
+        background: #393d42 !important;
+        color: #fff !important;
+    }
+    
+    .nightshift .gh-select-option-key {
+        color: #7c8b9a !important;
+        border-color: #34373a !important;
+    }
+
+    /* Modal Styles */
+    .gh-modal-container {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .gh-modal-background {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.7);
+    }
+
+    .gh-modal {
+        position: relative;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        width: 100%;
+        overflow: hidden;
+    }
+
+    /* Variant Design Updates */
+    .gh-modal-variant {
+        color: #fff !important;
+        background: #15171a !important;
+    }
+    .gh-variant-tabs {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #30363d;
+        padding-bottom: 10px;
+    }
+    .gh-variant-tab {
+        cursor: pointer;
+        font-weight: 500;
+        color: #7c8b9a;
+        transition: color 0.2s;
+    }
+    .gh-variant-tab:hover { color: #fff; }
+    .gh-variant-tab.active {
+        color: #fff;
+        position: relative;
+    }
+    .gh-variant-tab.active::after {
+        content: '';
+        position: absolute;
+        bottom: -11px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #fff;
+    }
+    .gh-variant-content-box {
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        padding: 24px;
+        display: flex;
+        gap: 32px;
+    }
+    .gh-variant-fields { flex: 1; }
+    .gh-variant-image-upload {
+        width: 300px;
+        aspect-ratio: 1;
+        background: #1e2126;
+        border-radius: 8px;
+        position: relative;
+        overflow: hidden;
+        border: 1px dashed #30363d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .gh-variant-image-upload img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .gh-variant-delete-image {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgba(0,0,0,0.5);
+        padding: 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        color: #fff;
+    }
+    
+    /* Option Bubbles */
+    .gh-option-bubble {
+        display: inline-flex;
+        align-items: center;
+        background: #15171a;
+        color: #fff;
+        padding: 2px 10px;
+        border-radius: 4px;
+        font-size: 13px;
+        border: 1px solid #30363d;
+        height: 28px;
+        white-space: nowrap;
+    }
+    .gh-option-values-container {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        align-content: flex-start !important;
+        gap: 6px;
+        padding: 8px 10px !important;
+        background: #1e2126 !important;
+        border: 1px solid #30363d !important;
+        border-radius: 6px !important;
+        min-height: 44px;
+        width: 100%;
+    }
+    .gh-option-value-input {
+        background: transparent !important;
+        border: none !important;
+        color: #fff !important;
+        width: auto !important;
+        min-width: 120px !important;
+        padding: 4px 0 !important;
+        margin: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        flex-grow: 1;
+        font-size: 14px;
+        height: 28px;
+    }
+    .gh-option-bubble-delete {
+        margin-left: 8px;
+        cursor: pointer;
+        opacity: 0.5;
+        font-size: 16px;
+        line-height: 1;
+        display: inline-block;
+        margin-top: -1px;
+    }
+    .gh-option-bubble-delete:hover { opacity: 1; color: #f00; }
+
+    /* Switch Component */
+    .gh-switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+    }
+    .gh-switch input { opacity: 0; width: 0; height: 0; }
+    .gh-switch-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: #30363d;
+        transition: .4s;
+        border-radius: 24px;
+    }
+    .gh-switch-slider:before {
+        position: absolute;
+        content: "";
+        height: 18px; width: 18px;
+        left: 3px; bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .gh-switch-slider { background-color: #30cf43; }
+    input:checked + .gh-switch-slider:before { transform: translateX(20px); }
+
+    .green-text { color: #30cf43; }
+    .gh-variant-table-input {
+        background: #1e2126 !important;
+        border: 1px solid #30363d !important;
+        color: #fff !important;
+        padding: 6px 10px !important;
+        height: 38px !important;
+        width: 110px !important;
+        border-radius: 4px !important;
+    }
+    .gh-variant-row-name {
+        cursor: pointer;
+        font-weight: 500;
+        color: #30cf43;
+    }
+    .gh-variant-row-name:hover { text-decoration: underline; }
+
+    .gh-modal {
+        position: relative;
+        background: #fff;
+        border-radius: 5px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        width: 100%;
+        max-width: 600px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        z-index: 2001;
+    }
+
+    .nightshift .gh-modal {
+        background: #242629;
+        color: #fff;
+    }
+
+    .gh-modal-header {
+        padding: 24px 32px;
+        border-bottom: 1px solid #e5e5e5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .nightshift .gh-modal-header {
+        border-bottom-color: #34373a;
+    }
+
+    .gh-modal-content {
+        padding: 32px;
+        overflow-y: auto;
+    }
+
+    .gh-modal-footer {
+        padding: 24px 32px;
+        border-top: 1px solid #e5e5e5;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .nightshift .gh-modal-footer {
+        border-top-color: #34373a;
+    }
+
+    .gh-btn-modal-close {
+        background: none;
+        border: none;
+        padding: 8px;
+        cursor: pointer;
+        color: #aeb4b9;
+    }
+
+    .gh-btn-modal-close svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .gh-view-link {
+        display: inline-flex;
+        align-items: center;
+        color: #738a94;
+        font-size: 1.3rem;
+        font-weight: 400;
+        text-decoration: none;
+        margin-top: 2px;
+    }
+
+    .gh-view-link:hover {
+        color: var(--blue);
+    }
+
+    .gh-view-link svg {
+        margin-left: 4px;
+        stroke-width: 2.5px;
+    }
+
+    .gh-list-row:hover {
+        background: #f8f9fa;
+    }
+
+    .nightshift .gh-list-row:hover {
+        background: #34373a;
+    }
+</style>
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/commerce/products" hx-get="/ghost/commerce/products" hx-target=".site-content" hx-push-url="true">Products</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>{{product.title}}</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{#if product.title}}{{product.title}}{{else}}Untitled Product{{/if}}
+            </h2>
+            {{#if product.slug}}
+            <a href="/products/{{product.slug}}" target="_blank" class="gh-view-link">
+                View <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+            {{/if}}
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                {{#if product.published_at}}
+                <span class="gh-badge gh-badge-green mr2">Published</span>
+                {{else}}
+                <span class="gh-badge gh-badge-draft mr2">Draft</span>
+                {{/if}}
+                <button type="button" class="gh-btn gh-btn-primary" id="save-product-btn" onclick="saveProduct()">
+                    <span>Save</span>
+                </button>
+            </div>
+        </section>
+    </header>
+
+    <script id="initial-product-data" type="application/json">
+        {
+            "product": {{{json product}}},
+            "variants": {{{json variants}}},
+            "options": {{{json options}}},
+            "option_values": {{{json option_values}}},
+            "product_tags": {{{json product_tags}}},
+            "images": {{{json images}}}
+        }
+    </script>
+
+    {{#if product}}
+    <form id="product-form">
+        <section class="view-container">
+            <div class="gh-main-section">
+                <!-- Product Details -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Product Details</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Title</label>
+                                <input type="text" name="title" class="gh-input" value="{{product.title}}" placeholder="Product title">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Slug</label>
+                                <input type="text" name="slug" class="gh-input" value="{{product.slug}}" placeholder="product-slug">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Description</label>
+                                <textarea name="description" class="gh-input" rows="4" placeholder="Product description">{{product.description}}</textarea>
+                            </div>
+                        </div>
+                         <div class="gh-setting-content">
+                             <div class="form-group">
+                                 <label for="product_types_id">Product Type</label>
+                                 <div class="gh-input" style="position: relative;">
+                                     <input type="text" id="product_types_id" name="product_types_title" class="gh-input gh-tags-input" value="{{#if product.product_types_id}}{{product_types_by_id product.product_types_id}}{{/if}}" placeholder="Select or create a product type..." autocomplete="off">
+                                     <input type="hidden" id="product_types_id_hidden" name="product_types_id" value="{{product.product_types_id}}">
+                                     <div id="product-types-dropdown" class="gh-select-dropdown" style="display: none; position: absolute; z-index: 100; width: 100%; background: white; border: 1px solid #ddd; border-top: none; max-height: 300px; overflow-y: auto;"></div>
+                                 </div>
+                                 <p class="midgrey f7">Select an existing type or type to create new</p>
+                             </div>
+                         </div>
+                         <div class="gh-setting-content">
+                             <div class="form-group">
+                                 <label for="product_vendors_id">Product Vendor</label>
+                                 <div class="gh-input" style="position: relative;">
+                                     <input type="text" id="product_vendors_id" name="product_vendors_title" class="gh-input gh-tags-input" value="{{#if product.product_vendors_id}}{{product_vendors_by_id product.product_vendors_id}}{{/if}}" placeholder="Select or create a product vendor..." autocomplete="off">
+                                     <input type="hidden" id="product_vendors_id_hidden" name="product_vendors_id" value="{{product.product_vendors_id}}">
+                                     <div id="product-vendors-dropdown" class="gh-select-dropdown" style="display: none; position: absolute; z-index: 100; width: 100%; background: white; border: 1px solid #ddd; border-top: none; max-height: 300px; overflow-y: auto;"></div>
+                                 </div>
+                                 <p class="midgrey f7">Select an existing vendor or type to create new</p>
+                             </div>
+                         </div>
+                         <div class="gh-setting-content">
+                             <div class="form-group flex items-center">
+                                 <input type="checkbox" id="event" name="event" class="mr2" {{#match product.event 1}}checked{{/match}}>
+                                 <label for="event" class="mb0 pointer">This is an event</label>
+                             </div>
+                         </div>
+                         <div class="gh-setting-content">
+                             <div class="form-group flex items-center">
+                                 <input type="checkbox" id="gift_card" name="gift_card" class="mr2" {{#match product.gift_card 1}}checked{{/match}}>
+                                 <label for="gift_card" class="mb0 pointer">This is a gift card</label>
+                             </div>
+                         </div>
+                         <div class="gh-setting-content">
+                             <div class="form-group">
+                                 <label>Product Tags</label>
+                                 <div id="product-tags-container" class="gh-option-values-container" onclick="document.getElementById('product-tag-input').focus()">
+                                     <!-- Tags will be rendered here -->
+                                     <input type="text" id="product-tag-input" class="gh-option-value-input" placeholder="Add tag..." 
+                                         onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addTag(this.value); }">
+                                 </div>
+                                 <p class="midgrey f7">Press Enter to add tags</p>
+                             </div>
+                         </div>
+                    </div>
+
+                    <div class="gh-setting-content">
+                        <div class="form-group">
+                            <label for="published_at">Published</label>
+                            <input type="datetime-local" id="published_at" name="published_at" class="gh-input" value="{{#if product.published_at}}{{date product.published_at format="YYYY-MM-DDTHH:mm"}}{{/if}}">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Images -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Images ({{image_count}})</h4>
+                    <div class="gh-main-section-content grey">
+                        {{#if images}}
+                        <div class="gh-product-images-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+                            {{#foreach images}}
+                            <div class="gh-product-image-item" style="position: relative;">
+                                <img src="/content/images/products/{{src}}" alt="{{alt}}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 4px;">
+                                <button class="image-action image-delete" type="button" onclick="deleteProductImage(event, '{{id}}')" title="Delete image">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                                </button>
+                            </div>
+                            {{/foreach}}
+                        </div>
+                        {{else}}
+                        <p class="midgrey">No images uploaded yet.</p>
+                        {{/if}}
+                        <div style="display: none;">
+                            <input type="file" name="file" id="image-upload-input" 
+                                onchange="handleProductImageUpload(this)">
+                        </div>
+                        
+                        <button type="button" class="gh-btn mt3" id="add-image-btn" onclick="document.getElementById('image-upload-input').click();">
+                            <span>Add Image</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Variants -->
+                <div class="gh-main-section-block">
+                    <div class="flex justify-between items-center mb4">
+                        <div class="flex flex-column">
+                            <h4 class="gh-main-section-header small bn mb1">Variants</h4>
+                            <div class="flex items-center">
+                                <label class="gh-switch mr2">
+                                    <input type="checkbox" id="has-multiple-variants" onchange="toggleMultiVariant(this.checked)">
+                                    <span class="gh-switch-slider"></span>
+                                </label>
+                                <span class="f8 fw4 midgrey">This product has more than one variant</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="options-container" style="display: none;" class="mb4">
+                        <div id="options-list"></div>
+                        <button type="button" class="gh-btn gh-btn-outline gh-btn-sm" id="add-option-btn-final" onclick="addOption()">
+                            <svg width="10" height="10" viewBox="0 0 10 10" class="mr1"><path d="M5 0v10M0 5h10" stroke="currentColor" stroke-width="2"/></svg>
+                            <span>Add Option</span>
+                        </button>
+                    </div>
+
+                    <div id="variants-table-container">
+                        <table class="gh-list" style="margin: 0; background: transparent;">
+                            <thead>
+                                <tr class="gh-list-row" style="background: transparent; border: none;">
+                                    <th class="gh-list-header" style="padding-left: 0;">Variant</th>
+                                    <th class="gh-list-header">Price</th>
+                                    <th class="gh-list-header">Compare at price</th>
+                                    <th class="gh-list-header">Cost per item</th>
+                                </tr>
+                            </thead>
+                            <tbody id="variants-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" class="gh-btn mt3" id="add-variant-btn" onclick="addVariant()" style="display: none;">
+                        <span>Add Variant</span>
+                    </button>
+                </div>
+
+                <!-- SEO -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">SEO</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>SEO Title</label>
+                                <input type="text" name="seotitle" class="gh-input" value="{{product.seotitle}}" placeholder="SEO title" maxlength="70">
+                            </div>
+                        </div>
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>SEO Description</label>
+                                <textarea name="seodescription" class="gh-input" rows="2" placeholder="SEO description" maxlength="160">{{product.seodescription}}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metadata -->
+                <div class="gh-main-section-block">
+                    <h4 class="gh-main-section-header small bn">Metadata</h4>
+                    <div class="gh-main-section-content grey">
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Created</label>
+                                <span class="midgrey">{{date product.created_at format="DD MMM YYYY, HH:mm"}}</span>
+                            </div>
+                        </div>
+                        {{#if product.published_at}}
+                        <div class="gh-setting-content">
+                            <div class="form-group">
+                                <label>Published</label>
+                                <span class="midgrey">{{date product.published_at format="DD MMM YYYY, HH:mm"}}</span>
+                            </div>
+                        </div>
+                        {{/if}}
+                    </div>
+                </div>
+            </div>
+        </section>
+    </form>
+    {{else}}
+    <section class="view-container">
+        <div class="gh-main-section">
+            <p class="gh-members-empty">Product not found.</p>
+        </div>
+    </section>
+    {{/if}}
+</section>
+
+<!-- Variant Edit Modal -->
+<div id="variant-modal" class="gh-modal-container" style="display: none;">
+    <div class="gh-modal-background" onclick="closeVariantModal()"></div>
+    <div class="gh-modal gh-modal-variant" style="max-width: 800px;">
+        <header class="gh-modal-header" style="border: none;">
+            <h2 id="modal-variant-title" style="margin: 0; font-size: 24px;">Editing variant: Large + Blue</h2>
+            <button class="gh-btn-modal-close" onclick="closeVariantModal()" style="filter: invert(1);">
+                <svg viewBox="0 0 24 24" width="24" height="24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"/></svg>
+            </button>
+        </header>
+        <div class="gh-modal-content" style="padding: 0 32px 32px 32px;">
+            <div class="gh-variant-tabs">
+                <div class="gh-variant-tab active" onclick="switchVariantTab('general', this)">General</div>
+                <div class="gh-variant-tab" onclick="switchVariantTab('inventory', this)">Inventory</div>
+                <div class="gh-variant-tab" onclick="switchVariantTab('shipping', this)">Shipping</div>
+                <div class="gh-variant-tab" onclick="switchVariantTab('digital', this)">Digital</div>
+            </div>
+
+            <form id="variant-edit-form">
+                <input type="hidden" name="variant_index" id="modal-variant-index">
+                
+                <div id="tab-general" class="variant-tab-content">
+                    <div class="gh-variant-content-box">
+                        <div class="gh-variant-fields">
+                            <div class="form-group mb4">
+                                <label class="fw5 mb1">Price:</label>
+                                <input type="number" step="0.01" name="price" class="gh-input gh-variant-table-input w-100" id="modal-price" style="width: 100% !important;">
+                            </div>
+                            <div class="form-group mb4">
+                                <label class="fw5 mb1">Compare at price:</label>
+                                <input type="number" step="0.01" name="compare_at_price" class="gh-input gh-variant-table-input w-100" id="modal-compare-price" style="width: 100% !important;">
+                            </div>
+                            <div class="form-group mb4">
+                                <label class="fw5 mb1">Cost per item:</label>
+                                <input type="number" step="0.01" name="cost_per_item" class="gh-input gh-variant-table-input w-100" id="modal-cost" style="width: 100% !important;">
+                            </div>
+                            <div class="flex items-center">
+                                <label class="gh-switch mr2">
+                                    <input type="checkbox" name="taxable" id="modal-taxable">
+                                    <span class="gh-switch-slider"></span>
+                                </label>
+                                <label for="modal-taxable" class="mb0 pointer fw4">Taxable</label>
+                            </div>
+                        </div>
+                         <div class="flex flex-column items-center">
+                            <label class="fw5 mb1 w-100">Variant image:</label>
+                            <div class="gh-variant-image-upload" onclick="triggerVariantImageUpload()">
+                                <div id="modal-variant-image-placeholder" class="midgrey">No image</div>
+                                <img id="modal-variant-image-preview" src="" style="display: none;">
+                                <div class="gh-variant-delete-image" id="modal-variant-delete-btn" onclick="deleteVariantImage(event)" style="display: none;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm2 4h14v12c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V10zm3 2v8h2v-8H8zm4 0v8h2v-8h-2zm4 0v8h2v-8h-2zM9 4V2h6v2h5v2H4V4h5z" fill="currentColor"/></svg>
+                                </div>
+                                <input type="file" id="modal-variant-image-input" style="display: none;" accept="image/*" onchange="handleVariantImageFile(event)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-inventory" class="variant-tab-content" style="display: none;">
+                    <div class="gh-variant-content-box">
+                        <div class="gh-variant-fields">
+                            <div class="form-group mb4">
+                                <label class="fw5 mb1">SKU:</label>
+                                <input type="text" name="sku" class="gh-input gh-variant-table-input w-100" id="modal-sku" style="width: 100% !important;">
+                            </div>
+                            <div class="form-group">
+                                <label class="fw5 mb1">Inventory Quantity:</label>
+                                <input type="number" name="inventory_quantity" class="gh-input gh-variant-table-input w-100" id="modal-inventory" style="width: 100% !important;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-shipping" class="variant-tab-content" style="display: none;">
+                    <div class="gh-variant-content-box">
+                        <div class="gh-variant-fields">
+                            <div class="form-group mb4">
+                                <label class="fw5 mb1">Weight (grams):</label>
+                                <input type="number" name="weight" class="gh-input gh-variant-table-input w-100" id="modal-weight" style="width: 100% !important;">
+                            </div>
+                            <div class="flex items-center">
+                                <label class="gh-switch mr2">
+                                    <input type="checkbox" name="requires_shipping" id="modal-shipping">
+                                    <span class="gh-switch-slider"></span>
+                                </label>
+                                <label for="modal-shipping" class="mb0 pointer fw4">Requires Shipping</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-digital" class="variant-tab-content" style="display: none;">
+                    <div class="gh-variant-content-box">
+                        <div class="gh-variant-fields">
+                            <div class="flex items-center mb4">
+                                <label class="gh-switch mr2">
+                                    <input type="checkbox" name="digital" id="modal-digital">
+                                    <span class="gh-switch-slider"></span>
+                                </label>
+                                <label for="modal-digital" class="mb0 pointer fw4">Digital Product</label>
+                            </div>
+                            <div class="form-group">
+                                <label class="fw5 mb1">Barcode:</label>
+                                <input type="text" name="barcode" class="gh-input gh-variant-table-input w-100" id="modal-barcode" style="width: 100% !important;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <footer class="gh-modal-footer" style="padding: 24px 32px; background: transparent; border: none;">
+            <div class="flex-grow-1"></div>
+            <button class="gh-btn gh-btn-black" onclick="applyVariantChanges()" style="min-width: 120px;">Save</button>
+        </footer>
+    </div>
+</div>
+
+<!-- Add Option Modal -->
+<div id="add-option-modal" class="gh-modal-container" style="display: none;">
+    <div class="gh-modal-background" onclick="closeAddOptionModal()"></div>
+    <div class="gh-modal" style="max-width: 400px; background: #15171a; color: #fff; border: 1px solid #30363d;">
+        <header class="gh-modal-header" style="border: none; padding: 24px 24px 12px 24px;">
+            <h3 style="margin: 0; font-size: 19px; color: #fff;">Add Option</h3>
+        </header>
+        <div class="gh-modal-content" style="padding: 0 24px 24px 24px;">
+            <div class="form-group mb0">
+                <label class="fw5 mb1 midgrey" style="font-size: 13px;">Option name (e.g. Size, Color):</label>
+                <input type="text" id="new-option-name" class="gh-input gh-variant-table-input w-100" placeholder="e.g. Size" style="width: 100% !important;"
+                    onkeydown="if(event.key === 'Enter'){ confirmAddOption(); }">
+            </div>
+        </div>
+        <footer class="gh-modal-footer" style="padding: 12px 24px 24px 24px; border: none; background: transparent;">
+            <button class="gh-btn gh-btn-black" onclick="closeAddOptionModal()" style="min-width: 80px;">Cancel</button>
+            <button class="gh-btn gh-btn-primary" onclick="confirmAddOption()" style="min-width: 80px; margin-left: 12px;">Add</button>
+        </footer>
+    </div>
+</div>
+
+
+
+<script>
+(function() {
+    let productData = JSON.parse(document.getElementById('initial-product-data').textContent);
+    let isDirty = false;
+
+    // Initialization
+    window.instanceInit = function() {
+        productData = JSON.parse(document.getElementById('initial-product-data').textContent);
+        const hasOptions = productData.options.length > 0;
+        document.getElementById('has-multiple-variants').checked = hasOptions || productData.variants.length > 1;
+        toggleMultiVariant(document.getElementById('has-multiple-variants').checked, false);
+        renderVariants();
+        renderOptions();
+        renderTags();
+    };
+
+    function init() {
+        window.instanceInit();
+        
+        // Track changes
+        document.getElementById('product-form').addEventListener('input', () => setDirty(true));
+        
+        // Nav protection
+        window.onbeforeunload = function() {
+            if (isDirty) return "You have unsaved changes.";
+        };
+
+        // Intercept HTMX navigation
+        document.body.addEventListener('htmx:confirm', function(evt) {
+            if (isDirty && evt.detail.elt.id !== 'save-product-btn' && evt.detail.elt.id !== 'image-upload-input') {
+                evt.preventDefault();
+                window.showUnsavedChangesModal(() => {
+                    isDirty = false;
+                    evt.detail.issueRequest();
+                });
+            }
+        });
+    }
+
+    function setDirty(val) {
+        if (isDirty === val) return;
+        isDirty = val;
+        const saveBtn = document.getElementById('save-product-btn');
+        if (isDirty) {
+            saveBtn.classList.add('gh-btn-blue');
+        } else {
+            saveBtn.classList.remove('gh-btn-blue');
+        }
+    }
+
+    window.toggleMultiVariant = function(checked, markDirty = true) {
+        const optionsContainer = document.getElementById('options-container');
+        const addVariantBtn = document.getElementById('add-variant-btn');
+        
+        if (checked) {
+            optionsContainer.style.display = 'block';
+            addVariantBtn.style.display = 'block';
+        } else {
+            optionsContainer.style.display = 'none';
+        }
+        if (markDirty) setDirty(true);
+    };
+
+    window.renderVariants = function() {
+        const tbody = document.getElementById('variants-body');
+        tbody.innerHTML = '';
+        
+        productData.variants.forEach((v, index) => {
+            const row = document.createElement('tr');
+            row.className = 'gh-list-row';
+            row.style.background = 'transparent';
+            row.style.border = 'none';
+            
+            // Use pre-computed name from server, fallback to lookup if needed
+            const optionsText = v.name || getVariantName(v);
+
+            row.innerHTML = `
+                <td class="gh-list-data" style="padding-left: 0;">
+                    <span class="gh-variant-row-name" onclick="editVariant(${index})">${optionsText}</span>
+                </td>
+                <td class="gh-list-data">
+                    <input type="number" step="0.01" class="gh-input gh-variant-table-input" value="${(v.price / 100).toFixed(2)}" 
+                        onchange="updateVariantField(${index}, 'price', this.value)">
+                </td>
+                <td class="gh-list-data">
+                    <input type="number" step="0.01" class="gh-input gh-variant-table-input" value="${(v.compare_at_price / 100 || 0).toFixed(2)}" 
+                        onchange="updateVariantField(${index}, 'compare_at_price', this.value)">
+                </td>
+                <td class="gh-list-data">
+                    <input type="number" step="0.01" class="gh-input gh-variant-table-input" value="${(v.cost_per_item / 100 || 0).toFixed(2)}" 
+                        onchange="updateVariantField(${index}, 'cost_per_item', this.value)">
+                </td>
+                <td class="gh-list-data text-right">
+                    <button type="button" class="gh-btn gh-btn-sm" onclick="deleteVariant(${index})">
+                        <svg width="14" height="14" viewBox="0 0 24 24" class="red"><path d="M3 6h18v2H3V6zm2 4h14v12c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V10zm3 2v8h2v-8H8zm4 0v8h2v-8h-2zm4 0v8h2v-8h-2zM9 4V2h6v2h5v2H4V4h5z" fill="currentColor"/></svg>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    };
+ 
+    window.renderTags = function() {
+        const container = document.getElementById('product-tags-container');
+        if (!container) return;
+        
+        const input = document.getElementById('product-tag-input');
+        const tagsHtml = (productData.product_tags || []).map(tag => `
+            <div class="gh-option-bubble">
+                <span>${tag}</span>
+                <span class="gh-option-bubble-delete" onclick="deleteTag('${tag.replace(/'/g, "\\'")}')">×</span>
+            </div>
+        `).join('');
+        
+        // Keep input element
+        container.innerHTML = tagsHtml;
+        container.appendChild(input);
+    };
+
+    window.addTag = function(value) {
+        if (!value) return;
+        value = value.trim();
+        if (!value) return;
+        
+        if (!productData.product_tags) productData.product_tags = [];
+        
+        if (productData.product_tags.map(t => t.toLowerCase()).includes(value.toLowerCase())) {
+            document.getElementById('product-tag-input').value = '';
+            return;
+        }
+        
+        productData.product_tags.push(value);
+        document.getElementById('product-tag-input').value = '';
+        renderTags();
+        setDirty(true);
+        document.getElementById('product-tag-input').focus();
+    };
+
+    window.deleteTag = function(value) {
+        productData.product_tags = productData.product_tags.filter(t => t !== value);
+        renderTags();
+        setDirty(true);
+    };
+ 
+    window.updateVariantField = function(index, field, value) {
+        if (['price', 'compare_at_price', 'cost_per_item'].includes(field)) {
+            productData.variants[index][field] = Math.round(parseFloat(value) * 100);
+        } else {
+            productData.variants[index][field] = value;
+        }
+        setDirty(true);
+    };
+
+    window.renderOptions = function() {
+        const list = document.getElementById('options-list');
+        list.innerHTML = '';
+        
+        productData.options.forEach((opt, optIndex) => {
+            const div = document.createElement('div');
+            div.className = 'mb4';
+            
+            const values = productData.option_values
+                .filter(v => v.options_id === opt.id)
+                .map(v => `
+                    <div class="gh-option-bubble">
+                        <span>${v.value}</span>
+                        <span class="gh-option-bubble-delete" onclick="deleteOptionValue('${v.id}')">×</span>
+                    </div>
+                `)
+                .join('');
+
+            div.innerHTML = `
+                <div class="flex items-end gap-10">
+                    <div class="form-group mb0" style="flex: 0 0 200px;">
+                        <label class="fw4 midgrey mb1">Option name:</label>
+                        <input type="text" class="gh-input gh-variant-table-input w-100" value="${opt.name}" 
+                            onchange="updateOptionName(${optIndex}, this.value)">
+                    </div>
+                    <div class="form-group mb0 flex-grow-1">
+                        <label class="fw4 midgrey mb1">Option values:</label>
+                        <div class="gh-option-values-container" onclick="this.querySelector('input').focus()">
+                            ${values}
+                            <input type="text" class="gh-option-value-input" placeholder="Add value..." 
+                                id="opt-input-${optIndex}"
+                                onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addOptionValue(${optIndex}, this.value); }">
+                        </div>
+                    </div>
+                    <div class="flex items-center" style="margin: 0px 0px 10px 30px;">
+                        <button type="button" class="gh-btn gh-btn-sm" onclick="deleteOption(${optIndex})">
+                            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm2 4h14v12c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V10zm3 2v8h2v-8H8zm4 0v8h2v-8h-2zm4 0v8h2v-8h-2zM9 4V2h6v2h5v2H4V4h5z" fill="#7c8b9a"/></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    };
+
+    window.updateOptionName = function(index, name) {
+        productData.options[index].name = name;
+        setDirty(true);
+    };
+
+    window.addVariant = function() {
+        const newVariant = {
+            id: 'new_' + Date.now(),
+            products_id: productData.product.id,
+            price: 0,
+            compare_at_price: 0,
+            cost_per_item: 0,
+            inventory_quantity: 0,
+            sku: '',
+            weight: 0,
+            taxable: 1,
+            requires_shipping: 1,
+            digital: 0,
+            created_at: new Date().toISOString()
+        };
+        productData.variants.push(newVariant);
+        renderVariants();
+        setDirty(true);
+    };
+
+    window.deleteVariant = function(index) {
+        if (confirm('Are you sure you want to delete this variant?')) {
+            productData.variants.splice(index, 1);
+            renderVariants();
+            setDirty(true);
+        }
+    };
+
+    window.editVariant = function(index) {
+        const v = productData.variants[index];
+        const modal = document.getElementById('variant-modal');
+        
+        // Use pre-computed name from server
+        const optionsText = v.name || getVariantName(v);
+
+        document.getElementById('modal-variant-title').innerText = `Editing variant: ${optionsText}`;
+        document.getElementById('modal-variant-index').value = index;
+        document.getElementById('modal-sku').value = v.sku || '';
+        document.getElementById('modal-price').value = (v.price / 100).toFixed(2);
+        document.getElementById('modal-compare-price').value = (v.compare_at_price / 100 || 0).toFixed(2);
+        document.getElementById('modal-cost').value = (v.cost_per_item / 100 || 0).toFixed(2);
+        document.getElementById('modal-inventory').value = v.inventory_quantity;
+        document.getElementById('modal-weight').value = v.weight || 0;
+        document.getElementById('modal-taxable').checked = v.taxable === 1;
+        document.getElementById('modal-shipping').checked = v.requires_shipping === 1;
+        document.getElementById('modal-digital').checked = v.digital === 1;
+        document.getElementById('modal-barcode').value = v.barcode || '';
+        
+        // Tab reset
+        switchVariantTab('general', document.querySelector('.gh-variant-tab'));
+        
+        // Image logic
+        const previewEl = document.getElementById('modal-variant-image-preview');
+        const placeholderEl = document.getElementById('modal-variant-image-placeholder');
+        const deleteBtn = document.getElementById('modal-variant-delete-btn');
+        
+        if (v.image_src) {
+            previewEl.src = '/content/images/products/' + v.image_src;
+            previewEl.style.display = 'block';
+            placeholderEl.style.display = 'none';
+            deleteBtn.style.display = 'flex';
+        } else {
+            previewEl.src = '';
+            previewEl.style.display = 'none';
+            placeholderEl.style.display = 'block';
+            deleteBtn.style.display = 'none';
+        }
+
+        modal.style.display = 'flex';
+    };
+
+    window.switchVariantTab = function(tabId, el) {
+        document.querySelectorAll('.gh-variant-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelectorAll('.variant-tab-content').forEach(c => c.style.display = 'none');
+        document.getElementById('tab-' + tabId).style.display = 'block';
+    };
+
+    window.closeVariantModal = function() {
+        document.getElementById('variant-modal').style.display = 'none';
+        renderVariants();
+    };
+
+    window.applyVariantChanges = function() {
+        const index = document.getElementById('modal-variant-index').value;
+        const v = productData.variants[index];
+        
+        v.sku = document.getElementById('modal-sku').value;
+        v.price = Math.round(parseFloat(document.getElementById('modal-price').value) * 100) || 0;
+        v.compare_at_price = Math.round(parseFloat(document.getElementById('modal-compare-price').value) * 100) || null;
+        v.cost_per_item = Math.round(parseFloat(document.getElementById('modal-cost').value) * 100) || null;
+        v.inventory_quantity = parseInt(document.getElementById('modal-inventory').value) || 0;
+        v.weight = parseInt(document.getElementById('modal-weight').value) || 0;
+        v.taxable = document.getElementById('modal-taxable').checked ? 1 : 0;
+        v.requires_shipping = document.getElementById('modal-shipping').checked ? 1 : 0;
+        v.digital = document.getElementById('modal-digital').checked ? 1 : 0;
+        v.barcode = document.getElementById('modal-barcode').value;
+        
+        renderVariants();
+        closeVariantModal();
+        setDirty(true);
+    };
+
+    window.addOption = function() {
+        const modal = document.getElementById('add-option-modal');
+        const input = document.getElementById('new-option-name');
+        input.value = '';
+        modal.style.display = 'flex';
+        setTimeout(() => input.focus(), 10);
+    };
+
+    window.closeAddOptionModal = function() {
+        document.getElementById('add-option-modal').style.display = 'none';
+    };
+
+    window.confirmAddOption = function() {
+        const input = document.getElementById('new-option-name');
+        const name = input.value.trim();
+        if (name) {
+            const newOption = {
+                id: 'new_opt_' + Date.now(),
+                name: name,
+                position: productData.options.length
+            };
+            productData.options.push(newOption);
+            renderOptions();
+            setDirty(true);
+            closeAddOptionModal();
+        }
+    };
+
+    window.deleteOptionValue = function(valId) {
+        productData.option_values = productData.option_values.filter(v => v.id !== valId);
+        // Delete all variants that use this option value
+        productData.variants = productData.variants.filter(v => 
+            v.option_1_values_id !== valId && 
+            v.option_2_values_id !== valId && 
+            v.option_3_values_id !== valId
+        );
+        renderOptions();
+        renderVariants();
+        setDirty(true);
+    };
+
+    window.getVariantName = function(v) {
+        const optValues = productData.option_values;
+        const vals = [
+            v.option_1_values_id,
+            v.option_2_values_id,
+            v.option_3_values_id
+        ].map(id => optValues.find(ov => ov.id === id)?.value).filter(Boolean);
+        
+        return vals.join(' + ') || 'Default';
+    };
+
+    window.addOptionValue = function(optIndex, value) {
+        if (!value) return;
+        value = value.trim();
+        if (!value) return;
+        
+        const opt = productData.options[optIndex];
+        
+        // Prevent duplicates (case-insensitive)
+        const exists = productData.option_values.some(v => 
+            v.options_id === opt.id && v.value.trim().toLowerCase() === value.toLowerCase()
+        );
+        
+        if (exists) {
+            const input = document.getElementById(`opt-input-${optIndex}`);
+            if (input) input.value = '';
+            return;
+        }
+
+        const newValue = {
+            id: 'new_val_' + Date.now(),
+            options_id: opt.id,
+            value: value
+        };
+        productData.option_values.push(newValue);
+        
+        // Generate missing variants automatically
+        generateMissingVariants();
+        
+        renderOptions();
+        renderVariants();
+        setDirty(true);
+        
+        // Re-focus the input field
+        const input = document.getElementById(`opt-input-${optIndex}`);
+        if (input) {
+            input.focus();
+        }
+    };
+
+    window.generateMissingVariants = function() {
+        if (productData.options.length === 0) return;
+
+        // Group values by option
+        const optionsWithValues = productData.options.map(opt => {
+            return productData.option_values.filter(v => v.options_id === opt.id);
+        });
+
+        // Cartesian product
+        function cartesian(args) {
+            var r = [], max = args.length-1;
+            function helper(arr, i) {
+                for (var j=0, l=args[i].length; j<l; j++) {
+                    var a = arr.slice(); // clone arr
+                    a.push(args[i][j]);
+                    if (i==max)
+                        r.push(a);
+                    else
+                        helper(a, i+1);
+                }
+            }
+            helper([], 0);
+            return r;
+        }
+
+        const combinations = cartesian(optionsWithValues);
+        
+        combinations.forEach(combo => {
+            const valIds = combo.map(v => v.id);
+            // Check if variant exists
+            const exists = productData.variants.some(v => {
+                return (v.option_1_values_id === (valIds[0] || null)) &&
+                       (v.option_2_values_id === (valIds[1] || null)) &&
+                       (v.option_3_values_id === (valIds[2] || null));
+            });
+
+            if (!exists) {
+                const newVariant = {
+                    id: 'new_' + Date.now() + Math.random().toString(36).substr(2, 9),
+                    products_id: productData.product.id,
+                    price: productData.variants[0]?.price || 0,
+                    compare_at_price: productData.variants[0]?.compare_at_price || 0,
+                    cost_per_item: productData.variants[0]?.cost_per_item || 0,
+                    inventory_quantity: 0,
+                    sku: '',
+                    weight: 0,
+                    taxable: 1,
+                    requires_shipping: 1,
+                    digital: 0,
+                    option_1_values_id: valIds[0] || null,
+                    option_2_values_id: valIds[1] || null,
+                    option_3_values_id: valIds[2] || null,
+                    created_at: new Date().toISOString()
+                };
+                productData.variants.push(newVariant);
+            }
+        });
+    };
+
+    window.deleteOption = function(index) {
+        if (confirm('Are you sure you want to delete this option?')) {
+            const opt = productData.options[index];
+            const valIds = productData.option_values
+                .filter(v => v.options_id === opt.id)
+                .map(v => v.id);
+            
+            productData.option_values = productData.option_values.filter(v => v.options_id !== opt.id);
+            productData.options.splice(index, 1);
+            
+            // Delete variants that used any values of this option
+            productData.variants = productData.variants.filter(v => 
+                !valIds.includes(v.option_1_values_id) && 
+                !valIds.includes(v.option_2_values_id) && 
+                !valIds.includes(v.option_3_values_id)
+            );
+
+            renderOptions();
+            renderVariants();
+            setDirty(true);
+        }
+    };
+
+    window.saveProduct = function() {
+        const form = document.getElementById('product-form');
+        const formData = new FormData(form);
+        const entries = Array.from(formData.entries());
+        const data = {};
+        entries.forEach(([key, value]) => {
+            data[key] = value;
+        });
+
+        const payload = {
+            ...data,
+            variants: productData.variants,
+            options: productData.options,
+            option_values: productData.option_values,
+            product_tags: productData.product_tags,
+            event: document.getElementById('event').checked ? "on" : null,
+            gift_card: document.getElementById('gift_card').checked ? "on" : null
+        };
+
+        const btn = document.getElementById('save-product-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<span>Saving...</span>';
+
+        fetch(`/ghost/commerce/products/${productData.product.id}/edit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(resp => resp.text())
+        .then(html => {
+            isDirty = false;
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const newCanvas = doc.querySelector('.gh-canvas');
+            if (newCanvas) {
+                document.querySelector('.gh-canvas').outerHTML = newCanvas.outerHTML;
+                // Re-initialize with new data from swapped script
+                window.instanceInit();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            btn.disabled = false;
+            btn.innerHTML = '<span>Save</span>';
+            alert('Failed to save product');
+        });
+    };
+
+         // Wait for file selection to upload image
+         window.handleProductImageUpload = async function(input) {
+             const file = input.files[0];
+             if (!file) return;
+
+             const btn = document.getElementById('add-image-btn');
+             const origText = btn.innerHTML;
+             btn.innerHTML = '<span>Uploading...</span>';
+             btn.disabled = true;
+
+             const formData = new FormData();
+             formData.append('file', file);
+
+             try {
+                 const resp = await fetch(`/ghost/commerce/products/${productData.product.id}/images`, {
+                     method: 'POST',
+                     body: formData
+                 });
+                 if (!resp.ok) {
+                     throw new Error(`Upload failed with status ${resp.status}`);
+                 }
+                 const html = await resp.text();
+                 const parser = new DOMParser();
+                 const doc = parser.parseFromString(html, 'text/html');
+                 const newCanvas = doc.querySelector('.gh-canvas');
+                 if (newCanvas) {
+                     document.querySelector('.gh-canvas').outerHTML = newCanvas.outerHTML;
+                     window.instanceInit();
+                 }
+             } catch (err) {
+                 console.error(err);
+                 alert('Failed to upload image. Make sure the image is valid and under the size limit.');
+                 btn.innerHTML = origText;
+                 btn.disabled = false;
+             }
+         };
+
+         // Delete product image
+         window.deleteProductImage = async function(event, imageId) {
+             event.preventDefault();
+             event.stopPropagation();
+             
+             if (!confirm('Are you sure you want to delete this image?')) return;
+             
+             try {
+                 const resp = await fetch(`/ghost/commerce/products/${productData.product.id}/images/${imageId}`, {
+                     method: 'DELETE'
+                 });
+                 if (!resp.ok) {
+                     throw new Error(`Delete failed with status ${resp.status}`);
+                 }
+                 const html = await resp.text();
+                 const parser = new DOMParser();
+                 const doc = parser.parseFromString(html, 'text/html');
+                 const newCanvas = doc.querySelector('.gh-canvas');
+                 if (newCanvas) {
+                     document.querySelector('.gh-canvas').outerHTML = newCanvas.outerHTML;
+                     window.instanceInit();
+                 }
+             } catch (err) {
+                 console.error(err);
+                 alert('Failed to delete image.');
+             }
+         };
+
+         // Variant image handling
+         window.triggerVariantImageUpload = function() {
+             document.getElementById('modal-variant-image-input').click();
+         };
+
+         window.handleVariantImageFile = async function(event) {
+             const file = event.target.files[0];
+             if (!file) return;
+
+             const index = document.getElementById('modal-variant-index').value;
+             const variant = productData.variants[index];
+             
+             const formData = new FormData();
+             formData.append('file', file);
+
+             try {
+                 const resp = await fetch(`/ghost/commerce/products/${productData.product.id}/variants/${variant.id}/image`, {
+                     method: 'POST',
+                     body: formData
+                 });
+                 if (!resp.ok) throw new Error('Upload failed');
+                 
+                 const html = await resp.text();
+                 updatePageContent(html, index);
+             } catch (err) {
+                 console.error(err);
+                 alert('Failed to upload variant image');
+             }
+         };
+
+         window.deleteVariantImage = async function(event) {
+             event.preventDefault();
+             event.stopPropagation();
+
+             if (!confirm('Are you sure you want to delete this variant image?')) return;
+
+             const index = document.getElementById('modal-variant-index').value;
+             const variant = productData.variants[index];
+
+             try {
+                 const resp = await fetch(`/ghost/commerce/products/${productData.product.id}/variants/${variant.id}/image`, {
+                     method: 'DELETE'
+                 });
+                 if (!resp.ok) throw new Error('Delete failed');
+                 
+                 const html = await resp.text();
+                 updatePageContent(html, index);
+             } catch (err) {
+                 console.error(err);
+                 alert('Failed to delete variant image');
+             }
+         };
+
+         function updatePageContent(html, variantIndex) {
+             const parser = new DOMParser();
+             const doc = parser.parseFromString(html, 'text/html');
+             const newCanvas = doc.querySelector('.gh-canvas');
+             if (newCanvas) {
+                 document.querySelector('.gh-canvas').outerHTML = newCanvas.outerHTML;
+                 window.instanceInit();
+                 // Re-open modal if it was open
+                 if (variantIndex !== undefined) {
+                     window.editVariant(variantIndex);
+                 }
+             }
+         }
+
+    init();
+})();
+
+window.closeDirtyModal = function() {
+    // Compatibility with any remaining calls
+    const modal = document.getElementById('unsaved-changes-modal');
+    if (modal) modal.style.display = 'none';
+};
+
+(function() {
+     if (window._productUpdatedListenerAdded) return;
+     document.body.addEventListener('productUpdated', function() {
+         const btn = document.querySelector('.gh-btn-primary');
+         if (btn) {
+             const span = btn.querySelector('span');
+             const originalText = span.innerText || 'Save';
+             span.innerText = 'Saved!';
+             btn.classList.add('gh-btn-green');
+             
+             setTimeout(() => {
+                 span.innerText = originalText;
+                 btn.classList.remove('gh-btn-green');
+             }, 2000);
+         }
+     });
+     window._productUpdatedListenerAdded = true;
+})();
+
+// Dropdown functionality for product types and vendors
+(function() {
+         'use strict';
+
+         // Cache dropdown elements
+         const productTypesInput = document.getElementById('product_types_id');
+         const productTypesHidden = document.getElementById('product_types_id_hidden');
+         const productTypesDropdown = document.getElementById('product-types-dropdown');
+         const productTypesContainer = productTypesInput?.closest('.gh-input')?.parentElement;
+
+         const productVendorsInput = document.getElementById('product_vendors_id');
+         const productVendorsHidden = document.getElementById('product_vendors_id_hidden');
+         const productVendorsDropdown = document.getElementById('product-vendors-dropdown');
+         const productVendorsContainer = productVendorsInput?.closest('.gh-input')?.parentElement;
+
+         // State for fetched data
+         let productTypesData = [];
+         let productVendorsData = [];
+
+          // Fetch product types
+          async function fetchProductTypes() {
+              try {
+                  const response = await fetch('/ghost/api/admin/types?limit=all');
+                  const data = await response.json();
+                  productTypesData = data.product_types || [];
+                  renderDropdown(productTypesDropdown, productTypesData, productTypesInput?.value || '');
+              } catch (e) {
+                  console.error('Failed to fetch product types:', e);
+              }
+          }
+
+          // Fetch product vendors
+          async function fetchProductVendors() {
+              try {
+                  const response = await fetch('/ghost/api/admin/vendors?limit=all');
+                  const data = await response.json();
+                  productVendorsData = data.product_vendors || [];
+                  renderDropdown(productVendorsDropdown, productVendorsData, productVendorsInput?.value || '');
+              } catch (e) {
+                  console.error('Failed to fetch product vendors:', e);
+              }
+          }
+
+         // Render dropdown options
+         function renderDropdown(dropdown, items, filterText = '') {
+             if (!dropdown) return;
+
+             const filter = filterText.toLowerCase();
+             const filtered = items.filter(item =>
+                 item.title.toLowerCase().includes(filter)
+             );
+
+             if (filtered.length === 0) {
+                 dropdown.innerHTML = `<div class="gh-select-option gh-select-option-new">
+                     <span class="gh-select-option-text">Create "${filterText}"</span>
+                     <span class="gh-select-option-key">↵</span>
+                 </div>`;
+                 return;
+             }
+
+             dropdown.innerHTML = filtered.map(item => `
+                 <div class="gh-select-option ${item.id === (dropdown === productTypesDropdown ? productTypesHidden?.value : productVendorsHidden?.value) ? 'gh-select-option-selected' : ''}"
+                     data-id="${item.id}" data-title="${item.title}">
+                     ${item.title}
+                 </div>
+             `).join('');
+         }
+
+         // Show dropdown
+         function showDropdown(dropdown, items, filterText) {
+             renderDropdown(dropdown, items, filterText);
+             dropdown.style.display = 'block';
+         }
+
+         // Hide dropdown
+         function hideDropdown(dropdown) {
+             if (dropdown) dropdown.style.display = 'none';
+         }
+
+         // Handle dropdown item selection
+         function handleSelection(dropdown, items, input, hiddenInput, title, id) {
+             const item = items.find(i => i.id === id);
+             if (item) {
+                 input.value = item.title;
+                 if (hiddenInput) hiddenInput.value = item.id;
+             }
+         }
+
+          // Create new item
+          async function createNewItem(table, title) {
+              try {
+                  const url = table === 'cartanza_product_types'
+                      ? '/ghost/api/admin/types'
+                      : '/ghost/api/admin/vendors';
+                  const response = await fetch(url, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ table, title })
+                  });
+
+                  if (response.ok) {
+                      const data = await response.json();
+                      return data;
+                  }
+              } catch (e) {
+                  console.error('Failed to create new item:', e);
+              }
+              return null;
+          }
+
+         // Setup input handlers
+         function setupInput(input, hiddenInput, dropdown, items) {
+             if (!input || !dropdown) return;
+
+             input.addEventListener('focus', () => showDropdown(dropdown, items, input.value));
+             input.addEventListener('input', () => showDropdown(dropdown, items, input.value));
+             input.addEventListener('keydown', (e) => {
+                 if (e.key === 'Enter') {
+                     e.preventDefault();
+                     const filter = input.value.trim();
+                     if (filter) {
+                         createNewItem(dropdown === productTypesDropdown ? 'cartanza_product_types' : 'cartanza_product_vendors', filter).then(newItem => {
+                             if (newItem) {
+                                 input.value = newItem.title;
+                                 if (hiddenInput) hiddenInput.value = newItem.id;
+                                 if (dropdown === productTypesDropdown) {
+                                     productTypesData.push(newItem);
+                                 } else {
+                                     productVendorsData.push(newItem);
+                                 }
+                                 hideDropdown(dropdown);
+                                 input.blur();
+                             }
+                         });
+                     }
+                 } else if (e.key === 'Escape') {
+                     hideDropdown(dropdown);
+                 }
+             });
+             input.addEventListener('blur', () => setTimeout(() => hideDropdown(dropdown), 200));
+         }
+
+         // Setup dropdown click handlers
+         function setupDropdown(dropdown, input, hiddenInput, items) {
+             if (!dropdown) return;
+
+             dropdown.addEventListener('click', (e) => {
+                 const option = e.target.closest('.gh-select-option');
+                 if (!option) return;
+
+                 const id = option.dataset.id;
+                 const title = option.dataset.title;
+
+                 if (option.classList.contains('gh-select-option-new')) {
+                     createNewItem(dropdown === productTypesDropdown ? 'cartanza_product_types' : 'cartanza_product_vendors', input.value).then(newItem => {
+                         if (newItem) {
+                             input.value = newItem.title;
+                             if (hiddenInput) hiddenInput.value = newItem.id;
+                             if (dropdown === productTypesDropdown) {
+                                 productTypesData.push(newItem);
+                             } else {
+                                 productVendorsData.push(newItem);
+                             }
+                         }
+                         hideDropdown(dropdown);
+                         input.blur();
+                     });
+                 } else {
+                     handleSelection(dropdown, items, input, hiddenInput, title, id);
+                     hideDropdown(dropdown);
+                     input.blur();
+                 }
+             });
+         }
+
+         // Initialize
+         async function init() {
+             await fetchProductTypes();
+             await fetchProductVendors();
+             setupInput(productTypesInput, productTypesHidden, productTypesDropdown, productTypesData);
+             setupInput(productVendorsInput, productVendorsHidden, productVendorsDropdown, productVendorsData);
+             setupDropdown(productTypesDropdown, productTypesInput, productTypesHidden, productTypesData);
+             setupDropdown(productVendorsDropdown, productVendorsInput, productVendorsHidden, productVendorsData);
+         }
+
+         init();
+     })();
+  </script>

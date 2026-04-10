@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        INSERT INTO invites (id, role_id, status, token, email, expires, created_at, created_by)\n        VALUES (?, ?, 'sent', ?, ?, ?, ?, ?)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "12da68cd59056a4210ef50518ea2b1c8fab0b039066032c80cb647856c2db4fd"
+}

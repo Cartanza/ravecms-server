@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_orders SET total_refunded_amount = COALESCE(total_refunded_amount, 0) + ?, updated_at = NOW() WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "cf106b4c3bde63655bc1197567b87d800d5e31d682688078999c862bd1d1d812"
+}

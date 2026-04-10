@@ -1,0 +1,84 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <nav class="gh-canvas-breadcrumb" aria-label="Breadcrumb">
+                <a href="/ghost/forms" hx-get="/ghost/forms" hx-target=".site-content" hx-push-url="true">Forms</a>
+                <svg viewBox="0 0 24 24" style="width: 12px; height: 12px; margin: 0 8px;">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <span>All Entries</span>
+            </nav>
+            <h2 class="gh-canvas-title" data-test-screen-title>
+                {{entry_count}} Submissions
+            </h2>
+        </div>
+        <section class="view-actions">
+            <div class="view-actions-top-row">
+                <button type="button" class="gh-btn"><span>Export CSV</span></button>
+            </div>
+        </section>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-list-sticky">
+            <table class="gh-list">
+                <thead>
+                    <tr class="gh-list-row">
+                        <th class="gh-list-header">Form</th>
+                        <th class="gh-list-header">Email</th>
+                        <th class="gh-list-header">Response Summary</th>
+                        <th class="gh-list-header">Submitted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#foreach entries}}
+                    <tr class="gh-list-row gh-posts-list-item hov-row" 
+                        hx-get="/ghost/forms/entries/{{id}}" 
+                        hx-target="#entry-modal" 
+                        hx-swap="innerHTML"
+                        style="cursor: pointer;">
+                        <td class="gh-list-data">
+                            <span class="gh-content-entry-title">{{#if form_name}}{{form_name}}{{else}}Unknown{{/if}}</span>
+                        </td>
+                        <td class="gh-list-data">
+                            <div class="gh-members-list-name-container">
+                                <h3 class="gh-members-list-name">
+                                    {{#if email}}{{email}}{{else}}Anonymous{{/if}}
+                                </h3>
+                                {{#if member_id}}
+                                <p class="gh-members-list-email midgrey f8">Member</p>
+                                {{/if}}
+                            </div>
+                        </td>
+                        <td class="gh-list-data">
+                            <div class="gh-form-entry-preview">
+                                {{#each (limit content.fields 3)}}
+                                <span class="gh-badge gh-badge-small mr1" title="{{title}}">{{value}}</span>
+                                {{/each}}
+                            </div>
+                        </td>
+                        <td class="gh-list-data">
+                            <div class="middarkgrey f8">{{date created_at format="DD MMM YYYY, HH:mm"}}</div>
+                        </td>
+                        <td class="gh-list-data">
+                            <div class="gh-btn gh-btn-icon" title="View Details">
+                                <svg viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                    <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/>
+                                </svg>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr class="gh-list-row">
+                        <td class="gh-list-data" colspan="5">
+                            <p class="gh-members-empty">No submissions yet. Share your forms to start collecting responses.</p>
+                        </td>
+                    </tr>
+                    {{/foreach}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+
+<div id="entry-modal"></div>

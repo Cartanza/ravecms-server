@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT code FROM offers WHERE id = ? AND active = 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 764
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "24dc4b2e4e68242940e50b266afdf572c557892e0bbb0cd134e8d49e6eb33a03"
+}

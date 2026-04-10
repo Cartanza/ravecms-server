@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            INSERT INTO cartanza_collections (id, title, slug, description, image_src, image_alt, image_width, image_height, created_at, published_at)\n            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "01026879556dae41ce74fcb147c9502ceae1e8aab51e9ad60507402d51e8bee6"
+}

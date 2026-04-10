@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT pt.value FROM cartanza_product_tags pt \n             JOIN cartanza_product_product_tags ppt ON pt.id = ppt.product_tags_id \n             WHERE ppt.products_id = ?\n             ORDER BY pt.created_at ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "value",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 252
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "46f6969b751985ce869da85d5b87986e4342f0c3c5922b5cd165de69cfc6e17d"
+}

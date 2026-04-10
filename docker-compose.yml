@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  db:
+    container_name: mysql
+    image: docker.io/mysql:8.4.4
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DATABASE_PASSWORD}
+      - MYSQL_USER=${DATABASE_USER}
+      - MYSQL_PASSWORD=${DATABASE_PASSWORD}
+      - MYSQL_DATABASE=${DATABASE_NAME}
+    volumes:
+      - ./mysql_backup:/backup
+      - ./mysql_data:/var/lib/mysql
+      - ./mysql_init:/docker-entrypoint-initdb.d
+
+  app:
+    container_name: ${CONTAINER_NAME}
+    depends_on:
+      - db
+    image: cartanza/ravecms:latest
+    # build: .
+    init: true
+    user: "1000:1000"
+    # userns_mode: "keep-id"
+    ports:
+      - "${APP_PORT}:3000"
+    volumes:
+      - ./content:/app/content
+      - ./admin:/app/admin
+      - ./plugins:/app/plugins
+    environment:
+      - APP_ENV=${APP_ENV}
+      - DATABASE_USER=${DATABASE_USER}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_HOST=db
+      - DATABASE_PORT=${DATABASE_PORT}
+      - DATABASE_NAME=${DATABASE_NAME}
+      - DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE}
+      - DATABASE_IDLE_TIMEOUT=${DATABASE_IDLE_TIMEOUT}
+      - DISABLE_PLUGINS=${DISABLE_PLUGINS}
+      - CACHE_MONITOR_INTERVAL_MINS=${CACHE_MONITOR_INTERVAL_MINS}
+      - TOKIO_WORKER_THREADS=${TOKIO_WORKER_THREADS}
+      - PLUGIN_POOL_SIZE=${PLUGIN_POOL_SIZE}
+      - GHOST_URL=${GHOST_URL}
+      - HOST_SETTINGS_LIMIT_STAFF=${HOST_SETTINGS_LIMIT_STAFF}

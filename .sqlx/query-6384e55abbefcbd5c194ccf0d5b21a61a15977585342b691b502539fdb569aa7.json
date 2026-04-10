@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_order_items SET downloads = downloads - 1 WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "6384e55abbefcbd5c194ccf0d5b21a61a15977585342b691b502539fdb569aa7"
+}

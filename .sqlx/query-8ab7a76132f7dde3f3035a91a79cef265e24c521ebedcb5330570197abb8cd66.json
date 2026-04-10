@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "DELETE FROM tokens WHERE created_at < DATE_SUB(NOW(), INTERVAL 24 HOUR) AND used_count = 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "8ab7a76132f7dde3f3035a91a79cef265e24c521ebedcb5330570197abb8cd66"
+}

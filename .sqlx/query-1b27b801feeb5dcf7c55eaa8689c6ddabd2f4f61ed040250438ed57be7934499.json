@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        SELECT COUNT(*) as count FROM members_stripe_customers msc\n        INNER JOIN members_stripe_customers_subscriptions s ON msc.customer_id = s.customer_id\n        WHERE msc.email = ? AND s.status IN ('active', 'trialing', 'past_due')\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1b27b801feeb5dcf7c55eaa8689c6ddabd2f4f61ed040250438ed57be7934499"
+}

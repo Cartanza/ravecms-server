@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            SELECT count(*) as count\n            FROM roles_users ru\n            JOIN roles r ON ru.role_id = r.id\n            WHERE ru.user_id = ? AND r.name = 'Owner'\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7b54f8c5cc0c5a6e1c23ef3f1f109000b69c4e463fbd86d2d33fb4669e9512fc"
+}

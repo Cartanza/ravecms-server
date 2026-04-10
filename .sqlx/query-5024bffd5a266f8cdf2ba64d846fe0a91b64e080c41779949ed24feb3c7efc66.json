@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_variants (id, products_id, sku, price, compare_at_price, cost_per_item, inventory_quantity, weight, taxable, requires_shipping, digital, barcode, option_1_values_id, option_2_values_id, option_3_values_id, created_at) \n                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 15
+    },
+    "nullable": []
+  },
+  "hash": "5024bffd5a266f8cdf2ba64d846fe0a91b64e080c41779949ed24feb3c7efc66"
+}

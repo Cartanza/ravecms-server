@@ -1,0 +1,24 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            SELECT count(*) as count\n            FROM roles_users ru\n            JOIN permissions_roles pr ON ru.role_id = pr.role_id\n            JOIN permissions p ON pr.permission_id = p.id\n            WHERE ru.user_id = ? AND p.object_type = ? AND p.action_type = ?\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | BINARY",
+          "max_size": 21
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6efb3053a4f37268198707f66a8c7ac9cfc5d2693a57070e88460277815d02c3"
+}

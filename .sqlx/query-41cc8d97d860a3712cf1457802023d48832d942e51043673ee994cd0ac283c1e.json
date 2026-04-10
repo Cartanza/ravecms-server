@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO offers (id, active, name, code, product_id, discount_type, discount_amount, `interval`, currency, duration, duration_in_months, portal_title, portal_description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 15
+    },
+    "nullable": []
+  },
+  "hash": "41cc8d97d860a3712cf1457802023d48832d942e51043673ee994cd0ac283c1e"
+}

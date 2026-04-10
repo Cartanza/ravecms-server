@@ -1,0 +1,490 @@
+<style>
+/* Light Mode Defaults */
+#profile-modal {
+  --pm-bg: #ffffff;
+  --pm-text: #15171a;
+  --pm-heading: #15171a;
+  --pm-subtext: #737A82;
+  --pm-label: #a4a9ad;
+  --pm-input-bg: #ffffff;
+  --pm-input-border: #e4e6f1;
+  --pm-input-text: #15171a;
+  --pm-role-bg: #f8f9fa;
+  --pm-btn-del-bg: rgba(0,0,0,0.05);
+  --pm-btn-del-border: rgba(0,0,0,0.1);
+  --pm-btn-del-color: #15171a;
+  --pm-btn-pw-bg: #f8f9fa;
+  --pm-btn-pw-text: #15171a;
+  --pm-btn-pw-hover: #e4e6f1;
+  --pm-footer-bg: rgba(255, 255, 255, 0.9);
+  --pm-footer-border: #e4e6f1;
+  --pm-close: #15171a;
+  --pm-close-hover: rgba(0,0,0,0.05);
+  --pm-save-bg: #15171a;
+  --pm-save-text: white;
+  --pm-save-hover: #394047;
+  --toggle-track-off: #e4e6f1;
+  --toggle-circle-off: #ffffff;
+}
+
+/* Dark Mode Overrides */
+html.nightshift #profile-modal {
+  --pm-bg: #15171A;
+  --pm-text: #E6E9EB;
+  --pm-heading: white;
+  --pm-subtext: #737A82;
+  --pm-label: #A4A9AD;
+  --pm-input-bg: #202327;
+  --pm-input-border: #2A2E33;
+  --pm-input-text: white;
+  --pm-role-bg: #1A1D20;
+  --pm-btn-del-bg: rgba(0,0,0,0.5);
+  --pm-btn-del-border: rgba(255,255,255,0.1);
+  --pm-btn-del-color: white;
+  --pm-btn-pw-bg: #202327;
+  --pm-btn-pw-text: white;
+  --pm-btn-pw-hover: #2A2E33;
+  --pm-footer-bg: rgba(21, 23, 26, 0.9);
+  --pm-footer-border: #2A2E33;
+  --pm-close: white;
+  --pm-close-hover: rgba(255,255,255,0.05);
+  --pm-save-bg: white;
+  --pm-save-text: black;
+  --pm-save-hover: #e5e7eb;
+  --toggle-track-off: #393E46;
+  --toggle-circle-off: #A4A9AD;
+}
+</style>
+<div id="profile-modal" role="dialog" aria-modal="true" style="display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; align-items: center; justify-content: center; text-align: left; font-size: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;">
+    <div id="profile-modal-overlay" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); transition: opacity 0.2s ease; opacity: 0;"></div>
+    
+    <div id="profile-modal-content" style="position: relative; width: 100%; max-width: 960px; max-height: 96vh; background-color: var(--pm-bg); border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); overflow-y: auto; transition: all 0.2s ease; opacity: 0; transform: scale(0.95); color: var(--pm-text); display: flex; flex-direction: column;">
+        
+        <!-- Header / Cover -->
+        <div style="position: relative; width: 100%; height: 400px; background-image: url('https://www.gravatar.com/avatar/0?d=mp&s=1000'); background-color: #2c3138; background-size: cover; background-position: center; flex-shrink: 0;">
+            <div style="position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(to top, rgba(21,23,26,0.8), transparent);"></div>
+            
+            <div style="position: absolute; bottom: 24px; left: 32px; right: 0; display: flex; align-items: flex-end; gap: 20px; padding-right: 64px; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); padding: 24px; margin-left: -32px; margin-bottom: -24px;">
+                <!-- Avatar -->
+                <div style="position: relative; width: 80px; height: 80px; border-radius: 50%; border: 3px solid #15171A; background-color: #2a2d33; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: 32px; background-image: url(/ghost/assets/img/user-image.png); background-size: cover; background-position: center;">
+                    <div style="position: absolute; bottom: 0; right: 0; width: 24px; height: 24px; background: rgba(0,0,0,0.6); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.2);">
+                        <svg style="width: 12px; height: 12px; color: white;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    </div>
+                </div>
+                <!-- Name & Role -->
+                <div style="flex-grow: 1; padding-bottom: 8px;">
+                    <h2 id="profile-display-name" style="font-size: 32px; font-weight: bold; color: white; line-height: 1.2; margin: 0;"></h2>
+                    <div id="profile-display-role" style="font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.8); margin-top: 4px;"></div>
+                </div>
+                <!-- Cover Actions -->
+                <div style="display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-right: 32px;">
+                    <button style="padding: 6px 12px; background: var(--pm-btn-del-bg); border: 1px solid var(--pm-btn-del-border); color: var(--pm-btn-del-color); border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s;">Delete cover image</button>
+                    <button style="padding: 6px; background: var(--pm-btn-del-bg); border: 1px solid var(--pm-btn-del-border); color: var(--pm-btn-del-color); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s;">
+                        <svg style="width: 20px; height: 20px;" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Body -->
+        <div style="padding: 40px; padding-top: 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+            <div style="display: flex; gap: 64px; flex-wrap: wrap;">
+                <!-- Left Column -->
+                <div style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 28px;">
+                    <div>
+                        <h3 style="font-size: 15px; font-weight: bold; color: var(--pm-heading); margin-bottom: 20px; letter-spacing: 0.025em; text-transform: uppercase;">Basic info</h3>
+                        <div style="display: flex; flex-direction: column; gap: 24px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Full name</label>
+                                <input id="profile-name" type="text" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">Use real name so people can recognize you</p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Email</label>
+                                <input id="profile-email" type="email" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">Used for notifications</p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Slug</label>
+                                <input id="profile-slug" type="text" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">https://example.com/author/tony</p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Role</label>
+                                <div style="background-color: var(--pm-role-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center;">
+                                    <svg style="width: 24px; height: 24px; color: var(--pm-label); margin-bottom: 12px;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10V18C3 19.1046 3.89543 20 5 20H19C20.1046 20 21 19.1046 21 18V10M3 10L8 5L12 9L16 5L21 10M3 10H21" /></svg>
+                                    <p style="font-size: 12px; color: var(--pm-label); line-height: 1.5; max-width: 280px; margin: 0;">This user is the owner of the site. To change their role, you need to transfer the ownership first.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="padding-top: 24px;">
+                        <h3 style="font-size: 15px; font-weight: bold; color: var(--pm-heading); margin-bottom: 20px; letter-spacing: 0.025em; text-transform: uppercase;">Email notifications</h3>
+                        <div style="display: flex; flex-direction: column; gap: 24px;">
+                            <!-- Toggle Item -->
+                            <div class="profile-toggle" data-toggle="comment_notifications" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleSwitch(this)">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: bold; color: var(--pm-heading); margin-bottom: 4px;">Comments</div>
+                                    <div style="font-size: 12px; color: var(--pm-subtext);">Every time a member comments on one of your posts</div>
+                                </div>
+                                <div class="toggle-track" style="width: 32px; height: 16px; position: relative; background-color: #30CF43; border-radius: 16px; flex-shrink: 0; transition: background-color 0.2s;">
+                                    <div class="toggle-circle" style="position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; background-color: white; border-radius: 50%; transition: all 0.2s;"></div>
+                                </div>
+                            </div>
+                            <!-- Toggle Item -->
+                            <div class="profile-toggle" data-toggle="recommendation_notifications" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleSwitch(this)">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: bold; color: var(--pm-heading); margin-bottom: 4px;">Recommendations</div>
+                                    <div style="font-size: 12px; color: var(--pm-subtext);">Every time another publisher recommends you to their audience</div>
+                                </div>
+                                <div class="toggle-track" style="width: 32px; height: 16px; position: relative; background-color: #30CF43; border-radius: 16px; flex-shrink: 0; transition: background-color 0.2s;">
+                                    <div class="toggle-circle" style="position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; background-color: white; border-radius: 50%; transition: all 0.2s;"></div>
+                                </div>
+                            </div>
+                            <!-- Toggle Item -->
+                            <div class="profile-toggle" data-toggle="free_member_signup_notification" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleSwitch(this)">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: bold; color: var(--pm-heading); margin-bottom: 4px;">New signups</div>
+                                    <div style="font-size: 12px; color: var(--pm-subtext);">Every time a new free member signs up</div>
+                                </div>
+                                <div class="toggle-track" style="width: 32px; height: 16px; position: relative; background-color: #30CF43; border-radius: 16px; flex-shrink: 0; transition: background-color 0.2s;">
+                                    <div class="toggle-circle" style="position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; background-color: white; border-radius: 50%; transition: all 0.2s;"></div>
+                                </div>
+                            </div>
+                            <!-- Toggle Item -->
+                            <div class="profile-toggle" data-toggle="paid_subscription_started_notification" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleSwitch(this)">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: bold; color: var(--pm-heading); margin-bottom: 4px;">New paid members</div>
+                                    <div style="font-size: 12px; color: var(--pm-subtext);">Every time a member starts a new paid subscription</div>
+                                </div>
+                                <div class="toggle-track" style="width: 32px; height: 16px; position: relative; background-color: #30CF43; border-radius: 16px; flex-shrink: 0; transition: background-color 0.2s;">
+                                    <div class="toggle-circle" style="position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; background-color: white; border-radius: 50%; transition: all 0.2s;"></div>
+                                </div>
+                            </div>
+                            <!-- Toggle Item -->
+                            <div class="profile-toggle" data-toggle="paid_subscription_canceled_notification" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleSwitch(this)">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: bold; color: var(--pm-heading); margin-bottom: 4px;">Paid member cancellations</div>
+                                    <div style="font-size: 12px; color: var(--pm-subtext);">Every time a member cancels their paid subscription</div>
+                                </div>
+                                <div class="toggle-track" style="width: 32px; height: 16px; position: relative; background-color: var(--toggle-track-off); border-radius: 16px; flex-shrink: 0; transition: background-color 0.2s;">
+                                    <div class="toggle-circle" style="position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; background-color: var(--pm-label); border-radius: 50%; transition: all 0.2s;"></div>
+                                </div>
+                            </div>
+                            <!-- Toggle Item -->
+                            <div class="profile-toggle" data-toggle="milestone_notifications" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleSwitch(this)">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: bold; color: var(--pm-heading); margin-bottom: 4px;">Milestones</div>
+                                    <div style="font-size: 12px; color: var(--pm-subtext);">Occasional summaries of your audience & revenue growth</div>
+                                </div>
+                                <div class="toggle-track" style="width: 32px; height: 16px; position: relative; background-color: #30CF43; border-radius: 16px; flex-shrink: 0; transition: background-color 0.2s;">
+                                    <div class="toggle-circle" style="position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; background-color: white; border-radius: 50%; transition: all 0.2s;"></div>
+                                </div>
+                            </div>
+                            <!-- Toggle Item -->
+                            <div class="profile-toggle" data-toggle="donation_notifications" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;" onclick="toggleSwitch(this)">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: bold; color: var(--pm-heading); margin-bottom: 4px;">Tips & donations</div>
+                                    <div style="font-size: 12px; color: var(--pm-subtext);">Every time you receive a one-time payment</div>
+                                </div>
+                                <div class="toggle-track" style="width: 32px; height: 16px; position: relative; background-color: #30CF43; border-radius: 16px; flex-shrink: 0; transition: background-color 0.2s;">
+                                    <div class="toggle-circle" style="position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; background-color: white; border-radius: 50%; transition: all 0.2s;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 28px;">
+                    <div>
+                        <h3 style="font-size: 15px; font-weight: bold; color: var(--pm-heading); margin-bottom: 20px; letter-spacing: 0.025em; text-transform: uppercase;">Details</h3>
+                        <div style="display: flex; flex-direction: column; gap: 24px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Location</label>
+                                <input id="profile-location" type="text" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">Where in the world do you live?</p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Website</label>
+                                <input id="profile-website" type="text" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">Have a website or blog other than this one? Link it!</p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Facebook profile</label>
+                                <input id="profile-facebook" type="text" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">URL of your personal Facebook Profile</p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">X (formerly Twitter) profile</label>
+                                <input id="profile-twitter" type="text" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">URL of your X profile</p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Bio</label>
+                                <textarea id="profile-bio" rows="3" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none; resize: none;"></textarea>
+                                <p style="font-size: 12px; color: var(--pm-subtext); margin-top: 8px; margin-bottom: 0;">Recommended: 200 characters. You've used <span id="profile-char-count" style="font-weight: bold;">0</span></p>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Staff access token</label>
+                                <p style="color: var(--pm-label); font-size: 13px; word-break: break-all; background-color: var(--pm-role-bg); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--pm-input-border); margin: 0;">699b6baebf8fc1fa...034ae2998902b0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="padding-top: 24px;">
+                        <h3 style="font-size: 15px; font-weight: bold; color: var(--pm-heading); margin-bottom: 20px; letter-spacing: 0.025em; text-transform: uppercase;">Password</h3>
+                        <button style="width: 100%; background-color: var(--pm-input-bg); border: 1px solid transparent; color: var(--pm-btn-pw-text); font-weight: bold; padding: 8px 16px; border-radius: 4px; font-size: 14px; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--pm-btn-pw-hover)'" onmouseout="this.style.backgroundColor='var(--pm-btn-pw-bg)'">
+                            Change password
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- Sticky Footer -->
+        <div style="position: sticky; bottom: 0; left: 0; right: 0; padding: 20px; background-color: var(--pm-footer-bg); backdrop-filter: blur(4px); border-top: 1px solid var(--pm-footer-border); display: flex; justify-content: flex-end; gap: 12px; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; z-index: 10;">
+            <button id="profile-modal-close" style="padding: 8px 16px; border-radius: 4px; font-weight: 600; border: none; background: transparent; color: var(--pm-close); cursor: pointer; font-size: 13px; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--pm-close-hover)'" onmouseout="this.style.backgroundColor='transparent'">Close</button>
+            <button id="profile-modal-save" style="padding: 8px 20px; border-radius: 4px; font-weight: bold; background-color: var(--pm-save-bg); color: var(--pm-save-text); border: none; cursor: pointer; font-size: 13px; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--pm-save-hover)'" onmouseout="this.style.backgroundColor='white'">Save</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var modal = document.getElementById('profile-modal');
+        var closeBtn = document.getElementById('profile-modal-close');
+        var overlay = document.getElementById('profile-modal-overlay');
+        var modalContent = document.getElementById('profile-modal-content');
+
+        function closeModal() {
+            if(overlay) overlay.style.opacity = '0';
+            if(modalContent) {
+                modalContent.style.opacity = '0';
+                modalContent.style.transform = 'scale(0.95)';
+            }
+            setTimeout(function() {
+                if(modal) modal.style.display = 'none';
+            }, 200);
+        }
+
+        if(closeBtn) {
+            closeBtn.addEventListener('click', closeModal);
+        }
+        if(overlay) {
+            overlay.addEventListener('click', closeModal);
+        }
+    });
+
+    var currentUserData = null;
+
+    async function loadUserProfile() {
+        try {
+            const response = await fetch('/ghost/api/admin/users/me/?include=roles');
+            if (!response.ok) throw new Error('Failed to fetch user');
+            const data = await response.json();
+            
+            if (data.users && data.users.length > 0) {
+                const user = data.users[0];
+                currentUserData = user;
+                
+                document.getElementById('profile-display-name').innerText = user.name || 'Unknown User';
+                if (user.roles && user.roles.length > 0) {
+                    document.getElementById('profile-display-role').innerText = user.roles[0].name || '';
+                }
+                
+                document.getElementById('profile-name').value = user.name || '';
+                document.getElementById('profile-email').value = user.email || '';
+                document.getElementById('profile-slug').value = user.slug || '';
+                document.getElementById('profile-location').value = user.location || '';
+                document.getElementById('profile-website').value = user.website || '';
+                document.getElementById('profile-facebook').value = user.facebook || '';
+                document.getElementById('profile-twitter').value = user.twitter || '';
+                document.getElementById('profile-bio').value = user.bio || '';
+                
+                const charCountEle = document.getElementById('profile-char-count');
+                if (charCountEle) charCountEle.innerText = (user.bio || '').length;
+
+                // Sync toggles visually
+                document.querySelectorAll('.profile-toggle').forEach(el => {
+                    const field = el.getAttribute('data-toggle');
+                    if (field && typeof user[field] !== 'undefined' && user[field] !== null) {
+                        const track = el.querySelector('.toggle-track');
+                        const circle = el.querySelector('.toggle-circle');
+                        const isTrue = user[field] === 1 || user[field] === true || user[field] === 'true';
+                        if (isTrue) {
+                            track.style.backgroundColor = '#30CF43';
+                            circle.style.left = '';
+                            circle.style.right = '2px';
+                            circle.style.backgroundColor = 'white';
+                        } else {
+                            track.style.backgroundColor = 'var(--toggle-track-off)';
+                            circle.style.right = '';
+                            circle.style.left = '2px';
+                            circle.style.backgroundColor = 'var(--toggle-circle-off)';
+                        }
+                    }
+                });
+            }
+        } catch (e) {
+            console.error('Failed to load user profile:', e);
+        }
+    }
+
+    // Attach char counter updates
+    document.addEventListener('DOMContentLoaded', function() {
+        const bioElement = document.getElementById('profile-bio');
+        if (bioElement) {
+            bioElement.addEventListener('input', function() {
+                const charCountEle = document.getElementById('profile-char-count');
+                if (charCountEle) charCountEle.innerText = this.value.length;
+            });
+        }
+    });
+
+    // Use event delegation for the open button since it might be dynamically rendered
+    document.addEventListener('click', function(e) {
+        var openBtn = e.target.closest('#open-profile-btn');
+        if (openBtn) {
+            e.preventDefault();
+            var modal = document.getElementById('profile-modal');
+            var overlay = document.getElementById('profile-modal-overlay');
+            var modalContent = document.getElementById('profile-modal-content');
+            
+            if (modal) {
+                modal.style.display = 'flex';
+                // Load data from API when opening
+                loadUserProfile();
+                
+                // Small delay for transition
+                setTimeout(function() {
+                    if(overlay) overlay.style.opacity = '1';
+                    if(modalContent) {
+                        modalContent.style.opacity = '1';
+                        modalContent.style.transform = 'scale(1)';
+                    }
+                }, 10);
+                
+                // Close dropdown if open
+                var dropdown = document.getElementById('ember-basic-dropdown-content-ember349');
+                if(dropdown) dropdown.style.display = 'none';
+            }
+        }
+    });
+
+    // Toggle interaction logic
+    window.toggleSwitch = function(element) {
+        var track = element.querySelector('.toggle-track');
+        var circle = element.querySelector('.toggle-circle');
+        
+        // Simple heuristic: if circle is pinned to the left, it's "off"
+        var isOff = circle.style.left === '2px';
+        
+        if (isOff) {
+            // Turn ON
+            track.style.backgroundColor = '#30CF43';
+            circle.style.left = '';
+            circle.style.right = '2px';
+            circle.style.backgroundColor = 'white';
+        } else {
+            // Turn OFF
+            track.style.backgroundColor = 'var(--toggle-track-off)';
+            circle.style.right = '';
+            circle.style.left = '2px';
+            circle.style.backgroundColor = 'var(--toggle-circle-off)';
+        }
+    };
+
+    // Save button API interaction
+    var saveBtn = document.getElementById('profile-modal-save');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', async function() {
+            if (!currentUserData) return;
+
+            const originalText = saveBtn.innerText;
+            saveBtn.innerText = 'Saving...';
+            saveBtn.style.opacity = '0.7';
+            saveBtn.style.pointerEvents = 'none';
+            
+            const updatedUser = Object.assign({}, currentUserData, {
+                name: document.getElementById('profile-name').value,
+                email: document.getElementById('profile-email').value,
+                slug: document.getElementById('profile-slug').value,
+                location: document.getElementById('profile-location').value,
+                website: document.getElementById('profile-website').value,
+                facebook: document.getElementById('profile-facebook').value,
+                twitter: document.getElementById('profile-twitter').value,
+                bio: document.getElementById('profile-bio').value
+            });
+
+            // Read the final toggle state from the DOM
+            document.querySelectorAll('.profile-toggle').forEach(el => {
+                const field = el.getAttribute('data-toggle');
+                if (field) {
+                    const circle = el.querySelector('.toggle-circle');
+                    const isOff = circle.style.left === '2px';
+                    updatedUser[field] = isOff ? 0 : 1;
+                }
+            });
+
+            // Force notification fields to integers since Rust strict-deserializes into Option<i8>
+            var numericFields = [
+                'comment_notifications', 'free_member_signup_notification',
+                'paid_subscription_started_notification', 'paid_subscription_canceled_notification',
+                'mention_notifications', 'recommendation_notifications',
+                'milestone_notifications', 'donation_notifications'
+            ];
+            numericFields.forEach(field => {
+                if (updatedUser[field] !== undefined && updatedUser[field] !== null) {
+                    if (typeof updatedUser[field] === 'boolean') {
+                        updatedUser[field] = updatedUser[field] ? 1 : 0;
+                    } else if (typeof updatedUser[field] === 'string') {
+                        updatedUser[field] = updatedUser[field] === 'true' ? 1 : (updatedUser[field] === 'false' ? 0 : parseInt(updatedUser[field], 10));
+                    }
+                }
+            });
+            
+            try {
+                const response = await fetch(`/ghost/api/admin/users/${currentUserData.id}/`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ users: [updatedUser] })
+                });
+
+                if (response.ok) {
+                    saveBtn.innerText = 'Saved';
+                    saveBtn.style.backgroundColor = '#30CF43';
+                    saveBtn.style.color = 'white';
+                    saveBtn.style.opacity = '1';
+                    
+                    const responseData = await response.json();
+                    if (responseData.users && responseData.users.length > 0) {
+                         currentUserData = responseData.users[0];
+                         // Update overlay text to match
+                         document.getElementById('profile-display-name').innerText = currentUserData.name || 'Unknown User';
+                    }
+                } else {
+                    saveBtn.innerText = 'Error';
+                    saveBtn.style.backgroundColor = '#E25440';
+                    saveBtn.style.color = 'white';
+                    saveBtn.style.opacity = '1';
+                }
+            } catch (e) {
+                saveBtn.innerText = 'Error';
+                saveBtn.style.backgroundColor = '#E25440';
+                saveBtn.style.color = 'white';
+                saveBtn.style.opacity = '1';
+                console.error(e);
+            }
+
+            setTimeout(function() {
+                saveBtn.innerText = originalText;
+                saveBtn.style.backgroundColor = 'white';
+                saveBtn.style.color = 'black';
+                saveBtn.style.pointerEvents = 'auto';
+            }, 2000);
+        });
+    }
+</script>

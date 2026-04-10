@@ -1,0 +1,354 @@
+{
+  "db_name": "MySQL",
+  "query": "\n        SELECT \n            o.*,\n            DATE_FORMAT(o.created_at, '%Y-%m-%dT%H:%i:%s') as created_at_iso,\n            DATE_FORMAT(o.cancelled_at, '%Y-%m-%dT%H:%i:%s') as cancelled_at_iso,\n            (SELECT JSON_OBJECT('id', cur.id, 'name', cur.name, 'iso_code', cur.iso_code, 'symbol', cur.symbol)\n             FROM cartanza_currencies cur WHERE cur.id = o.currencies_id) as currency_json,\n            COALESCE(\n                (SELECT JSON_ARRAYAGG(JSON_OBJECT(\n                    'id', oi.id,\n                    'orders_id', oi.orders_id,\n                    'products_id', oi.products_id,\n                    'variants_id', oi.variants_id,\n                    'quantity', oi.quantity,\n                    'final_price', oi.final_price,\n                    'unit_price', oi.unit_price,\n                    'original_price', oi.original_price,\n                    'fullfillment', oi.fullfillment,\n                    'product', oi.product,\n                    'variant', oi.variant,\n                    'digital', IF(oi.digital, CAST(TRUE AS JSON), CAST(FALSE AS JSON)),\n                    'downloads', oi.downloads\n                 )) FROM cartanza_order_items oi WHERE oi.orders_id = o.id),\n                JSON_ARRAY()\n            ) as items_json,\n            COALESCE(\n                (SELECT JSON_ARRAYAGG(JSON_OBJECT(\n                    'id', tl.id,\n                    'title', tl.title,\n                    'rate', CAST(tl.rate AS DOUBLE),\n                    'price', tl.price\n                )) FROM cartanza_order_tax_lines tl WHERE tl.orders_id = o.id),\n                JSON_ARRAY()\n            ) as tax_lines_json,\n            COALESCE(\n                (SELECT JSON_ARRAYAGG(JSON_OBJECT(\n                    'title', da.title,\n                    'total_allocated_amount', da.total_allocated_amount\n                )) FROM cartanza_order_discount_applications da WHERE da.orders_id = o.id),\n                JSON_ARRAY()\n            ) as discounts_json,\n            COALESCE(\n                (SELECT JSON_ARRAYAGG(JSON_OBJECT(\n                    'id', oa.id,\n                    'first_name', oa.first_name,\n                    'last_name', oa.last_name,\n                    'company', oa.company,\n                    'address1', oa.address1,\n                    'address2', oa.address2,\n                    'city', oa.city,\n                    'state', oa.state,\n                    'zip', oa.zip,\n                    'country', oa.country,\n                    'phone', oa.phone,\n                    'type', oa.type\n                )) FROM cartanza_order_addresses oa WHERE oa.orders_id = o.id),\n                JSON_ARRAY()\n            ) as addresses_json\n        FROM cartanza_orders o\n        WHERE o.id = ?\n        AND o.customers_id IN (SELECT id FROM cartanza_customers WHERE member_id = ?)\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "customers_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "currencies_id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "cancelled",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "requires_shipping",
+        "type_info": {
+          "type": "Tiny",
+          "flags": "",
+          "max_size": 1
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "financial_status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 64
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "fulfillment_status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 64
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "total_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "tax_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "subtotal_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "shipping_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "total_refunded_amount",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "total_weight",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "order_discount",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "total_discount",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "original_total_price",
+        "type_info": {
+          "type": "Long",
+          "flags": "",
+          "max_size": 11
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "shipping_methods",
+        "type_info": {
+          "type": "Json",
+          "flags": "BLOB | BINARY",
+          "max_size": 4294967295
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "charges",
+        "type_info": {
+          "type": "Json",
+          "flags": "BLOB | BINARY",
+          "max_size": 4294967295
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "note",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "stripe_client_secret",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "token",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "stripe_payment_intent",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "cancel_reason",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 252
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "cancelled_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "created_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "updated_at",
+        "type_info": {
+          "type": "Datetime",
+          "flags": "BINARY | NO_DEFAULT_VALUE",
+          "max_size": 19
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "rsvp_status",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 64
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "created_at_iso",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 28,
+        "name": "cancelled_at_iso",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 29,
+        "name": "currency_json",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      },
+      {
+        "ordinal": 30,
+        "name": "items_json",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      },
+      {
+        "ordinal": 31,
+        "name": "tax_lines_json",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      },
+      {
+        "ordinal": 32,
+        "name": "discounts_json",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      },
+      {
+        "ordinal": 33,
+        "name": "addresses_json",
+        "type_info": {
+          "type": "Json",
+          "flags": "BINARY",
+          "max_size": 4294967292
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "b519e0eaa83c753e4fce0eff8c535c8926a1be2eb3040b2d8bc73f72bbb1bb46"
+}

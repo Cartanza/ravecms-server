@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "DELETE FROM posts WHERE id = ? AND type = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c3173e39e645bbfe4ce31a7475c0ff85d24c940325517a803fd7c731e7ebafb4"
+}

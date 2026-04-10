@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_order_addresses (id, orders_id, type, first_name, last_name, company, address1, address2, city, state, country, zip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 12
+    },
+    "nullable": []
+  },
+  "hash": "a41b64d486b817f3c1b3f10f976fdb41c20b97540402dc559f72c982f4aab79b"
+}

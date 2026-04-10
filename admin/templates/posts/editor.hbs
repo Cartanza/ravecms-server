@@ -1,0 +1,1568 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/htmlmixed/htmlmixed.min.js"></script>
+<style>
+    :root {
+        --editor-bg: #ffffff;
+        --editor-sidebar-bg: #ffffff;
+        --editor-sidebar-header-bg: #ffffff;
+        --editor-border: #e5e7eb;
+        --editor-text: #111827;
+        --editor-title-text: #111827;
+        --editor-label: #6b7280;
+        --editor-input-bg: #f9fafb;
+        --editor-input-border: #d1d5db;
+        --editor-input-text: #111827;
+        --editor-dropdown-bg: #ffffff;
+        --editor-dropdown-hover: #f3f4f6;
+        --editor-btn-bg: transparent;
+        --editor-btn-hover: #f3f4f6;
+        --editor-shadow: -4px 0 20px rgba(0,0,0,0.05);
+        --editor-tag-bg: #374151;
+        --editor-tag-text: #ffffff;
+    }
+
+    html.nightshift {
+        --editor-bg: #15171a;
+        --editor-sidebar-bg: #15171a;
+        --editor-sidebar-header-bg: #15171a;
+        --editor-border: #1e2124;
+        --editor-text: #fafafb;
+        --editor-title-text: #ffffff;
+        --editor-label: #7c818a;
+        --editor-input-bg: #1e2124;
+        --editor-input-border: #2c2e33;
+        --editor-input-text: #ffffff;
+        --editor-dropdown-bg: #1e2124;
+        --editor-dropdown-hover: #2c2e33;
+        --editor-btn-bg: #1e2124;
+        --editor-btn-hover: #2c2e33;
+        --editor-shadow: -4px 0 16px rgba(0,0,0,0.4);
+        --editor-tag-bg: #30363d;
+        --editor-tag-text: #fafafb;
+    }
+
+    .gh-body-fullscreen, .gh-main-white {
+        background: var(--editor-bg) !important;
+    }
+
+    .gh-main-white .gh-koenig-editor {
+        background: var(--editor-bg) !important;
+    }
+
+    .gh-view-link {
+        display: inline-flex;
+        align-items: center;
+        color: var(--editor-label);
+        font-size: 1.3rem;
+        font-weight: 400;
+        text-decoration: none;
+        margin-top: 8px;
+    }
+
+    .gh-view-link:hover {
+        color: var(--blue);
+    }
+
+    .gh-view-link svg {
+        margin-left: 4px;
+        stroke-width: 2.5px;
+    }
+
+    .gh-editor-title::placeholder {
+        color: var(--editor-label);
+        opacity: 0.5;
+    }
+
+    .gh-editor-title:focus {
+        outline: none;
+    }
+
+    .gh-sidemenu-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 6px;
+        margin-right: 8px;
+        border-radius: 6px;
+        color: var(--editor-text);
+        transition: all 0.2s ease;
+    }
+
+    .gh-sidemenu-toggle:hover {
+        background: var(--editor-btn-hover);
+    }
+
+    .gh-sidemenu-toggle svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .gh-sidemenu-toggle svg path {
+        fill: currentColor;
+    }
+
+    .gh-sidemenu {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 420px;
+        min-width: 420px;
+        background: var(--editor-sidebar-bg);
+        border-left: 1px solid var(--editor-border);
+        box-shadow: var(--editor-shadow);
+        z-index: 1010;
+        display: flex;
+        flex-direction: column;
+        transform: translateX(100%);
+        transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .gh-sidemenu.expanded {
+        transform: translateX(0);
+    }
+
+    .gh-sidemenu.animating {
+        transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .gh-editor-form {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .gh-koenig-editor {
+        flex-grow: 1;
+        min-width: 0;
+        background: var(--editor-bg);
+    }
+
+    .gh-sidemenu-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--editor-border);
+        min-height: 65px;
+        background: var(--editor-sidebar-header-bg);
+    }
+
+    .gh-sidemenu-title {
+        font-size: 1.6rem;
+        font-weight: 600;
+        color: var(--editor-title-text);
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .gh-sidemenu-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 6px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        border-radius: 6px;
+        color: var(--editor-label);
+        transition: all 0.2s ease;
+    }
+
+    .gh-sidemenu-close:hover {
+        background: var(--editor-btn-hover);
+        color: var(--editor-text);
+    }
+
+    .gh-sidemenu-close svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .gh-sidemenu-close svg path {
+        stroke: currentColor;
+    }
+
+    .gh-sidemenu-content {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 24px;
+        background: var(--editor-sidebar-bg);
+    }
+
+    .gh-sidemenu-content .form-group label {
+        color: var(--editor-label);
+        font-weight: 600;
+        font-size: 1.2rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .gh-sidemenu-content .gh-input,
+    .gh-sidemenu-content .gh-select select {
+        background: var(--editor-input-bg);
+        border: 1px solid var(--editor-input-border);
+        color: var(--editor-input-text);
+        border-radius: 6px;
+        padding: 8px 12px;
+        width: 100%;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gh-sidemenu-content .gh-input:focus,
+    .gh-sidemenu-content .gh-select select:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        outline: none;
+    }
+
+    .gh-editor-header {
+        height: 65px;
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--editor-bg);
+        border-bottom: 1px solid var(--editor-border);
+        position: sticky;
+        top: 0;
+        z-index: 1002;
+        width: 100%;
+        flex-shrink: 0;
+    }
+
+    .gh-editor-header > div:first-child {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .gh-editor-publish-buttons {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        gap: 8px;
+    }
+
+    .gh-editor-main {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        position: relative;
+        transition: width 250ms cubic-bezier(0.4, 0, 0.2, 1);
+        background: var(--editor-bg);
+    }
+
+    .gh-editor-main.sidemenu-expanded {
+        width: calc(100% - 420px);
+    }
+
+    .gh-btn-editor:not(.gh-btn-blue), 
+    .gh-editor-preview-trigger {
+        font-weight: 600 !important;
+        font-size: 1.3rem !important;
+        padding: 0 12px !important;
+        height: 36px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 6px !important;
+        transition: all 0.2s ease !important;
+        cursor: pointer !important;
+        text-decoration: none !important;
+        background: transparent !important;
+        color: var(--editor-text) !important;
+        border: none !important;
+        white-space: nowrap !important;
+        box-shadow: none !important;
+    }
+
+    .gh-btn-editor:not(.gh-btn-blue):hover,
+    .gh-editor-preview-trigger:hover {
+        background: var(--editor-btn-hover) !important;
+        color: var(--editor-text) !important;
+    }
+
+    .gh-btn-blue, .gh-btn-blue span {
+        background: var(--blue) !important;
+        color: #ffffff !important;
+        border: none !important;
+    }
+
+    .gh-editor-back-button {
+        display: flex;
+        align-items: center;
+        padding-right: 16px !important;
+    }
+
+    .gh-editor-back-button svg {
+        width: 14px;
+        height: 14px;
+        margin-right: 8px;
+        stroke-width: 2.5;
+    }
+
+    .gh-editor-post-status {
+        font-size: 1.1rem;
+        color: var(--editor-label);
+        margin-left: 12px;
+        padding-left: 12px;
+        border-left: 1px solid var(--editor-border);
+        height: 16px;
+        display: flex;
+        align-items: center;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-weight: 700;
+        background: transparent !important;
+    }
+
+    .gh-editor-preview-trigger svg {
+        margin-left: 4px;
+        width: 10px;
+        height: 10px;
+    }
+
+    .gh-btn-blue {
+        background: var(--blue) !important;
+        color: #ffffff !important;
+    }
+
+    .gh-btn-blue {
+        background: var(--blue) !important;
+        color: #ffffff !important;
+    }
+
+    .gh-btn-blue:hover {
+        background: #2581b8 !important;
+    }
+
+    .gh-tags-container {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        align-content: flex-start !important;
+        gap: 6px;
+        padding: 8px 10px !important;
+        background: var(--editor-input-bg);
+        border: 1px solid var(--editor-input-border);
+        border-radius: 6px !important;
+        min-height: 44px;
+        width: 100%;
+        cursor: text;
+        margin-top: 4px;
+        position: relative;
+    }
+    .gh-tag-bubble {
+        display: inline-flex;
+        align-items: center;
+        background: var(--editor-tag-bg);
+        color: var(--editor-tag-text);
+        padding: 2px 10px;
+        border-radius: 4px;
+        font-size: 1.3rem;
+        white-space: nowrap;
+        font-weight: 500;
+    }
+    .gh-tag-bubble-delete {
+        margin-left: 8px;
+        cursor: pointer;
+        opacity: 0.6;
+        font-size: 1.6rem;
+        line-height: 1;
+        transition: opacity 0.2s ease;
+    }
+    .gh-tag-bubble-delete:hover { opacity: 1; }
+    .gh-tag-input {
+        background: transparent !important;
+        border: none !important;
+        color: var(--editor-input-text) !important;
+        width: auto !important;
+        min-width: 120px !important;
+        padding: 4px 0 !important;
+        margin: 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+        flex-grow: 1;
+        font-size: 1.4rem;
+        height: 28px;
+    }
+    .gh-search-dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--editor-dropdown-bg);
+        border: 1px solid var(--editor-border);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        border-radius: 6px;
+        z-index: 1020;
+        max-height: 200px;
+        overflow-y: auto;
+        margin-top: 4px;
+    }
+    .gh-search-item {
+        padding: 10px 14px;
+        cursor: pointer;
+        font-size: 1.4rem;
+        color: var(--editor-input-text);
+        transition: background 0.1s ease;
+    }
+    .gh-search-item:hover {
+        background: var(--editor-dropdown-hover);
+    }
+    .gh-search-item.selected {
+        background: var(--blue);
+        color: var(--white);
+    }
+    
+    .gh-editor-title {
+        color: var(--editor-title-text) !important;
+        background: transparent !important;
+        border: none !important;
+        font-size: 4rem !important;
+        font-weight: 700 !important;
+        line-height: 1.15 !important;
+        margin-bottom: 12px !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+
+    /* Feature Image */
+    .gh-editor-feature-image-container {
+        position: relative;
+        margin: 0 0 32px;
+        width: 100%;
+    }
+
+    .gh-editor-feature-image {
+        position: relative;
+        background: var(--editor-input-bg);
+        border-radius: 8px;
+        overflow: hidden;
+        min-height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        border: 1px dashed var(--editor-input-border);
+    }
+
+    .gh-editor-feature-image.has-image {
+        border: none;
+        min-height: auto;
+    }
+
+    .gh-editor-feature-image img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 600px;
+        object-fit: cover;
+    }
+
+    .gh-editor-feature-image-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0);
+        transition: background 0.2s ease;
+    }
+
+    .gh-editor-feature-image:hover .gh-editor-feature-image-overlay {
+        background: rgba(0, 0, 0, 0.05);
+    }
+
+    .nightshift .gh-editor-feature-image:hover .gh-editor-feature-image-overlay {
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    .gh-editor-feature-image .image-action {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 32px;
+        height: 32px;
+        background: #ffffff;
+        border: 1px solid var(--editor-border);
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        transform: translateY(-4px);
+        transition: all 0.2s ease;
+        padding: 6px;
+        color: #e25440;
+    }
+
+    .gh-editor-feature-image:hover .image-action {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .gh-editor-feature-image .image-action:hover {
+        background: #e25440;
+        color: #ffffff;
+        border-color: #e25440;
+    }
+
+    .gh-editor-feature-image-add {
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: var(--editor-label);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 40px;
+        width: 100%;
+    }
+
+    .gh-editor-feature-image-add:hover {
+        color: var(--blue);
+    }
+
+    .gh-editor-feature-image-add svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    .gh-editor-feature-image-caption-container {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .gh-editor-feature-image-caption {
+        flex: 1;
+    }
+
+    .gh-feature-image-caption-input,
+    .gh-feature-image-alt-text-input {
+        background: transparent;
+        border: none;
+        border-bottom: 1px solid transparent;
+        color: var(--editor-label);
+        font-size: 1.3rem;
+        width: 100%;
+        padding: 4px 0;
+        outline: none;
+    }
+
+    .gh-feature-image-caption-input:focus,
+    .gh-feature-image-alt-text-input:focus {
+        border-bottom-color: var(--blue);
+        color: var(--editor-text);
+    }
+
+    .gh-editor-feature-image-caption button {
+        height: 24px;
+        padding: 0 8px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-radius: 4px;
+        background: var(--editor-input-bg);
+        border: 1px solid var(--editor-input-border);
+        color: var(--editor-label);
+        cursor: pointer;
+    }
+    
+    .gh-editor-feature-image-caption button:hover {
+        border-color: var(--editor-label);
+        color: var(--editor-text);
+    }
+
+    .gh-code-injection-container .CodeMirror {
+        height: 150px;
+        font-family: var(--font-family-mono);
+        font-size: 1.3rem;
+        line-height: 1.5;
+    }
+    .nightshift .gh-code-injection-container .CodeMirror {
+        background: #1e2124;
+        color: #ffffff;
+    }
+    .nightshift .gh-code-injection-container .CodeMirror-gutters {
+        background: #1e2124;
+        border-right: 1px solid #2c2e33;
+    }
+    .nightshift .gh-code-injection-container .CodeMirror-linenumber {
+        color: #555c66;
+    }
+</style>
+<section class="gh-editor gh-view relative">
+    <div id="gh-editor-main" class="gh-editor-main">
+   <header class="gh-editor-header br2">
+        <div class="flex items-center pe-auto h-100">
+            {{#match post.type "page"}}
+            <a href="/ghost/pages" hx-get="/ghost/pages" hx-target=".site-content" hx-push-url="true" class="gh-editor-back-button gh-btn-editor"
+               onclick="document.body.classList.remove('gh-body-fullscreen'); document.querySelector('nav.gh-nav').classList.remove('dn'); document.querySelector('main.gh-main').classList.remove('editor-new', 'gh-main-white');">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M10 13L5 8L10 3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span>Pages</span>
+            </a>
+            {{else match default_type "page"}}
+            <a href="/ghost/pages" hx-get="/ghost/pages" hx-target=".site-content" hx-push-url="true" class="gh-editor-back-button gh-btn-editor"
+               onclick="document.body.classList.remove('gh-body-fullscreen'); document.querySelector('nav.gh-nav').classList.remove('dn'); document.querySelector('main.gh-main').classList.remove('editor-new', 'gh-main-white');">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M10 13L5 8L10 3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span>Pages</span>
+            </a>
+            {{else}}
+            <a href="/ghost/posts" hx-get="/ghost/posts" hx-target=".site-content" hx-push-url="true" class="gh-editor-back-button gh-btn-editor"
+               onclick="document.body.classList.remove('gh-body-fullscreen'); document.querySelector('nav.gh-nav').classList.remove('dn'); document.querySelector('main.gh-main').classList.remove('editor-new', 'gh-main-white');">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M10 13L5 8L10 3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span>Posts</span>
+            </a>
+            {{/match}}
+            <div class="gh-editor-post-status">
+                <span data-test-editor-post-status="">
+                    {{#if post.status}}{{post.status}}{{else}}Draft{{/if}}
+                    {{#if post.id}} - Saved{{/if}}
+                </span>
+            </div>
+        </div>
+
+        <section class="gh-editor-publish-buttons">
+            {{#if post.slug}}
+            <a href="/{{post.slug}}" target="_blank" class="gh-editor-preview-trigger">
+                View <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+            {{/if}}
+
+            <a href="/p/{{post.uuid}}" target="_blank" class="gh-btn gh-btn-editor gh-editor-preview-trigger" style="text-decoration: none;">
+                <span>Preview</span>
+            </a>
+
+            <button id="gh-editor-save-btn" class="gh-btn-editor"
+                hx-post="/ghost/posts/{{#if post.id}}{{post.id}}{{else}}new{{/if}}/edit"
+                hx-include="#editor-form, #gh-sidemenu"
+                hx-target=".site-content">
+                <span>Save</span>
+            </button>
+
+            {{#match post.status "published"}}
+            {{else}}
+            <button class="gh-btn gh-btn-editor gh-btn-blue gh-publish-trigger"
+                onclick="document.getElementById('post-status').value = 'published';"
+                hx-post="/ghost/posts/{{#if post.id}}{{post.id}}{{else}}new{{/if}}/edit"
+                hx-include="#editor-form, #gh-sidemenu"
+                hx-target=".site-content">
+                <span>Publish</span>
+            </button>
+            {{/match}}
+
+            <button id="gh-sidemenu-toggle" class="gh-sidemenu-toggle" onclick="toggleSidemenu()" title="Toggle settings">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+
+            <div class="settings-menu-toggle-spacer"></div>
+        </section>
+    </header>
+
+     <div class="view-container">
+        {{#if error}}
+        <div class="gh-alert gh-alert-red">
+            <div class="gh-alert-content">
+                {{error}}
+            </div>
+        </div>
+        {{/if}}
+        
+        <form id="editor-form" class="gh-editor-form">
+            <input type="hidden" name="post_type" value="{{#if post.type}}{{post.type}}{{else}}{{default_type}}{{/if}}">
+            <input type="hidden" id="authors-list-hidden" name="authors_list" value="[]">
+            <input type="hidden" id="tags-list-hidden" name="tags_list" value="[]">
+            <div class="gh-koenig-editor relative z-0">
+                <div class="gh-koenig-editor-pane flex flex-column mih-100">
+                    <div class="gh-editor-feature-image-container">
+                        <div id="feature-image-uploader" class="gh-editor-feature-image {{#if post.feature_image}}has-image{{/if}}">
+                            {{#if post.feature_image}}
+                                <img src="{{post.feature_image}}" alt="{{post.feature_image_alt}}" id="feature-image-preview">
+                                <div class="gh-editor-feature-image-overlay"></div>
+                                <button class="image-action image-delete" type="button" onclick="deleteFeatureImage(event)" title="Delete feature image">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                                </button>
+                            {{else}}
+                                <div class="gh-editor-feature-image-add" onclick="triggerFeatureImageUpload()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                    <span>Add feature image</span>
+                                </div>
+                            {{/if}}
+                        </div>
+                        
+                        <div class="gh-editor-feature-image-caption-container" {{#unless post.feature_image}}style="display: none;"{{/unless}}>
+                            <div class="gh-editor-feature-image-caption">
+                                <input type="text" id="feature-image-caption" name="feature_image_caption" 
+                                    class="gh-feature-image-caption-input" placeholder="Add a caption to the feature image" 
+                                    value="{{post.feature_image_caption}}" autocomplete="off">
+                                <input type="text" id="feature-image-alt" name="feature_image_alt" 
+                                    class="gh-feature-image-alt-text-input" placeholder="Alt text" 
+                                    value="{{post.feature_image_alt}}" autocomplete="off" style="display: none;">
+                            </div>
+                            <button type="button" onclick="toggleAltText(this)" title="Toggle alt text" id="alt-text-toggle">Alt</button>
+                        </div>
+                        
+                        <input type="hidden" id="post-feature-image" name="feature_image" value="{{post.feature_image}}">
+                        <input type="file" id="feature-image-file-input" style="display: none;" accept="image/*" onchange="handleFeatureImageFile(event)">
+                    </div>
+
+                    <div class="gh-editor-title-container">
+                        <textarea tabindex="1" placeholder="{{#match post.type "page"}}Page title{{else match default_type "page"}}Page title{{else}}Post title{{/match}}" name="title" id="post-title" class="gh-editor-title gh-input" style="resize: none;height: 57px;">{{post.title}}</textarea>
+                    </div>
+                    <div id="koenig-editor" class="koenig-react-editor koenig-lexical"></div>
+                    <textarea id="post-content" name="html" style="display: none;">{{post.html}}</textarea>
+                    <textarea id="post-lexical" name="lexical" style="display: none;">{{post.lexical}}</textarea>
+                    <textarea id="post-plaintext" name="plaintext" style="display: none;">{{post.plaintext}}</textarea>
+                </div>
+            </div>
+        </form>
+    </div>
+    </div>
+
+    <aside id="gh-sidemenu" class="gh-sidemenu">
+        <div class="gh-sidemenu-header">
+            <h3 class="gh-sidemenu-title">Settings</h3> <!-- auto-reload test -->
+            <button class="gh-sidemenu-close" onclick="toggleSidemenu()" title="Close">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+        </div>
+        <div class="gh-sidemenu-content">
+            <div class="gh-main-section-block">
+                <div class="form-group">
+                    <label for="post-status">Status</label>
+                    <span class="gh-select">
+                        <select id="post-status" name="status">
+                            <option value="draft" {{#match post.status "draft"}}selected{{/match}}>Draft</option>
+                            <option value="published" {{#match post.status "published"}}selected{{/match}}>Published</option>
+                            <option value="scheduled" {{#match post.status "scheduled"}}selected{{/match}}>Scheduled</option>
+                        </select>
+                    </span>
+                </div>
+                <div class="form-group">
+                    <label for="post-visibility">Visibility</label>
+                    <span class="gh-select">
+                        <select id="post-visibility" name="visibility">
+                            <option value="public" {{#match post.visibility "public"}}selected{{/match}}>Public</option>
+                            <option value="members" {{#match post.visibility "members"}}selected{{/match}}>Members</option>
+                            <option value="paid" {{#match post.visibility "paid"}}selected{{/match}}>Paid members</option>
+                        </select>
+                    </span>
+                </div>
+                <div class="form-group">
+                    <label for="post-slug">Slug</label>
+                    <input type="text" id="post-slug" name="slug" class="gh-input" value="{{post.slug}}" placeholder="post-slug" />
+                </div>
+                <div class="form-group">
+                    <label for="post-excerpt">Excerpt</label>
+                    <textarea id="post-excerpt" name="custom_excerpt" class="gh-input" rows="3" placeholder="Post excerpt...">{{post.custom_excerpt}}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="post-published-at">Published date</label>
+                    <input type="datetime-local" id="post-published-at" name="published_at" class="gh-input" value="{{#if post.published_at}}{{date post.published_at format="YYYY-MM-DDTHH:mm"}}{{/if}}">
+                </div>
+                <div class="form-group">
+                    <label>Authors</label>
+                    <div id="post-authors-container" class="gh-tags-container" onclick="document.getElementById('post-author-input').focus()">
+                        <!-- Authors will be rendered here -->
+                        <input type="text" id="post-author-input" class="gh-tag-input" placeholder="Add author..." 
+                            onkeyup="handleSearch(event, 'author')" autocomplete="off">
+                        <div id="author-search-dropdown" class="gh-search-dropdown" style="display: none;"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Tags</label>
+                    <div id="post-tags-container" class="gh-tags-container" onclick="document.getElementById('post-tag-input').focus()">
+                        <!-- Tags will be rendered here -->
+                        <input type="text" id="post-tag-input" class="gh-tag-input" placeholder="Add tag..." 
+                            onkeyup="handleSearch(event, 'tag')" autocomplete="off">
+                        <div id="tag-search-dropdown" class="gh-search-dropdown" style="display: none;"></div>
+                    </div>
+                    <p class="midgrey f7">Select existing or type and press Enter for new</p>
+                </div>
+                <div class="form-group">
+                    <label for="post-newsletter">Newsletter</label>
+                    <span class="gh-select">
+                        <select id="post-newsletter" name="newsletter_id">
+                            <option value="">None</option>
+                            {{#each all_newsletters}}
+                            <option value="{{id}}" {{#match ../post.newsletter_id id}}selected{{/match}}>{{name}}</option>
+                            {{/each}}
+                        </select>
+                    </span>
+                    <p class="midgrey f7">Select which newsletter this post belongs to</p>
+                </div>
+                
+                <div class="form-group" style="margin-top: 24px;">
+                    <label>Code Injection</label>
+                    <div class="gh-code-injection-container">
+                        <div class="gh-code-injection-field">
+                            <label style="font-size: 1.1rem; opacity: 0.8; margin-bottom: 4px; text-transform: none; letter-spacing: 0;">Post header</label>
+                            <textarea id="post-codeinjection-head" name="codeinjection_head" class="gh-input dn">{{post.codeinjection_head}}</textarea>
+                            <div id="head-editor-container" style="border: 1px solid var(--editor-input-border); border-radius: 6px; overflow: hidden;"></div>
+                        </div>
+                        <div class="gh-code-injection-field" style="margin-top: 12px;">
+                            <label style="font-size: 1.1rem; opacity: 0.8; margin-bottom: 4px; text-transform: none; letter-spacing: 0;">Post footer</label>
+                            <textarea id="post-codeinjection-foot" name="codeinjection_foot" class="gh-input dn">{{post.codeinjection_foot}}</textarea>
+                            <div id="foot-editor-container" style="border: 1px solid var(--editor-input-border); border-radius: 6px; overflow: hidden;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                {{#if post.id}}
+                <div class="gh-main-section-block" style="margin-top: 32px; border-top: 1px solid var(--editor-border); padding-top: 24px; margin-bottom: 24px;">
+                    <button type="button" class="gh-btn gh-btn-red gh-btn-block" 
+                        hx-delete="/ghost/posts/{{post.id}}"
+                        hx-confirm="Are you sure you want to delete this {{post.type}}? This action cannot be undone."
+                        data-confirm-ok="Delete"
+                        hx-target="body">
+                        <span>Delete {{#match post.type "page"}}page{{else}}post{{/match}}</span>
+                    </button>
+                </div>
+                {{/if}}
+            </div>
+        </div>
+    </aside>
+</section>
+
+<!-- Koenig Lexical Initialization -->
+<script>
+    (function() {
+        // Force fullscreen mode for editor when loaded via HTMX
+        document.body.classList.add('gh-body-fullscreen');
+        const nav = document.querySelector('nav.gh-nav');
+        if (nav) nav.classList.add('dn');
+        const main = document.querySelector('main.gh-main');
+        if (main) main.classList.add('editor-new', 'gh-main-white');
+
+        // Clean up previous root if it exists
+        if (window._koenigRoot) {
+            try {
+                window._koenigRoot.unmount();
+            } catch (e) {
+                console.warn('Failed to unmount previous Koenig root', e);
+            }
+            window._koenigRoot = null;
+        }
+
+        const initEditor = function() {
+            if (typeof window['@tryghost/koenig-lexical'] === 'undefined') return;
+            
+            console.log('[Editor] Koenig version check - ProductNode should have super.exportJSON() fix');
+            const Koenig = window['@tryghost/koenig-lexical'];
+            const { 
+                KoenigComposer, 
+                KoenigComposableEditor, 
+                HtmlOutputPlugin, 
+                OnChangePlugin, 
+                AllDefaultPlugins,
+                DEFAULT_NODES,
+                DEFAULT_TRANSFORMERS,
+                ProductCollectionPlugin = null // Safely destructure with null default
+            } = Koenig;
+
+            const container = document.getElementById('koenig-editor');
+            const textareaHtml = document.getElementById('post-content');
+            const textareaLexical = document.getElementById('post-lexical');
+            const textareaPlaintext = document.getElementById('post-plaintext');
+            
+            if (!container || !textareaLexical) return;
+
+            // 1. STABILIZE NODES: Deduplicate and prefer best versions
+            const seenTypes = new Set();
+            const uniqueNodes = [];
+            if (DEFAULT_NODES) {
+                DEFAULT_NODES.forEach(NodeItem => {
+                    if (!NodeItem) return;
+                    let type;
+                    try {
+                        type = NodeItem.getType?.() || NodeItem.klass?.getType?.() || NodeItem.replace?.getType?.();
+                    } catch (e) {}
+                    if (type && !seenTypes.has(type)) {
+                        uniqueNodes.push(NodeItem);
+                        seenTypes.add(type);
+                    } else if (!type) {
+                        uniqueNodes.push(NodeItem);
+                    }
+                });
+            }
+
+            const cardConfig = {
+                html: true,
+                unsplash: {
+                    Authorization: 'Client-ID 8672af113b0a8573edae3aa3713886265d9bb741d707f6c01a486cde8c278980',
+                    'Accept-Version': 'v1',
+                    'Content-Type': 'application/json',
+                    'App-Pragma': 'no-cache',
+                    'X-Unsplash-Cache': true
+                },
+                fetchAutocompleteLinks: async (query) => {
+                    const url = query 
+                        ? `/ghost/api/admin/posts/?limit=5&filter=title:~'${encodeURIComponent(query)}'`
+                        : `/ghost/api/admin/posts/?limit=5`;
+                    try {
+                        const response = await fetch(url);
+                        const data = await response.json();
+                        return (data.posts || []).map(p => ({
+                            label: p.title,
+                            value: p.url
+                        }));
+                    } catch (e) {
+                        return [];
+                    }
+                },
+                searchLinks: async (query) => {
+                    const url = query 
+                        ? `/ghost/api/admin/posts/?limit=5&filter=title:~'${encodeURIComponent(query)}'`
+                        : `/ghost/api/admin/posts/?limit=5`;
+                    try {
+                        const response = await fetch(url);
+                        const data = await response.json();
+                        return [{
+                            label: query ? 'Internal' : 'Default',
+                            items: (data.posts || []).map(p => ({
+                                title: p.title,
+                                url: p.url
+                            }))
+                        }];
+                    } catch (e) {
+                        return [];
+                    }
+                },
+                fetchCollectionPosts: async (slug) => {
+                    // This is used by the collection card to show preview thumbnails
+                    try {
+                        const response = await fetch(`/ghost/api/admin/posts/?limit=5&filter=tag:${slug}`);
+                        const data = await response.json();
+                        return data.posts || [];
+                    } catch (e) {
+                        return [];
+                    }
+                },
+                fetchEmbed: async (url, options) => {
+                    try {
+                        const response = await fetch(`/ghost/api/admin/oembed/?url=${encodeURIComponent(url)}&type=${options?.type || 'embed'}`);
+                        return await response.json();
+                    } catch (e) {
+                        return {html: `<div>Embed: ${url}</div>`, type: 'rich'};
+                    }
+                },
+                fetchLabels: async () => [],
+                renderLabels: true,
+                feature: { collectionsCard: true, collections: true, contentVisibility: true },
+                membersEnabled: true,
+                siteUrl: window.location.origin,
+                stripeEnabled: false,
+                aiEnabled: {{#if ai_enabled}}true{{else}}false{{/if}}
+            };
+            console.log('[Editor] cardConfig:', cardConfig);
+
+            const Editor = () => {
+                // 3. INITIAL STATE HYDRATION: Fix nodes before mounting
+                const [initialState] = React.useState(() => {
+                    let state = textareaLexical.value || null;
+                    if (state) {
+                        try {
+                            const parsed = JSON.parse(state);
+                            const fixNode = (node) => {
+                                if (node.type === 'product' && (node.collectionSlug || node.collectionTitle)) {
+                                    console.log('[Editor] Hydration: Correcting product to product-collection');
+                                    node.type = 'product-collection';
+                                }
+                                if (node.children) node.children.forEach(fixNode);
+                            };
+                            if (parsed.root && parsed.root.children) parsed.root.children.forEach(fixNode);
+                            state = JSON.stringify(parsed);
+                        } catch (e) {
+                            console.warn('[Editor] Hydration failed:', e);
+                        }
+                    }
+                    return state;
+                });
+                
+                const [html, setHtml] = React.useState(textareaHtml.value);
+                
+                const plugins = [
+                     // 4. SMART HYDRATION: Only run HtmlOutputPlugin if we don't already have Lexical state
+                     React.createElement(HtmlOutputPlugin, {
+                         html: initialState ? '' : html,
+                         setHtml: (newHtml) => {
+                             setHtml(newHtml);
+                             textareaHtml.value = newHtml;
+                             const tempDiv = document.createElement("div");
+                             tempDiv.innerHTML = newHtml;
+                             textareaPlaintext.value = tempDiv.textContent || "";
+                             textareaHtml.dispatchEvent(new Event('change', { bubbles: true }));
+                         }
+                     }),
+                     React.createElement(AllDefaultPlugins),
+                     ProductCollectionPlugin ? React.createElement(ProductCollectionPlugin) : null
+                ].filter(Boolean);
+
+                return React.createElement(KoenigComposer, { 
+                    darkMode: document.documentElement.classList.contains('nightshift'),
+                    nodes: uniqueNodes,
+                    initialEditorState: initialState,
+                    cardConfig: cardConfig,
+                    fileUploader: {
+                        useFileUpload: () => {
+                            const [progress, setProgress] = React.useState(0);
+                            const [isLoading, setIsLoading] = React.useState(false);
+                            const [errors, setErrors] = React.useState([]);
+
+                            return {
+                                progress, isLoading, errors, filesNumber: 1,
+                                upload: async (fileInput) => {
+                                    setIsLoading(true);
+                                    setProgress(0);
+                                    
+                                    const formData = new FormData();
+                                    const isCollection = Array.isArray(fileInput) || fileInput instanceof FileList;
+                                    const files = isCollection ? Array.from(fileInput) : [fileInput];
+                                    
+                                    files.forEach(f => formData.append('file', f));
+                                    
+                                    let resultData = [];
+                                    try {
+                                        setProgress(50);
+                                        const response = await fetch('/ghost/api/admin/images/upload', {
+                                            method: 'POST',
+                                            body: formData
+                                        });
+                                        const result = await response.json();
+                                        setProgress(100);
+                                        setIsLoading(false);
+                                        if (result && result.images && result.images.length > 0) {
+                                            resultData = result.images.map((img, i) => ({
+                                                url: img.url,
+                                                fileName: files[i] ? files[i].name : img.title
+                                            }));
+                                        }
+                                    } catch (e) {
+                                        setErrors([{message: e.message || "Upload failed"}]);
+                                        setIsLoading(false);
+                                    }
+                                    return isCollection ? resultData : resultData[0];
+                                }
+                            };
+                        },
+                        fileTypes: {
+                            image: { mimeTypes: ['image/*'], extensions: ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'] },
+                            video: { mimeTypes: ['video/*'], extensions: ['mp4', 'webm', 'ogg'] },
+                            audio: { mimeTypes: ['audio/*'], extensions: ['mp3', 'wav', 'ogg'] },
+                            document: { mimeTypes: ['*/*'], extensions: [] }
+                        }
+                    }
+                },
+                    React.createElement(KoenigComposableEditor, {
+                        className: "koenig-lexical koenig-lexical-editor-input",
+                        markdownTransformers: DEFAULT_TRANSFORMERS
+                    },
+                        ...plugins
+                    )
+                );
+            };
+
+            const root = ReactDOM.createRoot(container);
+            window._koenigRoot = root;
+            root.render(React.createElement(Editor));
+            // Auto-save logic
+            let isDirty = false;
+            let autosaveTimer = null;
+            let isSaving = false;
+
+            const updateStatus = (text) => {
+                const statusText = document.querySelector('[data-test-editor-post-status]');
+                if (statusText) statusText.innerText = text;
+            };
+
+            const markDirty = () => {
+                isDirty = true;
+                updateStatus('Draft - Unsaved');
+                
+                if (autosaveTimer) clearTimeout(autosaveTimer);
+                autosaveTimer = setTimeout(triggerAutosave, 3000);
+            };
+
+            const triggerAutosave = async () => {
+                const postId = '{{#if post.id}}{{post.id}}{{else}}{{/if}}';
+                if (!postId) return; // Don't autosave newly unsaved posts until explicit click
+                if (!isDirty || isSaving) return;
+                
+                isSaving = true;
+                updateStatus('Saving...');
+                
+                const formElements = document.querySelectorAll('#editor-form input, #editor-form select, #editor-form textarea, #gh-sidemenu input, #gh-sidemenu select, #gh-sidemenu textarea');
+                const formData = new URLSearchParams();
+                
+                formElements.forEach(input => {
+                    if (input.name && input.value !== undefined) {
+                        formData.append(input.name, input.value);
+                    }
+                });
+
+                try {
+                    const res = await fetch('/ghost/posts/' + postId + '/edit', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                        }
+                    });
+                    
+                    if (res.ok) {
+                        isDirty = false;
+                        updateStatus('{{#if post.status}}{{post.status}}{{else}}Draft{{/if}} - Saved');
+                    } else {
+                        updateStatus('Save failed');
+                    }
+                } catch(e) {
+                    updateStatus('Save failed');
+                } finally {
+                    isSaving = false;
+                    if (isDirty) {
+                        markDirty();
+                    }
+                }
+            };
+
+            document.getElementById('post-title').addEventListener('input', markDirty);
+            // Catch other side-menu inputs
+            document.querySelectorAll('#gh-sidemenu input, #gh-sidemenu textarea, #gh-sidemenu select').forEach(el => {
+                el.addEventListener('change', markDirty);
+                el.addEventListener('input', markDirty);
+            });
+
+            // Manual Lexical Listener to bypass missing OnChangePlugin
+            const attachListener = () => {
+                const checkInterval = setInterval(() => {
+                    const editorEl = container.querySelector('[contenteditable="true"]');
+                    if (editorEl && editorEl.__lexicalEditor) {
+                        clearInterval(checkInterval);
+                        console.log('Found Lexical Editor instance on DOM, attaching listener...');
+                        
+                        const editor = editorEl.__lexicalEditor;
+                        
+                        // Register update listener for JSON state
+                        editor.registerUpdateListener(({editorState}) => {
+                            editorState.read(() => {
+                                const json = editorState.toJSON();
+                                const newJsonStr = JSON.stringify(json);
+                                if (textareaLexical.value !== newJsonStr) {
+                                    textareaLexical.value = newJsonStr;
+                                    markDirty();
+                                }
+                            });
+                        });
+                        
+                        // AGGRESSIVE: Listen for input/blur on *any* properties inside the editor
+                        // This helps capture changes from nested CodeMirror instances that might not bubble correctly
+                        // Force sync on blur
+                        container.addEventListener('blur', function(e) {
+                            editor.getEditorState().read(() => {
+                                const json = editor.getEditorState().toJSON();
+                                const newJsonStr = JSON.stringify(json);
+                                if (textareaLexical.value !== newJsonStr) {
+                                    textareaLexical.value = JSON.stringify(json);
+                                    markDirty();
+                                }
+                            });
+                        }, true); // Capture phase
+                        
+                        console.log('Lexical listener attached successfully.');
+                        
+                    }
+                }, 500);
+                
+                // Stop checking after 10 seconds to avoid zombie intervals
+                setTimeout(() => clearInterval(checkInterval), 10000);
+            };
+            
+            attachListener();
+        };
+
+        // Run immediately as this script is executed by HTMX upon swap or on initial load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initEditor);
+        } else {
+            // Give a tiny timeout to ensure DOM is ready and avoid race conditions during HTMX swap
+            setTimeout(initEditor, 0);
+        }
+
+        // Force sync before HTMX requests (The ultimate safety net)
+        // Force sync before HTMX requests
+        document.body.addEventListener('htmx:configRequest', function(evt) {
+            const container = document.getElementById('koenig-editor');
+            if (container) {
+                 const editorEl = container.querySelector('[contenteditable="true"]');
+                 if (editorEl && editorEl.__lexicalEditor) {
+                     const editor = editorEl.__lexicalEditor;
+                     editor.getEditorState().read(() => {
+                         const json = editor.getEditorState().toJSON();
+                         document.getElementById('post-lexical').value = JSON.stringify(json);
+                     });
+                 }
+            }
+        });
+
+        // Global event listener for post updates (only bind once)
+        if (!window._postUpdatedBound) {
+            document.body.addEventListener('postUpdated', function() {
+                const statusText = document.querySelector('[data-test-editor-post-status]');
+                if (statusText) statusText.innerText = 'Draft - Saved';
+
+                const btn = document.querySelector('.gh-publish-trigger');
+                if (btn) {
+                    const span = btn.querySelector('span');
+                    const originalText = span.innerText;
+                    span.innerText = 'Saved!';
+                    btn.classList.add('gh-btn-green');
+                    setTimeout(() => {
+                        span.innerText = originalText;
+                        btn.classList.remove('gh-btn-green');
+                    }, 2000);
+                }
+            });
+            window._postUpdatedBound = true;
+        }
+
+        // Keyboard Shortcut: Ctrl/Cmd + S to Save
+        const handleKeyDown = function(e) {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+                e.preventDefault();
+                console.log('[Editor] Shortcut triggered: Save');
+                const saveBtn = document.getElementById('gh-editor-save-btn');
+                if (saveBtn) {
+                    saveBtn.click();
+                }
+            }
+        };
+
+        // Attach listener for shortcut
+        document.addEventListener('keydown', handleKeyDown);
+
+        // Cleanup shortcut on next HTMX swap
+        document.body.addEventListener('htmx:beforeSwap', function cleanup() {
+            document.removeEventListener('keydown', handleKeyDown);
+            document.body.removeEventListener('htmx:beforeSwap', cleanup);
+        });
+
+        // Sidemenu toggle functionality
+        window.toggleSidemenu = function() {
+            const sidemenu = document.getElementById('gh-sidemenu');
+            const main = document.getElementById('gh-editor-main');
+            if (sidemenu) {
+                const isExpanded = sidemenu.classList.contains('expanded');
+                if (isExpanded) {
+                    sidemenu.classList.remove('expanded');
+                    sidemenu.classList.remove('animating');
+                    if (main) main.classList.remove('sidemenu-expanded');
+                } else {
+                    sidemenu.classList.add('expanded');
+                    setTimeout(() => sidemenu.classList.add('animating'), 10);
+                    if (main) main.classList.add('sidemenu-expanded');
+                }
+            }
+        };
+
+    })();
+</script>
+
+<script id="all-tags-data" type="application/json">{{{json all_tags}}}</script>
+<script id="all-authors-data" type="application/json">{{{json all_authors}}}</script>
+
+<script>
+(function() {
+    const allTags = JSON.parse(document.getElementById('all-tags-data').textContent || '[]');
+    const allAuthors = JSON.parse(document.getElementById('all-authors-data').textContent || '[]');
+
+    window.syncHiddenInputs = function(type) {
+        const containerId = type === 'tag' ? 'post-tags-container' : 'post-authors-container';
+        const hiddenId = type === 'tag' ? 'tags-list-hidden' : 'authors-list-hidden';
+        const itemClass = type === 'tag' ? '.post-tag-item' : '.post-author-item';
+        
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        
+        const items = Array.from(container.querySelectorAll(itemClass)).map(i => i.getAttribute('data-value'));
+        const hidden = document.getElementById(hiddenId);
+        if (hidden) {
+            hidden.value = JSON.stringify(items);
+            console.log(`[Editor] Synced ${type}s:`, hidden.value);
+        }
+    };
+
+    window.removeBubble = function(btn, type) {
+        btn.parentElement.remove();
+        window.syncHiddenInputs(type);
+    };
+
+    window.addPostTag = function(name) {
+        name = name.trim();
+        if (!name) return;
+        
+        const container = document.getElementById('post-tags-container');
+        const existing = Array.from(container.querySelectorAll('.post-tag-item')).map(i => i.getAttribute('data-value'));
+        if (existing.includes(name)) {
+            document.getElementById('post-tag-input').value = '';
+            return;
+        }
+
+        const input = document.getElementById('post-tag-input');
+        
+        const bubble = document.createElement('div');
+        bubble.className = 'gh-tag-bubble post-tag-item';
+        bubble.setAttribute('data-value', name);
+        bubble.style.margin = '2px';
+        bubble.innerHTML = `${name} <span class="gh-tag-bubble-delete" onclick="window.removeBubble(this, 'tag')">×</span>`;
+        
+        container.insertBefore(bubble, input);
+        input.value = '';
+        document.getElementById('tag-search-dropdown').style.display = 'none';
+        window.syncHiddenInputs('tag');
+    };
+
+    window.addPostAuthor = function(name) {
+        name = name.trim();
+        if (!name) return;
+        
+        // Ensure author exists in allAuthors
+        if (!allAuthors.includes(name)) {
+            console.warn('Cannot add non-existent author:', name);
+            return;
+        }
+
+        const container = document.getElementById('post-authors-container');
+        const existing = Array.from(container.querySelectorAll('.post-author-item')).map(i => i.getAttribute('data-value'));
+        if (existing.includes(name)) {
+            document.getElementById('post-author-input').value = '';
+            return;
+        }
+
+        const input = document.getElementById('post-author-input');
+        
+        const bubble = document.createElement('div');
+        bubble.className = 'gh-tag-bubble post-author-item';
+        bubble.setAttribute('data-value', name);
+        bubble.style.margin = '2px';
+        bubble.innerHTML = `${name} <span class="gh-tag-bubble-delete" onclick="window.removeBubble(this, 'author')">×</span>`;
+        
+        container.insertBefore(bubble, input);
+        input.value = '';
+        document.getElementById('author-search-dropdown').style.display = 'none';
+        window.syncHiddenInputs('author');
+    };
+
+    window.handleSearch = function(event, type) {
+        const query = event.target.value.toLowerCase();
+        const dropdown = document.getElementById(type === 'tag' ? 'tag-search-dropdown' : 'author-search-dropdown');
+        const source = type === 'tag' ? allTags : allAuthors;
+        const addFn = type === 'tag' ? 'addPostTag' : 'addPostAuthor';
+        
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const firstResult = dropdown.querySelector('.gh-search-item');
+            if (firstResult) {
+                window[addFn](firstResult.innerText);
+            } else if (type === 'tag') {
+                window.addPostTag(event.target.value);
+            }
+            return;
+        }
+
+        if (query.length === 0) {
+            dropdown.style.display = 'none';
+            return;
+        }
+
+        const filtered = source.filter(item => item.toLowerCase().includes(query));
+        
+        if (filtered.length > 0) {
+            dropdown.innerHTML = filtered.map(item => `<div class="gh-search-item" onclick="${addFn}('${item.replace(/'/g, "\\'")}')">${item}</div>`).join('');
+            dropdown.style.display = 'block';
+        } else if (type === 'tag') {
+            dropdown.innerHTML = `<div class="gh-search-item" onclick="addPostTag('${event.target.value.replace(/'/g, "\\'")}')">Add "${event.target.value}"...</div>`;
+            dropdown.style.display = 'block';
+        } else {
+            dropdown.style.display = 'none';
+        }
+    };
+
+
+    // Close dropdowns on click outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.gh-tags-container')) {
+            document.querySelectorAll('.gh-search-dropdown').forEach(d => d.style.display = 'none');
+        }
+    });
+
+    // Feature Image Handling
+    window.triggerFeatureImageUpload = function() {
+        document.getElementById('feature-image-file-input').click();
+    };
+
+    window.handleFeatureImageFile = async function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch('/ghost/api/admin/images/upload', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result && result.images && result.images.length > 0) {
+                const imageUrl = result.images[0].url;
+                updateFeatureImageUI(imageUrl);
+                document.getElementById('post-feature-image').value = imageUrl;
+            }
+        } catch (e) {
+            console.error('Feature image upload failed:', e);
+            alert('Upload failed: ' + e.message);
+        }
+    };
+
+    function updateFeatureImageUI(url) {
+        const container = document.getElementById('feature-image-uploader');
+        container.classList.add('has-image');
+        container.innerHTML = `
+            <img src="${url}" id="feature-image-preview">
+            <div class="gh-editor-feature-image-overlay"></div>
+            <button class="image-action image-delete" type="button" onclick="deleteFeatureImage(event)" title="Delete feature image">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+            </button>
+        `;
+        const captionContainer = document.querySelector('.gh-editor-feature-image-caption-container');
+        if (captionContainer) captionContainer.style.display = 'flex';
+    }
+
+    window.deleteFeatureImage = function(event) {
+        if (event) event.stopPropagation();
+        const container = document.getElementById('feature-image-uploader');
+        container.classList.remove('has-image');
+        container.innerHTML = `
+            <div class="gh-editor-feature-image-add" onclick="triggerFeatureImageUpload()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                <span>Add feature image</span>
+            </div>
+        `;
+        document.getElementById('post-feature-image').value = '';
+        const captionContainer = document.querySelector('.gh-editor-feature-image-caption-container');
+        if (captionContainer) captionContainer.style.display = 'none';
+        
+        const captionInput = document.getElementById('feature-image-caption');
+        const altInput = document.getElementById('feature-image-alt');
+        if (captionInput) captionInput.value = '';
+        if (altInput) altInput.value = '';
+    };
+
+    window.toggleAltText = function(btn) {
+        const caption = document.getElementById('feature-image-caption');
+        const alt = document.getElementById('feature-image-alt');
+        if (alt.style.display === 'none') {
+            alt.style.display = 'block';
+            caption.style.display = 'none';
+            btn.innerText = 'Caption';
+            btn.title = 'Switch to caption';
+            alt.focus();
+        } else {
+            alt.style.display = 'none';
+            caption.style.display = 'block';
+            btn.innerText = 'Alt';
+            btn.title = 'Switch to alt text';
+            caption.focus();
+        }
+    };
+
+    // Initialize existing
+    {{#each tags}}
+    window.addPostTag('{{this}}');
+    {{/each}}
+    {{#each post_authors}}
+    window.addPostAuthor('{{this}}');
+    {{/each}}
+    
+    // Final sync
+    window.syncHiddenInputs('tag');
+    window.syncHiddenInputs('author');
+
+    // Initialize CodeMirror for Code Injection
+    function initCodeMirror() {
+        const headTextarea = document.getElementById('post-codeinjection-head');
+        const footTextarea = document.getElementById('post-codeinjection-foot');
+        const headContainer = document.getElementById('head-editor-container');
+        const footContainer = document.getElementById('foot-editor-container');
+
+        if (headTextarea && headContainer) {
+            const headEditor = CodeMirror(headContainer, {
+                value: headTextarea.value || '',
+                mode: 'htmlmixed',
+                theme: document.documentElement.classList.contains('nightshift') ? 'monokai' : 'default',
+                lineNumbers: true,
+                lineWrapping: true,
+                viewportMargin: Infinity
+            });
+            headEditor.on('change', (cm) => {
+                headTextarea.value = cm.getValue();
+            });
+            // Refresh on sidemenu toggle
+            window.headEditor = headEditor;
+        }
+
+        if (footTextarea && footContainer) {
+            const footEditor = CodeMirror(footContainer, {
+                value: footTextarea.value || '',
+                mode: 'htmlmixed',
+                theme: document.documentElement.classList.contains('nightshift') ? 'monokai' : 'default',
+                lineNumbers: true,
+                lineWrapping: true,
+                viewportMargin: Infinity
+            });
+            footEditor.on('change', (cm) => {
+                footTextarea.value = cm.getValue();
+            });
+            // Refresh on sidemenu toggle
+            window.footEditor = footEditor;
+        }
+    }
+
+    // Call init after a short delay to ensure elements are ready
+    setTimeout(initCodeMirror, 100);
+
+    // Update toggleSidemenu to refresh editors
+    const originalToggleSidemenu = window.toggleSidemenu;
+    window.toggleSidemenu = function() {
+        originalToggleSidemenu();
+        setTimeout(() => {
+            if (window.headEditor) window.headEditor.refresh();
+            if (window.footEditor) window.footEditor.refresh();
+        }, 300);
+    };
+})();
+</script>

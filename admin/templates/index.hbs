@@ -1,0 +1,460 @@
+{{#*inline "body"}}
+<main class="gh-main">
+    <section class="gh-canvas">
+        <header class="gh-canvas-header">
+            <h2 class="gh-canvas-title">Dashboard</h2>
+        </header>
+
+        <div class="gh-dashboard-layout">
+            <!-- Top Row: Metrics -->
+            <section class="gh-dashboard-section">
+                <article class="gh-dashboard-box">
+                    <div class="gh-dashboard-columns">
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Total members</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="total-members">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Paid members</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="paid-members">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Free members</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="free-members">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </section>
+            <!-- Second Row: Metrics -->
+            <section class="gh-dashboard-section">
+                <article class="gh-dashboard-box">
+                    <div class="gh-dashboard-columns">
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Total customers</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="total-customers">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Member customers</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="member-customers">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Guest customers</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="guest-customers">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </section>
+            <!-- Third Row: Metrics -->
+            <section class="gh-dashboard-section">
+                <article class="gh-dashboard-box">
+                    <div class="gh-dashboard-columns">
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Created orders</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="created-orders">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Succeeded orders</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="succeeded-orders">-</span>
+                                    <div class="gh-dashboard-percentage is-positive">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gh-dashboard-column">
+                            <div class="gh-dashboard-metric-data">
+                                <h5 class="gh-dashboard-metric-label">Failed orders</h5>
+                                <div class="gh-dashboard-metric-value">
+                                    <span class="value" id="failed-orders">-</span>
+                                    <div class="gh-dashboard-percentage is-negative">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </section>
+            <!-- Middle Row: Revenue Chart -->
+            <section class="gh-dashboard-section">
+                <article class="gh-dashboard-box">
+                    <div class="gh-dashboard-title">
+                        <h4>Monthly eCommerce Order Revenue</h4>
+                        <div class="gh-dashboard-metric-data" style="margin-left: auto;">
+                            <div class="gh-dashboard-metric-value">
+                                <span class="value" id="monthly-revenue">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gh-dashboard-chart">
+                        <div class="gh-dashboard-chart-container" style="position: relative;">
+                            <div class="gh-dashboard-chart-box" style="height: 232px;">
+                                <canvas id="revenueChartMain"></canvas>
+                            </div>
+                            <div id="revenue-tooltip" class="gh-dashboard-tooltip" style="opacity: 0;">
+                                <div class="gh-dashboard-tooltip-label"></div>
+                                <div class="gh-dashboard-tooltip-value"><span class="value"></span></div>
+                            </div>
+                        </div>
+                        <div class="gh-dashboard-chart-ticks">
+                            <span id="revenue-start-date">-</span>
+                            <span id="revenue-end-date">-</span>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- Bottom Row: Multi-column -->
+            <section class="gh-dashboard-section gh-dashboard-split">
+                <article class="gh-dashboard-box">
+                    <div class="gh-dashboard-title">
+                        <h4>Member Growth</h4>
+                    </div>
+                    <div class="gh-dashboard-chart-box" style="height: 250px;">
+                        <canvas id="memberChartMain"></canvas>
+                    </div>
+                </article>
+                <article class="gh-dashboard-box is-secondary">
+                    <div class="gh-dashboard-subtitle">
+                        <h4>Recent Activity</h4>
+                    </div>
+                    <div class="gh-dashboard-list">
+                        <div class="gh-dashboard-list-body">
+                            <p class="gh-dashboard-list-empty">No recent activity to show.</p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+        </div>
+    </section>
+</main>
+
+<style>
+    /* Dashboard Layout - Global */
+    .gh-dashboard-layout {
+        font-family: 'Inter', -apple-system, sans-serif;
+    }
+    .gh-dashboard-box {
+        border-radius: 6px;
+        padding: 24px;
+        margin-bottom: 24px;
+        border: 1px solid var(--ghost-border);
+        background-color: var(--ghost-bg);
+    }
+    .gh-dashboard-columns {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+    }
+    .gh-dashboard-column {
+        flex: 1;
+        padding: 0 24px;
+        border-left: 1px solid var(--ghost-border);
+    }
+    .gh-dashboard-column:first-child {
+        padding-left: 0;
+        border-left: none;
+    }
+    .gh-dashboard-column:last-child {
+        padding-right: 0;
+    }
+    .gh-dashboard-metric-label {
+        color: var(--ghost-text);
+        opacity: 0.7;
+        font-size: 1.2rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+    }
+    .gh-dashboard-metric-value .value {
+        font-size: 3.2rem;
+        font-weight: 700;
+        letter-spacing: -0.8px;
+        color: var(--ghost-text);
+    }
+    .gh-dashboard-percentage {
+        font-size: 1.4rem;
+        font-weight: 500;
+        margin-left: 8px;
+        display: inline-block;
+    }
+    .gh-dashboard-percentage.is-positive {
+        color: #30cf43;
+    }
+    .gh-dashboard-percentage.is-negative {
+        color: #f05230;
+    }
+    .gh-dashboard-title h4, .gh-dashboard-subtitle h4 {
+        color: var(--ghost-text);
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0 0 20px;
+    }
+    .gh-dashboard-chart-ticks {
+        display: flex;
+        justify-content: space-between;
+        color: var(--midgrey);
+        font-size: 1.2rem;
+        margin-top: 12px;
+    }
+    .gh-dashboard-list-empty {
+        color: var(--midgrey);
+        font-size: 1.3rem;
+        margin-top: 10px;
+    }
+
+    /* Tooltip styles */
+    .gh-dashboard-tooltip {
+        padding: 8px 12px;
+        border-radius: 4px;
+        pointer-events: none;
+        z-index: 100;
+        min-width: 100px;
+        box-shadow: var(--box-shadow-m);
+        background: var(--ghost-bg);
+        border: 1px solid var(--ghost-border);
+    }
+    .gh-dashboard-tooltip-label {
+        font-size: 1.1rem;
+        color: var(--midgrey);
+        margin-bottom: 2px;
+    }
+    .gh-dashboard-tooltip-value {
+        font-weight: 700;
+        font-size: 1.4rem;
+        color: var(--ghost-text);
+    }
+
+    canvas {
+        max-width: 100% !important;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    var GHOST_PURPLE = '#8E42FF';
+    var GHOST_PINK = '#FA2D8E';
+    var BAR_COLOR = 'rgba(200, 204, 217, 0.25)';
+
+    // Custom plugin for the vertical hover line
+    var hoverLinePlugin = {
+        id: 'hoverLine',
+        afterDraw: (chart) => {
+            if (chart.tooltip?._active?.length) {
+                const activePoint = chart.tooltip._active[0];
+                const ctx = chart.ctx;
+                const x = activePoint.element.x;
+                const topY = chart.chartArea.top;
+                const bottomY = chart.chartArea.bottom;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(x, topY);
+                ctx.lineTo(x, bottomY);
+                ctx.setLineDash([3, 4]);
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = '#7C8B9A';
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+    };
+
+    async function initDashboard() {
+        try {
+            const [memberRes, orderRes, monthlyRes, customerRes] = await Promise.all([
+                fetch('/ghost/api/admin/stats/member_count'),
+                fetch('/ghost/api/admin/stats/order_count'),
+                fetch('/ghost/api/admin/stats/order_by_month'),
+                fetch('/ghost/api/admin/stats/customer_count')
+            ]);
+
+            const memberData = await memberRes.json();
+            const orderData = await orderRes.json();
+            const monthlyData = await monthlyRes.json();
+            const customerData = await customerRes.json();
+
+            // Update Header Stats
+            // Row 1: Members
+            const totalMembers = memberData.meta.totals.free + memberData.meta.totals.paid;
+            document.getElementById('total-members').innerText = totalMembers.toLocaleString();
+            document.getElementById('paid-members').innerText = memberData.meta.totals.paid.toLocaleString();
+            document.getElementById('free-members').innerText = memberData.meta.totals.free.toLocaleString();
+
+            // Row 2: Customers
+            document.getElementById('total-customers').innerText = customerData.count.toLocaleString();
+            document.getElementById('member-customers').innerText = customerData.meta.totals.member.toLocaleString();
+            document.getElementById('guest-customers').innerText = customerData.meta.totals.guest.toLocaleString();
+
+            // Row 3: Orders
+            // Note: orderData.count is total created.
+            document.getElementById('created-orders').innerText = orderData.meta.totals.created.toLocaleString();
+            document.getElementById('succeeded-orders').innerText = orderData.meta.totals.succeeded.toLocaleString();
+            document.getElementById('failed-orders').innerText = orderData.meta.totals.failed.toLocaleString();
+            
+            const currentMonthRevenue = monthlyData.stats.length > 0 ? monthlyData.stats[monthlyData.stats.length - 1].total : 0;
+            document.getElementById('monthly-revenue').innerText = '$' + currentMonthRevenue.toLocaleString();
+
+            // Handle Revenue Chart
+            const revCanvas = document.getElementById('revenueChartMain');
+            const revCtx = revCanvas.getContext('2d');
+            
+            // Create horizontal gradients
+            const gradientLine = revCtx.createLinearGradient(0, 0, 1000, 0);
+            gradientLine.addColorStop(0, GHOST_PINK);
+            gradientLine.addColorStop(1, GHOST_PURPLE);
+
+            const gradientFill = revCtx.createLinearGradient(0, 0, 1000, 0);
+            gradientFill.addColorStop(0, 'rgba(250, 45, 142, 0.2)');
+            gradientFill.addColorStop(1, 'rgba(142, 66, 255, 0.1)');
+
+            // Mock some points if empty to show the grid/axis
+            let labels = monthlyData.stats.length > 0 ? monthlyData.stats.map(s => s.month) : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            let values = monthlyData.stats.length > 0 ? monthlyData.stats.map(s => s.total) : new Array(12).fill(0);
+
+            if (labels.length > 0) {
+                document.getElementById('revenue-start-date').innerText = labels[0];
+                document.getElementById('revenue-end-date').innerText = labels[labels.length - 1];
+            }
+
+            new Chart(revCtx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        borderColor: gradientLine,
+                        backgroundColor: gradientFill,
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 1, // High tension for extra smooth curves
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: 0,
+                        pointHitRadius: 10,
+                        pointHoverRadius: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: false, // Using custom tooltip
+                            external: function(context) {
+                                const tooltipEl = document.getElementById('revenue-tooltip');
+                                const {chart, tooltip} = context;
+
+                                if (tooltip.opacity === 0) {
+                                    tooltipEl.style.opacity = 0;
+                                    return;
+                                }
+
+                                if (tooltip.body) {
+                                    const titleLines = tooltip.title || [];
+                                    const bodyLines = tooltip.body.map(b => b.lines);
+
+                                    document.querySelector('#revenue-tooltip .gh-dashboard-tooltip-label').innerText = titleLines[0];
+                                    document.querySelector('#revenue-tooltip .gh-dashboard-tooltip-value .value').innerText = '$' + tooltip.dataPoints[0].formattedValue;
+                                }
+
+                                const {offsetLeft: positionX, offsetTop: positionY} = chart.canvas;
+
+                                tooltipEl.style.opacity = 1;
+                                tooltipEl.style.position = 'absolute';
+                                tooltipEl.style.left = positionX + tooltip.caretX + 'px';
+                                tooltipEl.style.top = positionY + tooltip.caretY - 70 + 'px';
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            display: true, 
+                            border: { dash: [3, 4], color: BAR_COLOR },
+                            grid: { display: false },
+                            ticks: { display: false }
+                        },
+                        y: { 
+                            display: true, 
+                            beginAtZero: true, 
+                            border: { display: false },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }, 
+                            ticks: { 
+                                display: false
+                            } 
+                        }
+                    },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    }
+                },
+                plugins: [hoverLinePlugin]
+            });
+
+            // Member Growth Chart
+            const memCtx = document.getElementById('memberChartMain').getContext('2d');
+            new Chart(memCtx, {
+                type: 'bar',
+                data: {
+                    labels: memberData.stats.map(s => s.date),
+                    datasets: [
+                        { label: 'Free', data: memberData.stats.map(s => s.free), backgroundColor: '#3eb0ef', borderRadius: 4, barThickness: 5 },
+                        { label: 'Paid', data: memberData.stats.map(s => s.paid), backgroundColor: GHOST_PURPLE, borderRadius: 4, barThickness: 5 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: '#76808a' } },
+                        y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false }, ticks: { color: '#76808a' } }
+                    }
+                },
+                plugins: [hoverLinePlugin]
+            });
+
+        } catch (err) {
+            console.error('Error loading dashboard stats:', err);
+        }
+    }
+
+    initDashboard();
+</script>
+{{/inline}}
+{{> admin/templates/default}}

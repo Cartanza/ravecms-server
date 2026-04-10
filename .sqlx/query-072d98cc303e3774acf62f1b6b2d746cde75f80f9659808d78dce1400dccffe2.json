@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_variants SET image_src = NULL, image_alt = NULL, image_height = NULL, image_width = NULL WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "072d98cc303e3774acf62f1b6b2d746cde75f80f9659808d78dce1400dccffe2"
+}

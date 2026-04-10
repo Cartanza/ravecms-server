@@ -1,0 +1,41 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Forms</h2>
+        </div>
+    </header>
+
+    <section class="view-container">
+        <div class="gh-main-section">
+            <div class="gh-main-section-block">
+                <h4 class="gh-main-section-header small bn">Overview</h4>
+                <div class="gh-main-section-content grey">
+                    <div class="gh-forms-overview-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;">
+                        <a href="/ghost/forms/forms" hx-get="/ghost/forms/forms" hx-target=".site-content" hx-push-url="true" class="gh-overview-card" style="display: block; padding: 24px; background: var(--white); border-radius: 4px; border: 1px solid var(--lightgrey); text-decoration: none;">
+                            <div class="gh-overview-card-header" style="display: flex; align-items: center; margin-bottom: 12px;">
+                                <svg viewBox="0 0 24 24" style="width: 24px; height: 24px; margin-right: 12px;">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                                    <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                </svg>
+                                <h3 style="margin: 0; font-size: 1.1rem;">Form Designs</h3>
+                            </div>
+                            <p class="gh-overview-card-count" style="font-size: 2rem; font-weight: 600; margin: 0 0 8px 0;">{{form_count}}</p>
+                            <p class="gh-overview-card-desc midgrey" style="margin: 0;">Create and manage form templates</p>
+                        </a>
+
+                        <a href="/ghost/forms/entries" hx-get="/ghost/forms/entries" hx-target=".site-content" hx-push-url="true" class="gh-overview-card" style="display: block; padding: 24px; background: var(--white); border-radius: 4px; border: 1px solid var(--lightgrey); text-decoration: none;">
+                            <div class="gh-overview-card-header" style="display: flex; align-items: center; margin-bottom: 12px;">
+                                <svg viewBox="0 0 24 24" style="width: 24px; height: 24px; margin-right: 12px;">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                                </svg>
+                                <h3 style="margin: 0; font-size: 1.1rem;">Submissions</h3>
+                            </div>
+                            <p class="gh-overview-card-count" style="font-size: 2rem; font-weight: 600; margin: 0 0 8px 0;">{{entry_count}}</p>
+                            <p class="gh-overview-card-desc midgrey" style="margin: 0;">View all form submissions</p>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</section>

@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO roles_users (id, role_id, user_id) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "4f756b2ab3a57f9c68fda7ed3d39556a19eb67af1abbe6e2bea7b68f4784d848"
+}

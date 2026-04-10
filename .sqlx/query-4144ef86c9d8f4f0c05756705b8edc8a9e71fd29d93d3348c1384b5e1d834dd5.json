@@ -1,0 +1,74 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT p.title, p.custom_excerpt, p.plaintext, p.feature_image, p.id, u.name as author_name \n                 FROM posts p \n                 LEFT JOIN posts_authors pa ON p.id = pa.post_id \n                 LEFT JOIN users u ON pa.author_id = u.id \n                 WHERE p.slug = ? LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "title",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "custom_excerpt",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "plaintext",
+        "type_info": {
+          "type": "Blob",
+          "flags": "BLOB",
+          "max_size": 4294967295
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "feature_image",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 8000
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "id",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | NO_DEFAULT_VALUE",
+          "max_size": 96
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "author_name",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NO_DEFAULT_VALUE",
+          "max_size": 764
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "4144ef86c9d8f4f0c05756705b8edc8a9e71fd29d93d3348c1384b5e1d834dd5"
+}

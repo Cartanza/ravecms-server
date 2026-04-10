@@ -1,0 +1,65 @@
+<section class="gh-canvas">
+    <header class="gh-canvas-header-content">
+        <div class="flex flex-column">
+            <h2 class="gh-canvas-title" data-test-screen-title>Plugins</h2>
+        </div>
+    </header>
+
+    <section class="view-container">
+        {{#if plugins}}
+        <div class="gh-list-sticky">
+            <ol class="gh-list">
+                <li class="gh-list-row gh-list-header">
+                    <div class="gh-list-header" style="flex:2">Plugin</div>
+                    <div class="gh-list-header">Version</div>
+                    <div class="gh-list-header">Hooks</div>
+                    <div class="gh-list-header">Actions</div>
+                </li>
+                {{#foreach plugins}}
+                <li class="gh-list-row">
+                    <div class="gh-list-data" style="flex:2">
+                        <strong>{{title}}</strong>
+                        {{#if description}}
+                        <p class="gh-content-entry-meta">{{description}}</p>
+                        {{/if}}
+                        {{#if author}}
+                        <p class="gh-content-entry-meta" style="color:var(--midgrey)">by {{author}}</p>
+                        {{/if}}
+                    </div>
+                    <div class="gh-list-data">
+                        <span class="gh-badge">{{version}}</span>
+                    </div>
+                    <div class="gh-list-data" style="gap:4px;display:flex;flex-wrap:wrap">
+                        {{#if sidebar_item}}<span class="gh-badge gh-badge-blue">panel</span>{{/if}}
+                        {{#if post_transform}}<span class="gh-badge gh-badge-green">transform</span>{{/if}}
+                        {{#if background_jobs}}<span class="gh-badge gh-badge-orange">jobs</span>{{/if}}
+                    </div>
+                    <div class="gh-list-data" style="gap:8px;display:flex">
+                        {{#if sidebar_item}}
+                        <a href="/ghost/plugins/{{name}}/panel"
+                           hx-get="/ghost/plugins/{{name}}/panel"
+                           hx-target=".site-content"
+                           hx-push-url="true"
+                           class="gh-btn gh-btn-outline gh-btn-sm">
+                            <span>Open panel</span>
+                        </a>
+                        {{/if}}
+                        <button class="gh-btn gh-btn-outline gh-btn-sm gh-btn-red"
+                                hx-post="/ghost/plugins/{{name}}/uninstall"
+                                data-confirm="Uninstall {{name}}? This will drop all plugin data."
+                                hx-target="closest li"
+                                hx-swap="outerHTML">
+                            <span>Uninstall</span>
+                        </button>
+                    </div>
+                </li>
+                {{/foreach}}
+            </ol>
+        </div>
+        {{else}}
+        <div style="padding:40px;text-align:center;color:var(--midgrey)">
+            <p>No plugins are installed. Drop a plugin directory into <code>./plugins/</code> and restart the server.</p>
+        </div>
+        {{/if}}
+    </section>
+</section>

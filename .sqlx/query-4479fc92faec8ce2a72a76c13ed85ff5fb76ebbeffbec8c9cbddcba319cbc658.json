@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\n            UPDATE cartanza_customers\n            SET first_name = ?, last_name = ?, phone = ?\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "4479fc92faec8ce2a72a76c13ed85ff5fb76ebbeffbec8c9cbddcba319cbc658"
+}

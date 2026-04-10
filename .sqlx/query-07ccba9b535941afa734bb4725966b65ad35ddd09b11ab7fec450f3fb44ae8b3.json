@@ -1,0 +1,34 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT src as \"src!\", alt FROM cartanza_product_images WHERE products_id = ? ORDER BY position ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "src!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | NO_DEFAULT_VALUE",
+          "max_size": 1020
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "alt",
+        "type_info": {
+          "type": "VarString",
+          "flags": "",
+          "max_size": 1020
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "07ccba9b535941afa734bb4725966b65ad35ddd09b11ab7fec450f3fb44ae8b3"
+}

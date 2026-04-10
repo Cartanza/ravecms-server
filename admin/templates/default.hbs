@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en" data-jetski-tab-id="error">
+
+<head>
+    <link rel="stylesheet" type="text/css" href="/ghost/assets/ghost.css">
+    <link rel="stylesheet" type="text/css" href="/ghost/assets/main.css">
+    <!-- <link rel="stylesheet" type="text/css" href="/ghost/assets/ghost-dark.css" id="ghost-dark-css"> -->
+    <link rel="stylesheet" type="text/css" href="/ghost/assets/vendor.css">
+    <link rel="stylesheet" type="text/css" href="/ghost/assets/koenig-lexical/koenig.css">
+    <script src="https://unpkg.com/htmx.org@2.0.0"></script>
+    <meta name="csrf-token" content="{{csrf_token}}">
+    <script>
+        // Synchronous theme initialization to prevent Flash of Unstyled Content (FOUC)
+        (function() {
+            const nightshift = localStorage.getItem('ghost-nightshift');
+            if (nightshift === 'true' || nightshift === null) {
+                document.documentElement.classList.add('nightshift');
+            }
+        })();
+    </script>
+    
+    <!-- React Dependencies -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <link rel="stylesheet" type="text/css" href="/ghost/assets/koenig-lexical/index.css">
+    <script src="/ghost/assets/koenig-lexical/koenig-lexical.umd.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="/ghost/assets/tiers.js"></script>
+    <script src="/ghost/assets/offers.js"></script>
+    <script>
+        // Global Unsaved Changes Modal Handler - defined in head to be available to all page scripts
+        window.showUnsavedChangesModal = function(onLeave) {
+            const modal = document.getElementById('unsaved-changes-modal');
+            const stayBtn = document.getElementById('unsaved-changes-stay');
+            const leaveBtn = document.getElementById('unsaved-changes-leave');
+            const closeBtn = document.getElementById('unsaved-changes-close');
+            const overlay = document.getElementById('unsaved-changes-modal-overlay');
+
+            if (!modal) return;
+
+            modal.style.display = 'flex';
+
+            const closeModal = () => {
+                modal.style.display = 'none';
+                if (stayBtn) stayBtn.onclick = null;
+                if (leaveBtn) leaveBtn.onclick = null;
+                if (closeBtn) closeBtn.onclick = null;
+                if (overlay) overlay.onclick = null;
+            };
+
+            if (stayBtn) stayBtn.onclick = closeModal;
+            if (closeBtn) closeBtn.onclick = closeModal;
+            if (overlay) overlay.onclick = closeModal;
+
+            if (leaveBtn) {
+                leaveBtn.onclick = () => {
+                    closeModal();
+                    if (onLeave) onLeave();
+                };
+            }
+        };
+
+        window.showConfirmModal = function(options) {
+            const modal = document.getElementById('confirm-modal');
+            const okBtn = document.getElementById('confirm-modal-ok');
+            const cancelBtn = document.getElementById('confirm-modal-cancel');
+            const closeBtn = document.getElementById('confirm-modal-close');
+            const overlay = document.getElementById('confirm-modal-overlay');
+            const titleEl = document.getElementById('confirm-modal-title');
+            const messageEl = document.getElementById('confirm-modal-message');
+
+            if (!modal) return;
+
+            if (options.title) titleEl.innerText = options.title;
+            if (options.message) messageEl.innerText = options.message;
+            if (options.okText) okBtn.innerText = options.okText;
+            if (options.cancelText) cancelBtn.innerText = options.cancelText;
+            
+            // Set OK button color based on danger level
+            if (options.danger) {
+                okBtn.style.background = '#f50b23';
+            } else {
+                okBtn.style.background = '#30cf43'; // Green for activation
+            }
+
+            modal.style.display = 'flex';
+
+            const closeModal = () => {
+                modal.style.display = 'none';
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+                closeBtn.onclick = null;
+                overlay.onclick = null;
+            };
+
+            cancelBtn.onclick = closeModal;
+            closeBtn.onclick = closeModal;
+            overlay.onclick = closeModal;
+
+            okBtn.onclick = () => {
+                closeModal();
+                if (options.onConfirm) options.onConfirm();
+            };
+        };
+
+        // Global HTMX CSRF integration
+        document.addEventListener('htmx:configRequest', (event) => {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (token) {
+                event.detail.headers['x-csrf-token'] = token;
+            }
+        });
+
+        // Global HTMX confirmation override
+        document.addEventListener('htmx:confirm', function(evt) {
+            const elt = evt.detail.elt;
+            const question = elt.getAttribute('data-confirm') || elt.getAttribute('hx-confirm');
+            
+            if (question) {
+                evt.preventDefault();
+                const isDanger = elt.classList.contains('gh-btn-red') || 
+                               elt.classList.contains('gh-btn-danger');
+                
+                window.showConfirmModal({
+                    title: elt.getAttribute('data-confirm-title') || 'Are you sure?',
+                    message: question,
+                    danger: isDanger,
+                    okText: elt.getAttribute('data-confirm-ok') || (isDanger ? 'Delete' : 'Confirm'),
+                    onConfirm: function() {
+                        evt.detail.issueRequest(true);
+                    }
+                });
+            }
+        });
+        // Global Editor Mode Helpers
+        window.enterEditorMode = function() {
+            document.body.classList.add('gh-body-fullscreen');
+            document.querySelectorAll('nav.gh-nav').forEach(nav => nav.classList.add('dn'));
+            document.querySelectorAll('main.gh-main').forEach(main => {
+                main.classList.add('editor-new', 'gh-main-white');
+                main.style.marginLeft = '0';
+            });
+        };
+
+        window.exitEditorMode = function() {
+            document.body.classList.remove('gh-body-fullscreen');
+            document.querySelectorAll('nav.gh-nav').forEach(nav => nav.classList.remove('dn'));
+            document.querySelectorAll('main.gh-main').forEach(main => {
+                main.classList.remove('editor-new', 'gh-main-white');
+                main.style.marginLeft = '';
+            });
+        };
+    </script>
+
+</head>
+
+<body class="{{#if is_editor}}gh-body-fullscreen{{/if}}">
+
+    <div id="ember-basic-dropdown-wormhole"></div>
+
+    <div class="gh-app">
+
+        <a href="javascript:;" id="ember276" class="sr-only sr-only-focusable">Skip to main content</a>
+
+        <!---->
+        <aside class="gh-alerts">
+            <!---->
+        </aside>
+
+        <div class="gh-viewport">
+            <nav class="gh-nav {{#if is_editor}}dn{{/if}}">
+                <div class="flex flex-column h-100" data-test-nav-menu="main">
+
+                    <header class="gh-nav-menu">
+                        <div class="gh-nav-menu-details">
+                            <div class="gh-nav-menu-icon gh-nav-logo-default"
+                                style="background-image: url(https://static.ghost.org/v4.0.0/images/ghost-orb-1.png)">
+                            </div>
+                            <div class="gh-nav-menu-details-sitetitle">Cartanza</div>
+                        </div>
+                    </header>
+
+                     <section class="gh-nav-body">
+
+                         <div class="gh-nav-top">
+                             {{!-- Main navigation --}}
+                             {{admin_navigation type="main" path="./admin/config/navigation.json"}}
+
+                             {{!-- Manage navigation --}}
+                             {{admin_navigation type="manage" path="./admin/config/navigation.json"}}
+
+                             {{!-- Utility navigation --}}
+                             {{admin_navigation type="utility" path="./admin/config/navigation.json"}}
+
+                            <!---->
+                        </div>
+
+                        <div id="ember348">
+                            <div class="gh-nav-bottom">
+                                <!---->
+                                <!---->
+                                <!---->
+
+                                <div class="flex items-center justify-between" style="position: relative;">
+                                    <div class="pe-all">
+
+                                        <div id="ember351" 
+                                            class="outline-0 pointer" 
+                                            tabindex="0" 
+                                            role="button" 
+                                            data-ebd-id="ember349-trigger"
+                                            aria-owns="ember-basic-dropdown-content-ember349"
+                                            aria-controls="ember-basic-dropdown-content-ember349" 
+                                            aria-expanded="false"
+                                            aria-disabled="false">
+
+                                            <div class="flex-auto flex items-center">
+                                                <div class="gh-user-avatar relative"
+                                                    style="background-image: url(/ghost/assets/img/user-image.png);">
+                                                    <!---->
+                                                </div>
+                                                <svg fill="none" viewBox="0 0 26 24" class="w3 mr1 fill-darkgrey">
+                                                    <title>arrow-down</title>
+                                                    <path clip-rule="evenodd"
+                                                        d="M1.043 6.604a1 1 0 011.414 0L13 17.146 23.543 6.604a1 1 0 011.414 1.414l-10.72 10.719a1.75 1.75 0 01-2.474 0L1.042 8.018a1 1 0 010-1.414zm11.78 10.72v-.001zm.355 0v-.001z">
+                                                    </path>
+                                                </svg>
+                                            </div>
+
+                                        </div>
+
+
+                                        <style>
+                                            .gh-profile-dropdown { background: #ffffff; box-shadow: 0 0 0 1px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.1); transition: background-color 0.2s; }
+                                            .nightshift .gh-profile-dropdown { background: #15171A; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 4px 12px rgba(0,0,0,0.3); }
+                                            
+                                            .gh-profile-name { color: #15171a; }
+                                            .nightshift .gh-profile-name { color: #ffffff; }
+
+                                            .gh-profile-email { color: #737a82; }
+                                            .nightshift .gh-profile-email { color: #a4a9ad; }
+
+                                            .gh-profile-divider { background: rgba(0,0,0,0.05); }
+                                            .nightshift .gh-profile-divider { background: rgba(255,255,255,0.1); }
+
+                                            .gh-profile-link { display: block; padding: 8px 16px; color: #15171a; text-decoration: none; transition: background-color 0.1s; border-radius: 4px; margin: 2px 8px; }
+                                            .nightshift .gh-profile-link { color: #e4e6f1; }
+                                            
+                                            .gh-profile-link:hover { background: rgba(0,0,0,0.05); }
+                                            .nightshift .gh-profile-link:hover { background: rgba(255,255,255,0.05); }
+                                        </style>
+                                        <div id="ember-basic-dropdown-content-ember349" class="basic-dropdown-content ember-view ember-basic-dropdown-content--left ember-basic-dropdown-content--top dropdown-triangle-bottom-left gh-profile-dropdown" style="display: none; position: fixed !important; bottom: 32px !important; left: 16px !important; top: auto !important; height: auto !important; min-width: 240px; border-radius: 8px; z-index: 99999;">
+                                            <ul class="" role="menu" style="margin: 0 !important; padding: 8px 0 !important; list-style: none; position: relative !important; display: block !important; top: 0 !important; transform: none !important;">
+                                                <li class="power-select-option" aria-selected="false" role="option" style="padding: 12px 16px;">
+                                                    <div class="flex items-center pe-none">
+                                                        <div class="gh-user-avatar relative mr3" style="background-image: url(/ghost/assets/img/user-image.png); width: 34px; height: 34px; border-radius: 100%; background-size: cover; border: 1px solid rgba(255,255,255,0.1);"></div>
+                                                        <div class="flex flex-column" style="margin-left: 12px;">
+                                                            <span class="gh-user-name gh-profile-name" style="font-weight: 600; font-size: 1.4rem;">{{#if session_user.name}}{{session_user.name}}{{else}}User{{/if}}</span>
+                                                            <span class="gh-user-email gh-profile-email" style="font-size: 1.25rem;">{{session_user.email}}</span>
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                                <li class="power-select-option divider gh-profile-divider" aria-selected="false" role="option" style="height: 1px; margin: 8px 0;"></li>
+                                                <li class="power-select-option" aria-selected="false" role="option"><a href="#/whatsnew/" class="gh-profile-link">What's new?</a></li>
+                                                <li class="power-select-option" aria-selected="false" role="option"><a href="javascript:void(0)" id="open-profile-btn" class="gh-profile-link">Your profile</a></li>
+                                                <li class="power-select-option divider gh-profile-divider" aria-selected="false" role="option" style="height: 1px; margin: 8px 0;"></li>
+                                                <li class="power-select-option" aria-selected="false" role="option"><a href="https://ghost.org/help/?ref=admin" target="_blank" rel="noopener noreferrer" class="gh-profile-link">Help center</a></li>
+                                                <li class="power-select-option" aria-selected="false" role="option"><a href="https://ghost.org/resources/?ref=admin" target="_blank" rel="noopener noreferrer" class="gh-profile-link">Resources &amp; guides</a></li>
+                                                <li class="power-select-option divider gh-profile-divider" aria-selected="false" role="option" style="height: 1px; margin: 8px 0;"></li>
+                                                <li class="power-select-option" aria-selected="false" role="option"><a href="/ghost/signout" class="gh-profile-link">Sign out</a></li>
+                                            </ul>
+                                        </div>
+                                        <script>
+                                            document.addEventListener('DOMContentLoaded', function() {
+                                                var trigger = document.getElementById('ember351');
+                                                var dropdown = document.getElementById('ember-basic-dropdown-content-ember349');
+                                                if(trigger && dropdown) {
+                                                    trigger.addEventListener('click', function(e) {
+                                                        e.stopPropagation();
+                                                        if (dropdown.style.display === 'none') {
+                                                            dropdown.style.display = 'block';
+                                                        } else {
+                                                            dropdown.style.display = 'none';
+                                                        }
+                                                    });
+                                                    document.addEventListener('click', function(e) {
+                                                        if (!trigger.contains(e.target) && !dropdown.contains(e.target)) {
+                                                            dropdown.style.display = 'none';
+                                                        }
+                                                    });
+                                                }
+                                            });
+                                        </script>
+
+
+
+                                    </div>
+                                    <div class="flex items-center pe-all">
+                                        <div class="nightshift-toggle-container">
+                                            <div class="nightshift-toggle on">
+                                                <div class="sun">
+                                                    <svg viewBox="0 0 24 24">
+                                                        <title>sun</title>
+                                                        <defs>
+                                                            <style>
+                                                                .sun_svg__a {
+                                                                    fill: none;
+                                                                    stroke: currentColor;
+                                                                    stroke-linecap: round;
+                                                                    stroke-linejoin: round;
+                                                                    stroke-width: 1.5px
+                                                                }
+                                                            </style>
+                                                        </defs>
+                                                        <circle class="sun_svg__a" cx="12" cy="12" r="4.5"></circle>
+                                                        <path class="sun_svg__a"
+                                                            d="M12 .75V4.5m0 15v3.75M23.25 12H19.5m-15 0H.75m19.5-8.25l-3 3m-10.5 10.5l-3 3m16.5 0l-3-3M6.75 6.75l-3-3">
+                                                        </path>
+                                                    </svg></div>
+                                                <div class="moon">
+                                                    <svg viewBox="0 0 24 24">
+                                                        <title>moon</title>
+                                                        <path
+                                                            d="M12.248 11.959A11.254 11.254 0 004.373 1.226a11.25 11.25 0 110 21.466 11.253 11.253 0 007.875-10.733z"
+                                                            fill="none" stroke="currentColor" stroke-linecap="round"
+                                                            stroke-linejoin="round" stroke-width="1.5"
+                                                            fill-rule="evenodd"></path>
+                                                    </svg></div>
+                                                <div class="thumb"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </section>
+                </div>
+
+            </nav>
+
+            <main class="gh-main {{#if is_editor}}editor-new gh-main-white{{/if}}">
+
+                <div class="site-content">
+                    {{!-- All other templates get inserted here, index.hbs, post.hbs, etc --}}
+                    {{~> body}}
+                </div>
+
+            </main>
+
+            <aside class="gh-notifications">
+            </aside>
+
+            <div id="ember356" class="content-cover"></div>
+
+            <nav id="ember357" class="gh-mobile-nav-bar">
+                <a href="#/dashboard/" id="ember358" data-test-mobile-nav="dashboard">
+                    <svg viewBox="0 0 24 24">
+                        <title>house</title>
+                        <path
+                            d="M22.272 23.247a.981.981 0 00.978-.978V9.747a1.181 1.181 0 00-.377-.8L12 .747l-10.873 8.2a1.181 1.181 0 00-.377.8v12.522a.981.981 0 00.978.978z"
+                            fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                            stroke-width="1.5"></path>
+                    </svg>Dashboard</a>
+                <a href="#/posts/?type=published" id="ember359"><svg viewBox="0 0 24 24"
+                        data-test-mobile-nav="posts">
+                        <title>content</title>
+                        <path
+                            d="M11.246 24a.743.743 0 01-.53-.22.745.745 0 01-.205-.677l.75-3.75a.748.748 0 01.205-.384l7.631-7.63a2.844 2.844 0 012.026-.839 2.873 2.873 0 012.03 4.899l-7.627 7.629a.74.74 0 01-.384.205l-3.749.75a.615.615 0 01-.147.017zm.956-1.706l2.424-.485 7.467-7.469a1.368 1.368 0 00.003-1.932l-.03-.03a1.33 1.33 0 00-.941-.379c-.366 0-.71.142-.968.401l-7.471 7.47-.484 2.424zM2.242 21a2.252 2.252 0 01-2.25-2.25V2.25A2.252 2.252 0 012.242 0h15a2.252 2.252 0 012.25 2.25V9a.75.75 0 01-1.5 0V2.25a.75.75 0 00-.75-.75h-15a.75.75 0 00-.75.75v16.5c0 .414.336.75.75.75h6a.75.75 0 010 1.5h-6z">
+                        </path>
+                        <path
+                            d="M8.242 6a.75.75 0 010-1.5h6a.75.75 0 010 1.5h-6zm-3 4.5a.75.75 0 010-1.5h9a.75.75 0 010 1.5h-9zm0 4.5a.75.75 0 010-1.5h7.5a.75.75 0 010 1.5h-7.5z">
+                        </path>
+                    </svg>Posts</a>
+                <a href="#/members/" id="ember360" class="gh-nav-main-users"
+                    data-test-mobile-nav="members"><svg id="members_svg__Regular" viewBox="0 0 24 24">
+                        <title>members</title>
+                        <defs>
+                            <style>
+                                .members_svg__cls-1 {
+                                    fill: none;
+                                    stroke: currentColor;
+                                    stroke-linecap: round;
+                                    stroke-linejoin: round;
+                                    stroke-width: 1.5px
+                                }
+                            </style>
+                        </defs>
+                        <circle class="members_svg__cls-1" cx="7.5" cy="7.875" r="4.125"></circle>
+                        <path class="members_svg__cls-1" d="M.75 20.25a6.75 6.75 0 0113.5 0"></path>
+                        <circle class="members_svg__cls-1" cx="17.727" cy="10.125" r="3.375"></circle>
+                        <path class="members_svg__cls-1" d="M15.813 15.068a5.526 5.526 0 017.437 5.182"></path>
+                    </svg>Members</a>
+                <div role="button" class="gh-mobile-nav-bar-more" data-ember-action="" data-ember-action-361="361"><svg
+                        viewBox="0 0 160 160" fill="none" class="icon-gh">
+                        <title>icon</title>
+                        <path fill-rule="evenodd" clip-rule="evenodd"
+                            d="M80 160c44.183 0 80-35.817 80-80S124.183 0 80 0 0 35.817 0 80s35.817 80 80 80zM78.437 15.592C42.072 19.679 25.947 34.72 22.295 64.98c-.415 3.441-1.232 6.89-2.045 10.322-1.145 4.831-2.282 9.63-2.282 14.336 0 30.285 25.49 54.068 55.774 54.068 11.784 0 22.1-4.944 31.648-10.053 21.187-11.335 41.049-25.255 41.049-50.046 0-17.507-12.852-33.145-23.779-46.443a1336.4 1336.4 0 01-1.636-1.992c-5.56-6.79-25.248-21.53-42.587-19.58z"
+                            fill="#15171A"></path>
+                    </svg>More</div>
+
+            </nav>
+        </div>
+
+        <!---->
+        <style>
+            :root {
+                --accent-color: #25073c;
+                --adjusted-accent-color: #6B14AE;
+                --kg-accent-color: #25073c;
+            }
+
+            .gh-btn-accent {
+                background-color: var(--adjusted-accent-color);
+                color: #fff;
+            }
+
+            .gh-btn-accent:hover {
+                background-color: #410C69;
+                color: #fff;
+            }
+        </style>
+
+    </div>
+
+    <div id="unsplash-selector-wormhole"></div>
+
+    <!---->
+    <div id="ember366">
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Dark Mode / Nightshift Logic
+            (function() {
+                const toggle = document.querySelector('.nightshift-toggle');
+                const html = document.documentElement;
+                const darkCss = document.getElementById('ghost-dark-css');
+
+                // Initialize (handled in head, but sync UI toggle)
+                if (html.classList.contains('nightshift')) {
+                    toggle.classList.add('on');
+                } else {
+                    toggle.classList.remove('on');
+                }
+
+                toggle.addEventListener('click', function() {
+                    const isNowDark = !html.classList.contains('nightshift');
+                    if (isNowDark) {
+                        html.classList.add('nightshift');
+                        toggle.classList.add('on');
+                    } else {
+                        html.classList.remove('nightshift');
+                        toggle.classList.remove('on');
+                    }
+                    localStorage.setItem('ghost-nightshift', isNowDark);
+                });
+            })();
+
+            // Sidebar expansion logic
+            document.querySelectorAll('.gh-nav-button-expand, .gh-nav-item-parent').forEach(function(el) {
+                el.addEventListener('click', function(e) {
+                    const parentLi = this.closest('li');
+                    if (!parentLi || !parentLi.classList.contains('gh-nav-parent')) return;
+
+                    const container = parentLi.querySelector('.liquid-container');
+                    const button = parentLi.querySelector('.gh-nav-button-expand');
+                    
+                    // If it's the parent link and it's a toggle-only item, prevent navigation
+                    if (this.classList.contains('gh-nav-item-parent')) {
+                         const href = this.getAttribute('href');
+                         if (href === 'javascript:void(0)' || href.startsWith('#')) {
+                             e.preventDefault();
+                         } else {
+                             // If it's a real link, we might still want to toggle?
+                             // Ghost usually only toggles on the button click if the link is real.
+                             // But the user requested "When you click on a parent like 'Commerce'..."
+                             // So we'll toggle on both.
+                         }
+                    }
+
+                    if (container) {
+                         const isHidden = window.getComputedStyle(container).display === 'none';
+                         if (isHidden) {
+                             container.style.display = 'block';
+                             if (button) button.classList.add('open', 'expanded');
+                         } else {
+                             container.style.display = 'none';
+                             if (button) button.classList.remove('open', 'expanded');
+                         }
+                    }
+                });
+            });
+
+            // Auto-expand parents of active items
+            document.querySelectorAll('.gh-nav-view-list .active').forEach(function(activeChild) {
+                const container = activeChild.closest('.liquid-container');
+                if (container) {
+                    container.style.display = 'block';
+                    const parentLi = container.closest('li');
+                    if (parentLi) {
+                        const button = parentLi.querySelector('.gh-nav-button-expand');
+                        if (button) button.classList.add('open', 'expanded');
+                    }
+                }
+            });
+            // HTMX afterSwap listener to re-init dynamic components
+            document.body.addEventListener('htmx:afterSwap', function(evt) {
+                console.log('HTMX content swapped, re-initializing components...');
+                if (window.initTiers) {
+                    window.initTiers();
+                }
+            });
+
+            // Global Keyboard Shortcuts
+            document.addEventListener('keydown', function(e) {
+                // Ctrl/Cmd + S = Save
+                if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                    e.preventDefault();
+                    // Find any visible save button and click it
+                    const saveBtn = document.querySelector('.gh-btn-primary:not([disabled]), #save-product-btn:not([disabled])');
+                    if (saveBtn) {
+                        saveBtn.click();
+                    }
+                }
+
+                // Escape = Cancel/Close
+                if (e.key === 'Escape') {
+                    // Settings Modals (Tiers, Offers, Stripe)
+                    const tierModal = document.getElementById('new-tier-modal');
+                    const offerModal = document.getElementById('offer-modal');
+                    const stripeModal = document.getElementById('stripe-connect-modal');
+                    const inviteModal = document.getElementById('invite-user-modal-settings');
+
+                    if (tierModal && !tierModal.classList.contains('hidden')) {
+                        if (window.closeTierModal) window.closeTierModal();
+                        else tierModal.classList.add('hidden');
+                        return;
+                    }
+                    if (offerModal && !offerModal.classList.contains('hidden')) {
+                        if (window.closeOfferModal) window.closeOfferModal();
+                        else offerModal.classList.add('hidden');
+                        return;
+                    }
+                    if (stripeModal && !stripeModal.classList.contains('hidden')) {
+                         // Stripe modal doesn't have a specific close function in global scope, but it's simple
+                         stripeModal.classList.add('hidden');
+                         document.body.style.overflow = '';
+                         return;
+                    }
+                    if (inviteModal && !inviteModal.classList.contains('hidden')) {
+                        if (window.closeInviteModal) window.closeInviteModal();
+                        else inviteModal.classList.add('hidden');
+                        return;
+                    }
+
+                    // Original modal logic
+                    const modal = document.querySelector('.gh-modal-container[style*="display: flex"], .gh-modal-container:not([style*="display: none"])');
+                    if (modal) {
+                        // Look for a close button or cancel button inside
+                        const cancelBtn = modal.querySelector('.gh-btn-modal-close, .gh-modal-header button, .gh-modal-footer .gh-btn:not(.gh-btn-primary), .gh-btn-black, .gh-btn-outline, #unsaved-changes-stay');
+                        if (cancelBtn) {
+                            cancelBtn.click();
+                        } else if (window.closeVariantModal) {
+                            window.closeVariantModal();
+                        } else if (window.closeAddOptionModal) {
+                            window.closeAddOptionModal();
+                        } else {
+                            modal.style.display = 'none';
+                        }
+                    }
+                }
+            });
+
+        });
+    </script>
+    <script>
+        // DOMContentLoaded handlers continue here...
+    </script>
+
+    {{> admin/templates/settings/tier_modal}}
+    {{> admin/templates/settings/offer_modal}}
+    {{> admin/templates/settings/stripe_modal}}
+    {{> admin/templates/settings/invite_user_modal}}
+    {{> admin/templates/settings/unsaved_changes_modal}}
+    {{> admin/templates/settings/confirm_modal}}
+    {{> admin/templates/settings/profile_modal}}
+
+</body>
+
+</html>

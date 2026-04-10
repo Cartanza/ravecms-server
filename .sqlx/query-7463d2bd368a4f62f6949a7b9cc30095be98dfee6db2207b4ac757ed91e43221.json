@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE cartanza_orders SET cancelled = 1, cancelled_at = NOW(), cancel_reason = 'requested_by_customer', updated_at = NOW() WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "7463d2bd368a4f62f6949a7b9cc30095be98dfee6db2207b4ac757ed91e43221"
+}

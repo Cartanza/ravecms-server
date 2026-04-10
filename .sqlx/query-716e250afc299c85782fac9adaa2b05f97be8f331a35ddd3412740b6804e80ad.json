@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO cartanza_affiliates (\n                id, member_id, affiliate_code, payment_method, payment_details, \n                social_media_links, commission_rate, status, terms_agreed, created_at\n            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 10
+    },
+    "nullable": []
+  },
+  "hash": "716e250afc299c85782fac9adaa2b05f97be8f331a35ddd3412740b6804e80ad"
+}
