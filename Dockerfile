@@ -53,8 +53,9 @@ RUN if [ "$TARGETARCH" = "arm64" ] && [ "$BUILDARCH" != "arm64" ]; then \
       cp target/release/ravecms /tmp/ravecms; \
     fi
 
-# Runtime image uses the TARGET platform (arm64 or amd64)
-FROM gcr.io/distroless/cc-debian12:nonroot
+# Runtime image must specify TARGETPLATFORM to prevent podman cache sharing across architectures
+ARG TARGETPLATFORM
+FROM --platform=${TARGETPLATFORM} gcr.io/distroless/cc-debian12:nonroot
 
 WORKDIR /app
 
