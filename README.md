@@ -57,6 +57,32 @@ RaveCMS is structured for modularity and scalability:
 - MySQL or MariaDB 8.0+
 - [SQLx CLI](https://github.com/launchbadge/sqlx/tree/master/sqlx-cli) (for migrations and offline query prep)
 
+### Quickstart
+
+Get RaveCMS up and running in under five minutes with Docker Compose:
+
+1. **Clone the repository and enter the project directory:**
+   ```bash
+   git clone https://github.com/Cartanza/ravecms-server.git
+   cd ravecms-server
+   ```
+
+2. **Copy the example environment file:**
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Edit the `.env` file** — at a minimum, set a strong `DATABASE_PASSWORD` and update `GHOST_URL` if needed to match your site's address.
+
+4. **Start the services:**
+   ```bash
+   docker compose up -d
+   ```
+
+5. **Visit the frontend** at [http://localhost:3000/](http://localhost:3000/)
+
+6. **Set up your admin account** at [http://localhost:3000/ghost](http://localhost:3000/ghost) — you'll be prompted to create your first admin user on the initial visit.
+
 ### Configuration
 
 Copy the example environment file and update your connection details:

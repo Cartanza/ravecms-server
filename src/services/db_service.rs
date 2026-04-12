@@ -637,6 +637,20 @@ pub async fn shopify_export_products(
 /// Programmatically initialize essential database records for a fresh installation.
 /// Ensures standard integrations and their API keys exist.
 pub async fn bootstrap_instance_data(pool: &sqlx::MySqlPool) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    // Quick check: if the settings table already has a significant number of rows,
+    // assume the database has already been bootstrapped and skip re-processing.
+    let settings_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM settings")
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
+    if settings_count > 100 {
+        tracing::info!(
+            "Settings table already contains {} rows — skipping bootstrap",
+            settings_count
+        );
+        return Ok(());
+    }
+
     // 1. Populate default settings if missing
     bootstrap_settings(pool).await?;
 

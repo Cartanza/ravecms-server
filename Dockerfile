@@ -1,15 +1,16 @@
 # Builder runs on the HOST's native platform (no emulation)
-ARG BUILDPLATFORM=linux/arm64
+ARG BUILDPLATFORM
 FROM --platform=${BUILDPLATFORM} docker.io/library/rust:bookworm AS builder
 
 ARG TARGETARCH
-ARG BUILDARCH=arm64
 
 WORKDIR /app
 
-# Install build deps; add cross-compilation tools only when cross-compiling to arm64
-RUN apt-get update && apt-get install -y pkg-config && \
-    if [ "$TARGETARCH" = "arm64" ] && [ "$BUILDARCH" != "arm64" ]; then \
+# Detect native arch via uname -m (reliable, unlike BUILDARCH which podman may not set).
+# Install cross-compilation tools only when building arm64 on an x86_64 host.
+RUN NATIVE_ARCH=$(uname -m) && \
+    apt-get update && apt-get install -y pkg-config && \
+    if [ "$TARGETARCH" = "arm64" ] && [ "$NATIVE_ARCH" = "x86_64" ]; then \
       apt-get install -y gcc-aarch64-linux-gnu && \
       rustup target add aarch64-unknown-linux-gnu; \
     fi
@@ -24,9 +25,10 @@ COPY Cargo.toml Cargo.lock ./
 COPY .sqlx .sqlx
 
 # Pre-build dependencies with a dummy main (cache layer)
-RUN mkdir -p src && echo 'fn main() {}' > src/main.rs && \
+RUN NATIVE_ARCH=$(uname -m) && \
+    mkdir -p src && echo 'fn main() {}' > src/main.rs && \
     mkdir -p migrations && \
-    if [ "$TARGETARCH" = "arm64" ] && [ "$BUILDARCH" != "arm64" ]; then \
+    if [ "$TARGETARCH" = "arm64" ] && [ "$NATIVE_ARCH" = "x86_64" ]; then \
       export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
              CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
              PKG_CONFIG_ALLOW_CROSS=1; \
@@ -42,13 +44,17 @@ COPY migrations migrations
 RUN touch src/main.rs
 
 # Build for the target platform
-RUN if [ "$TARGETARCH" = "arm64" ] && [ "$BUILDARCH" != "arm64" ]; then \
+RUN NATIVE_ARCH=$(uname -m) && \
+    echo "DEBUG: TARGETARCH=${TARGETARCH} NATIVE_ARCH=${NATIVE_ARCH}" && \
+    if [ "$TARGETARCH" = "arm64" ] && [ "$NATIVE_ARCH" = "x86_64" ]; then \
+      echo ">>> CROSS-COMPILING for arm64" && \
       export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
              CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
              PKG_CONFIG_ALLOW_CROSS=1; \
       cargo build --release --target aarch64-unknown-linux-gnu && \
       cp target/aarch64-unknown-linux-gnu/release/ravecms /tmp/ravecms; \
     else \
+      echo ">>> NATIVE BUILD" && \
       cargo build --release && \
       cp target/release/ravecms /tmp/ravecms; \
     fi

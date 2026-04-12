@@ -18,8 +18,8 @@ services:
     container_name: ${CONTAINER_NAME}
     depends_on:
       - db
-    image: cartanza/ravecms:latest
-    # build: .
+    image: docker.io/cartanza/ravecms:latest
+    build: .
     init: true
     user: "1000:1000"
     # userns_mode: "keep-id"
@@ -33,7 +33,7 @@ services:
       - APP_ENV=${APP_ENV}
       - DATABASE_USER=${DATABASE_USER}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - DATABASE_HOST=db
+      - DATABASE_HOST=${DATABASE_HOST}
       - DATABASE_PORT=${DATABASE_PORT}
       - DATABASE_NAME=${DATABASE_NAME}
       - DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE}

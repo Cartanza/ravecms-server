@@ -1117,9 +1117,15 @@ async fn async_main() {
 
     // Wait for session store to be ready
     let session_store = session_handle.await.expect("Session store task panicked");
+    let ghost_url_for_secure = std::env::var("GHOST_URL").unwrap_or_default();
+    let use_secure_cookies = ghost_url_for_secure.starts_with("https://");
+    if !use_secure_cookies {
+        tracing::info!("GHOST_URL is not HTTPS — session cookies will NOT have the Secure flag");
+    }
+
     let session_layer = SessionManagerLayer::new(session_store)
         .with_name("ghost-members-ssr")
-        .with_secure(!is_dev)
+        .with_secure(use_secure_cookies)
         .with_same_site(SameSite::Lax)
         .with_expiry(Expiry::OnInactivity(session_time::Duration::days(30)))
         .with_signed(session_key);
