@@ -19,6 +19,8 @@ use std::sync::Arc;
 pub struct ProductFilters {
     pub page: Option<u32>,
     pub search: Option<String>,
+    pub sort_by: Option<String>,
+    pub sort_dir: Option<String>,
 }
 
 const ITEMS_PER_PAGE: u32 = 30;
@@ -32,18 +34,65 @@ pub async fn list_products(
     let search = filters.search.as_deref().unwrap_or("").trim();
     let offset = (page - 1) * ITEMS_PER_PAGE;
     
+    let sort_by = filters.sort_by.as_deref().unwrap_or("created_at");
+    let sort_dir = filters.sort_dir.as_deref().unwrap_or("desc");
+
     let service = AdminProductService::new(state.db.clone());
     let total_count = service.get_products_total(if search.is_empty() { None } else { Some(search) }).await.unwrap_or(0);
     let total_pages = if total_count == 0 { 1 } else { (total_count + ITEMS_PER_PAGE - 1) / ITEMS_PER_PAGE };
     
-    let products = service.get_products(ITEMS_PER_PAGE, offset, if search.is_empty() { None } else { Some(search) }).await.unwrap_or_default();
+    let products = service.get_products(
+        ITEMS_PER_PAGE,
+        offset,
+        if search.is_empty() { None } else { Some(search) },
+        Some(sort_by),
+        Some(sort_dir),
+    ).await.unwrap_or_default();
 
     let product_count = products.len();
+
+    let title_suffix = if search.is_empty() {
+        format!("({})", total_count)
+    } else {
+        format!("({} shown)", total_count)
+    };
+
+    // Toggle directions for each column header link
+    let next_name_dir = if sort_by == "name" || sort_by == "title" {
+        if sort_dir == "asc" { "desc" } else { "asc" }
+    } else {
+        "asc"
+    };
+
+    let next_type_dir = if sort_by == "type" {
+        if sort_dir == "asc" { "desc" } else { "asc" }
+    } else {
+        "asc"
+    };
+
+    let next_status_dir = if sort_by == "status" {
+        if sort_dir == "asc" { "desc" } else { "asc" }
+    } else {
+        "asc"
+    };
+
+    let next_created_dir = if sort_by == "created_at" || sort_by == "created" {
+        if sort_dir == "asc" { "desc" } else { "asc" }
+    } else {
+        "asc"
+    };
 
     let mut base_params = vec![];
     if !search.is_empty() {
         base_params.push(format!("search={}", search));
     }
+    if let Some(ref sb) = filters.sort_by {
+        base_params.push(format!("sort_by={}", sb));
+    }
+    if let Some(ref sd) = filters.sort_dir {
+        base_params.push(format!("sort_dir={}", sd));
+    }
+    
     let base_url = if base_params.is_empty() {
         "/ghost/commerce/products".to_string()
     } else {
@@ -52,6 +101,7 @@ pub async fn list_products(
 
     let prev_url = if page > 1 {
         let mut params = base_params.clone();
+        // Remove existing page if any
         params.push(format!("page={}", page - 1));
         Some(format!("/ghost/commerce/products?{}", params.join("&")))
     } else {
@@ -90,6 +140,17 @@ pub async fn list_products(
         "next_url": next_url,
         "page_numbers": page_numbers,
         "base_url": base_url,
+        "title_suffix": title_suffix,
+        "sort_by": sort_by,
+        "sort_dir": sort_dir,
+        "next_name_dir": next_name_dir,
+        "next_type_dir": next_type_dir,
+        "next_status_dir": next_status_dir,
+        "next_created_dir": next_created_dir,
+        "is_sort_name": sort_by == "name" || sort_by == "title",
+        "is_sort_type": sort_by == "type",
+        "is_sort_status": sort_by == "status",
+        "is_sort_created": sort_by == "created_at" || sort_by == "created",
     });
 
     let is_htmx = headers.contains_key("hx-request");
@@ -292,3 +353,70 @@ async fn fetch_product_edit_data(state: &AppState, id: &str) -> serde_json::Valu
          ).into_response(),
      }
  }
+
+pub async fn delete_product(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let service = AdminProductService::new(state.db.clone());
+
+    match service.delete_product(&id).await {
+        Ok(deleted) => {
+            let mut headers = HeaderMap::new();
+            if deleted {
+                headers.insert("HX-Redirect", "/ghost/commerce/products".parse().unwrap());
+            } else {
+                headers.insert("HX-Redirect", format!("/ghost/commerce/products/{}", id).parse().unwrap());
+            }
+            (StatusCode::NO_CONTENT, headers).into_response()
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to delete product: {}", e),
+        ).into_response(),
+    }
+}
+
+pub async fn publish_product(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let service = AdminProductService::new(state.db.clone());
+
+    match service.publish_product(&id).await {
+        Ok(_) => {
+            let data = fetch_product_edit_data(&state, &id).await;
+            let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+            let mut response = Html(rendered).into_response();
+            response.headers_mut().insert("HX-Trigger", "productUpdated".parse().unwrap());
+            response
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to publish product: {}", e),
+        ).into_response(),
+    }
+}
+
+pub async fn unpublish_product(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let service = AdminProductService::new(state.db.clone());
+
+    match service.unpublish_product(&id).await {
+        Ok(_) => {
+            let data = fetch_product_edit_data(&state, &id).await;
+            let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+            let mut response = Html(rendered).into_response();
+            response.headers_mut().insert("HX-Trigger", "productUpdated".parse().unwrap());
+            response
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to unpublish product: {}", e),
+        ).into_response(),
+    }
+}
+
+

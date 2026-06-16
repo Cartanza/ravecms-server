@@ -42,7 +42,7 @@ pub fn validate_integrity_token(token: &str, secret: &str) -> bool {
         HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC can take key of any size");
     mac.update(message.as_bytes());
     let result = mac.finalize();
-    let expected_hmac = hex::encode(result.into_bytes());
+    let expected_hmac = data_encoding::HEXLOWER.encode(&result.into_bytes());
 
     expected_hmac == candidate_hmac
 }

@@ -175,3 +175,27 @@ pub async fn update_discount(
             .into_response(),
     }
 }
+
+pub async fn delete_discount(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let discount_service = DiscountService::new(state.db.clone());
+
+    match discount_service.delete_discount(&id).await {
+        Ok(deleted) => {
+            let mut headers = HeaderMap::new();
+            if deleted {
+                headers.insert("HX-Redirect", "/ghost/commerce/discounts".parse().unwrap());
+            } else {
+                headers.insert("HX-Redirect", format!("/ghost/commerce/discounts/{}", id).parse().unwrap());
+            }
+            (StatusCode::NO_CONTENT, headers).into_response()
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to delete discount: {}", e),
+        ).into_response(),
+    }
+}
+

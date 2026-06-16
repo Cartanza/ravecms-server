@@ -77,7 +77,7 @@ async fn browse_products(
         // For simplicity now, let's just fetch basic variant data
         let variants_raw = sqlx::query!(
             r#"
-            SELECT id, price, inventory_quantity, inventory_policy, sku, starts_at, ends_at, location
+            SELECT id, price, inventory_quantity, inventory_policy, sku, starts_at, ends_at, location, image_src
             FROM cartanza_variants
             WHERE products_id = ?
             "#,
@@ -101,6 +101,7 @@ async fn browse_products(
                 starts_at: v.starts_at,
                 ends_at: v.ends_at,
                 location: v.location,
+                image_src: v.image_src,
             });
         }
 
@@ -151,7 +152,7 @@ async fn read_product(
 
             let variants_raw = sqlx::query!(
                 r#"
-                SELECT id, price, inventory_quantity, inventory_policy, sku, starts_at, ends_at, location
+                SELECT id, price, inventory_quantity, inventory_policy, sku, starts_at, ends_at, location, image_src
                 FROM cartanza_variants
                 WHERE products_id = ?
                 "#,
@@ -175,6 +176,7 @@ async fn read_product(
                     starts_at: v.starts_at,
                     ends_at: v.ends_at,
                     location: v.location,
+                    image_src: v.image_src,
                 });
             }
 

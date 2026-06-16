@@ -48,7 +48,7 @@ pub async fn auth_admin_api(
     let csrf_stored: String = match session.get::<String>("csrf_token").await.unwrap_or(None) {
         Some(token) => token,
         None => {
-            let new_token = hex::encode(rand::random::<[u8; 32]>());
+            let new_token = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 32]>());
             let _ = session.insert("csrf_token", &new_token).await;
             new_token
         }
@@ -117,7 +117,7 @@ pub async fn auth_admin_api(
                         .await;
 
                     if let Ok(Some(api_key)) = api_key_result {
-                        let secret_bytes = match hex::decode(&api_key.secret) {
+                        let secret_bytes = match data_encoding::HEXLOWER.decode(api_key.secret.as_bytes()) {
                             Ok(b) => b,
                             Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(), 
                         };

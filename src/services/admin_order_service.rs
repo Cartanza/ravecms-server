@@ -152,7 +152,7 @@ impl AdminOrderService {
         sqlx::query_as!(
             CartanzaOrder,
             r#"
-            SELECT o.id, o.customers_id, o.currencies_id, c.iso_code as currency_iso_code, o.cancelled, o.requires_shipping, o.financial_status, o.fulfillment_status, o.total_price, o.tax_price, o.subtotal_price, o.shipping_price, o.total_refunded_amount, o.total_weight, o.order_discount, o.total_discount, o.original_total_price, o.shipping_methods, o.charges, o.note, o.stripe_client_secret, o.token, o.stripe_payment_intent, o.cancel_reason, o.cancelled_at, o.created_at, o.updated_at, o.rsvp_status
+            SELECT o.id, o.customers_id, o.currencies_id, c.iso_code as currency_iso_code, o.cancelled, o.requires_shipping, o.financial_status, o.fulfillment_status, o.total_price, o.tax_price, o.subtotal_price, o.shipping_price, o.total_refunded_amount, o.total_weight, o.order_discount, o.total_discount, o.original_total_price, o.shipping_methods, o.charges, o.note, o.stripe_client_secret, o.token, o.stripe_payment_intent, o.cancel_reason, o.cancelled_at, o.created_at, o.updated_at, o.rsvp_status, o.pod_provider, o.pod_external_order_id, o.pod_status
             FROM cartanza_orders o
             LEFT JOIN cartanza_currencies c ON o.currencies_id = c.id
             ORDER BY o.created_at DESC
@@ -169,7 +169,7 @@ impl AdminOrderService {
         sqlx::query_as!(
             CartanzaOrder,
             r#"
-            SELECT o.id, o.customers_id, o.currencies_id, c.iso_code as currency_iso_code, o.cancelled, o.requires_shipping, o.financial_status, o.fulfillment_status, o.total_price, o.tax_price, o.subtotal_price, o.shipping_price, o.total_refunded_amount, o.total_weight, o.order_discount, o.total_discount, o.original_total_price, o.shipping_methods, o.charges, o.note, o.stripe_client_secret, o.token, o.stripe_payment_intent, o.cancel_reason, o.cancelled_at, o.created_at, o.updated_at, o.rsvp_status
+            SELECT o.id, o.customers_id, o.currencies_id, c.iso_code as currency_iso_code, o.cancelled, o.requires_shipping, o.financial_status, o.fulfillment_status, o.total_price, o.tax_price, o.subtotal_price, o.shipping_price, o.total_refunded_amount, o.total_weight, o.order_discount, o.total_discount, o.original_total_price, o.shipping_methods, o.charges, o.note, o.stripe_client_secret, o.token, o.stripe_payment_intent, o.cancel_reason, o.cancelled_at, o.created_at, o.updated_at, o.rsvp_status, o.pod_provider, o.pod_external_order_id, o.pod_status
             FROM cartanza_orders o
             LEFT JOIN cartanza_currencies c ON o.currencies_id = c.id
             WHERE o.id = ? OR o.token = ?
@@ -255,7 +255,7 @@ impl AdminOrderService {
             .execute(&self.db)
             .await?;
         } else {
-            let id = nanoid::nanoid!(24);
+            let id = crate::models::generate_object_id();
             sqlx::query!(
                 "INSERT INTO cartanza_order_addresses (id, orders_id, type, first_name, last_name, company, address1, address2, city, state, country, zip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())",
                 id, order_id, address_type, first_name, last_name, company, address1, address2, city, state, country, zip

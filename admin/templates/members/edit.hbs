@@ -55,7 +55,7 @@
                     </ul>
                 </div>
                 <button type="button" class="gh-btn gh-btn-primary"
-                    hx-post="/ghost/members/{{member.id}}/edit"
+                    hx-post="/ghost/members/{{#if member.id}}{{member.id}}{{else}}new{{/if}}/edit"
                     hx-include="#member-form"
                     hx-target=".site-content">
                     <span>Save</span>

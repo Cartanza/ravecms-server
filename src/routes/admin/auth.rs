@@ -136,7 +136,7 @@ fn generate_reset_token(email: &str, name: &str, password_hash: &str, db_hash: &
     let mut mac = HmacSha256::new_from_slice(key.as_bytes())
         .expect("HMAC can take key of any size");
     mac.update(payload.as_bytes());
-    let hmac_result = hex::encode(mac.finalize().into_bytes());
+    let hmac_result = data_encoding::HEXLOWER.encode(&mac.finalize().into_bytes());
     let token_str = format!("{}|{}|{}|{}", email, expires, name, hmac_result);
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token_str.as_bytes())
 }
@@ -161,7 +161,7 @@ fn verify_reset_token(email: &str, expires: i64, hmac_hex: &str, password_hash: 
     let mut mac = HmacSha256::new_from_slice(key.as_bytes())
         .expect("HMAC can take key of any size");
     mac.update(payload.as_bytes());
-    let expected = hex::encode(mac.finalize().into_bytes());
+    let expected = data_encoding::HEXLOWER.encode(&mac.finalize().into_bytes());
     expected == hmac_hex
 }
 

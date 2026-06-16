@@ -18,7 +18,6 @@ use serde_json::{json};
 use crate::models::AppState;
 use std::sync::Arc;
 use serde::Deserialize;
-use uuid::Uuid;
 use chrono::Utc;
 use axum::http::StatusCode;
 
@@ -64,7 +63,7 @@ async fn add_webhook(
     }
 
     let input = &payload.webhooks[0];
-    let id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let id = crate::models::generate_object_id();
     let now = Utc::now().naive_utc();
 
     let result = sqlx::query!(

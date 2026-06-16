@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 pub async fn get_order(state: &AppState, token: &str) -> Option<FullOrder> {
     let order = match sqlx::query_as::<_, CartanzaOrder>(
-        "SELECT id, customers_id, currencies_id, cancelled, requires_shipping, financial_status, fulfillment_status, total_price, tax_price, subtotal_price, shipping_price, total_refunded_amount, total_weight, order_discount, total_discount, original_total_price, shipping_methods, charges, note, stripe_client_secret, token, stripe_payment_intent, cancel_reason, cancelled_at, created_at, updated_at, rsvp_status FROM cartanza_orders WHERE token = ?"
+        "SELECT id, customers_id, currencies_id, cancelled, requires_shipping, financial_status, fulfillment_status, total_price, tax_price, subtotal_price, shipping_price, total_refunded_amount, total_weight, order_discount, total_discount, original_total_price, shipping_methods, charges, note, stripe_client_secret, token, stripe_payment_intent, cancel_reason, cancelled_at, created_at, updated_at, rsvp_status, pod_provider, pod_external_order_id, pod_status FROM cartanza_orders WHERE token = ?"
     )
     .bind(token)
     .fetch_optional(&state.db)
@@ -142,6 +142,9 @@ pub async fn get_order(state: &AppState, token: &str) -> Option<FullOrder> {
         stripe_payment_intent: order.stripe_payment_intent,
         total_weight: order.total_weight.unwrap_or(0),
         total_discount: order.total_discount.unwrap_or(0),
+        pod_provider: order.pod_provider,
+        pod_external_order_id: order.pod_external_order_id,
+        pod_status: order.pod_status,
     })
 }
 

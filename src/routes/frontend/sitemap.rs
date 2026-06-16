@@ -35,16 +35,7 @@ fn format_date_iso(date: Option<NaiveDateTime>) -> String {
 }
 
 pub async fn sitemap_index(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let site_url = if let Ok(url) = std::env::var("GHOST_URL") {
-        url
-    } else {
-        state
-            .settings
-            .get_string("url")
-            .await
-            .unwrap_or(Some("http://localhost:3000".to_string()))
-            .unwrap_or("http://localhost:3000".to_string())
-    };
+    let site_url = crate::helpers::get_site_url();
     let site_url = site_url.trim_end_matches('/').to_string();
 
     // We need last modified dates for each resource type to be accurate
@@ -138,16 +129,7 @@ pub async fn sitemap_resource(
     State(state): State<Arc<AppState>>,
     Path(resource_type): Path<String>,
 ) -> Response {
-    let site_url = if let Ok(url) = std::env::var("GHOST_URL") {
-        url
-    } else {
-        state
-            .settings
-            .get_string("url")
-            .await
-            .unwrap_or(Some("http://localhost:3000".to_string()))
-            .unwrap_or("http://localhost:3000".to_string())
-    };
+    let site_url = crate::helpers::get_site_url();
     let site_url = site_url.trim_end_matches('/').to_string();
 
     let commerce_enabled = state
@@ -238,7 +220,13 @@ async fn generate_products_sitemap(state: &AppState, site_url: &str) -> String {
         site_url,
         rows.into_iter().map(|r| {
             let url = format!("{}/products/{}", site_url, r.slug);
-            let img = r.feature_image.map(|i| format!("/content/images/products/{}", i));
+            let img = r.feature_image.map(|i| {
+                if i.starts_with("http://") || i.starts_with("https://") {
+                    i
+                } else {
+                    format!("/content/images/products/{}", i)
+                }
+            });
             (url, Some(r.created_at), img)
         }),
     )
@@ -256,7 +244,13 @@ async fn generate_collections_sitemap(state: &AppState, site_url: &str) -> Strin
         site_url,
         rows.into_iter().map(|r| {
             let url = format!("{}/collections/{}", site_url, r.slug);
-            let img = if r.image_src.is_empty() { None } else { Some(format!("/content/images/products/{}", r.image_src)) };
+            let img = if r.image_src.is_empty() { 
+                None 
+            } else if r.image_src.starts_with("http://") || r.image_src.starts_with("https://") {
+                Some(r.image_src)
+            } else { 
+                Some(format!("/content/images/products/{}", r.image_src)) 
+            };
             (url, Some(r.created_at), img)
         }),
     )
@@ -369,3 +363,4 @@ mod tests {
         assert!(xml.ends_with("</urlset>"));
     }
 }
+

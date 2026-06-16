@@ -9,7 +9,6 @@ use std::path::{Path, PathBuf};
 use tokio::fs;
 use anyhow::{Result, anyhow};
 use serde::{Serialize, Deserialize};
-use async_recursion::async_recursion;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ThemeFile {
@@ -39,9 +38,9 @@ impl ThemeStorage {
         self.read_dir_recursive(&theme_path, "").await
     }
 
-    #[async_recursion]
-    async fn read_dir_recursive(&self, full_path: &Path, relative_path: &str) -> Result<Vec<ThemeFile>> {
-        let mut entries = fs::read_dir(full_path).await?;
+    fn read_dir_recursive<'a>(&'a self, full_path: &'a Path, relative_path: &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<ThemeFile>>> + Send + 'a>> {
+        Box::pin(async move {
+            let mut entries = fs::read_dir(full_path).await?;
         let mut files = Vec::new();
 
         while let Some(entry) = entries.next_entry().await? {
@@ -92,6 +91,7 @@ impl ThemeStorage {
         });
 
         Ok(files)
+        })
     }
 
     pub async fn read_file(&self, theme_name: &str, file_path: &str) -> Result<String> {

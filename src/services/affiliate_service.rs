@@ -106,7 +106,7 @@ impl AffiliateService {
     }
 
     pub async fn create_affiliate(&self, input: AffiliateInput) -> Result<String, sqlx::Error> {
-        let id = uuid::Uuid::new_v4().to_string();
+        let id = crate::models::generate_object_id();
 
         sqlx::query!(
             r#"
@@ -227,7 +227,7 @@ impl AffiliateService {
     }
 
     pub async fn create_payout(&self, affiliate_id: &str, amount: i32, method: &str, notes: Option<String>) -> Result<(), sqlx::Error> {
-        let id = nanoid::nanoid!(24);
+        let id = crate::models::generate_object_id();
         sqlx::query!(
             "INSERT INTO cartanza_affiliate_payouts (id, affiliates_id, amount, status, created_at, payment_method, notes) VALUES (?, ?, ?, 'processed', NOW(), ?, ?)",
             id, affiliate_id, amount, method, notes

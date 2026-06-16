@@ -19,10 +19,9 @@ use serde_json::{json};
 use crate::models::AppState;
 use std::sync::Arc;
 use serde::Deserialize;
-use uuid::Uuid;
 use chrono::Utc;
 use axum::http::StatusCode;
-use hex;
+
 use rand::{thread_rng, RngCore};
 
 pub fn routes() -> Router<Arc<AppState>> {
@@ -82,7 +81,7 @@ async fn add_integration(
     }
 
     let input = &payload.integrations[0];
-    let integration_id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let integration_id = crate::models::generate_object_id();
     let slug = input.name.to_lowercase().replace(" ", "-");
     let now = Utc::now().naive_utc();
     let r#type = input.r#type.clone().unwrap_or_else(|| "custom".to_string());
@@ -106,8 +105,8 @@ async fn add_integration(
     // Generate Content API key
     let mut content_secret = [0u8; 13];
     thread_rng().fill_bytes(&mut content_secret);
-    let content_secret_hex = hex::encode(content_secret);
-    let content_key_id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let content_secret_hex = data_encoding::HEXLOWER.encode(&content_secret);
+    let content_key_id = crate::models::generate_object_id();
 
     let _ = sqlx::query!(
         "INSERT INTO api_keys (id, type, secret, integration_id, created_at, created_by) VALUES (?, 'content', ?, ?, ?, ?)",
@@ -119,8 +118,8 @@ async fn add_integration(
     // Generate Admin API key
     let mut admin_secret = [0u8; 32];
     thread_rng().fill_bytes(&mut admin_secret);
-    let admin_secret_hex = hex::encode(admin_secret);
-    let admin_key_id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let admin_secret_hex = data_encoding::HEXLOWER.encode(&admin_secret);
+    let admin_key_id = crate::models::generate_object_id();
 
     let _ = sqlx::query!(
         "INSERT INTO api_keys (id, type, secret, integration_id, created_at, created_by) VALUES (?, 'admin', ?, ?, ?, ?)",

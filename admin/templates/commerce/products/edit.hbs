@@ -1,4 +1,50 @@
 <style>
+    .gh-member-actions-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        left: auto;
+        min-width: 200px;
+        padding: 6px 0;
+        list-style: none;
+        background: var(--main-bg-color, #fff);
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 8px 20px rgba(0,0,0,.15);
+        z-index: 1000;
+        margin: 0;
+    }
+    .gh-member-actions-menu.open {
+        display: block;
+    }
+    .gh-member-actions-menu li {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .gh-member-actions-menu li button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 8px 16px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--darkgrey, #333);
+        white-space: nowrap;
+    }
+    .gh-member-actions-menu li button:hover {
+        background: var(--whitegrey-l2, #f5f5f5);
+    }
+    .gh-member-actions-menu li button span.red {
+        color: #f50b23;
+    }
+    .gh-member-actions-menu li:last-child {
+        border-top: 1px solid var(--whitegrey, #eee);
+        margin-top: 4px;
+        padding-top: 4px;
+    }
     .gh-select-dropdown {
         position: absolute;
         z-index: 1000;
@@ -420,6 +466,50 @@
                 {{else}}
                 <span class="gh-badge gh-badge-draft mr2">Draft</span>
                 {{/if}}
+                <div class="gh-member-actions-dropdown mr2" style="position: relative; display: inline-block;">
+                    <button type="button" class="gh-btn gh-btn-icon icon-only gh-btn-action-icon"
+                        id="product-actions-toggle"
+                        title="Product Actions"
+                        onclick="document.getElementById('product-actions-menu').classList.toggle('open')">
+                        <span>
+                            <svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5;">
+                                <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                            </svg>
+                            <span class="hidden">Actions</span>
+                        </span>
+                    </button>
+                    <ul id="product-actions-menu" class="gh-member-actions-menu dropdown-menu dropdown-triangle-top-right">
+                        {{#if product.published_at}}
+                        <li>
+                            <button type="button" class="mr2"
+                                data-test-button="unpublish-product"
+                                hx-post="/ghost/commerce/products/{{product.id}}/unpublish"
+                                hx-target=".site-content">
+                                <span>Unpublish product</span>
+                            </button>
+                        </li>
+                        {{else}}
+                        <li>
+                            <button type="button" class="mr2"
+                                data-test-button="publish-product"
+                                hx-post="/ghost/commerce/products/{{product.id}}/publish"
+                                hx-target=".site-content">
+                                <span>Publish product</span>
+                            </button>
+                        </li>
+                        {{/if}}
+                        <li>
+                            <button type="button" class="mr2"
+                                data-test-button="delete-product"
+                                hx-delete="/ghost/commerce/products/{{product.id}}"
+                                hx-confirm="Permanently delete {{product.title}}? (Note: If this product has placed orders, it will be unpublished instead of deleted.)"
+                                hx-target="body">
+                                <span class="red">Delete product</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
                 <button type="button" class="gh-btn gh-btn-primary" id="save-product-btn" onclick="saveProduct()">
                     <span>Save</span>
                 </button>
@@ -527,7 +617,7 @@
                         <div class="gh-product-images-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
                             {{#foreach images}}
                             <div class="gh-product-image-item" style="position: relative;">
-                                <img src="/content/images/products/{{src}}" alt="{{alt}}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 4px;">
+                                <img src="{{product_image_url src}}" alt="{{alt}}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 4px;">
                                 <button class="image-action image-delete" type="button" onclick="deleteProductImage(event, '{{id}}')" title="Delete image">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                 </button>
@@ -1042,7 +1132,7 @@
         const deleteBtn = document.getElementById('modal-variant-delete-btn');
         
         if (v.image_src) {
-            previewEl.src = '/content/images/products/' + v.image_src;
+            previewEl.src = (v.image_src && v.image_src.startsWith('http')) ? v.image_src : '/content/images/products/' + (v.image_src || '');
             previewEl.style.display = 'block';
             placeholderEl.style.display = 'none';
             deleteBtn.style.display = 'flex';
@@ -1654,6 +1744,15 @@ window.closeDirtyModal = function() {
              setupDropdown(productVendorsDropdown, productVendorsInput, productVendorsHidden, productVendorsData);
          }
 
-         init();
-     })();
-  </script>
+         // Close actions dropdown on clicking outside
+         document.addEventListener('click', function(e) {
+             const dropdown = document.getElementById('product-actions-menu');
+             const toggle = document.getElementById('product-actions-toggle');
+             if (dropdown && toggle && !toggle.contains(e.target) && !dropdown.contains(e.target)) {
+                 dropdown.classList.remove('open');
+             }
+         });
+
+          init();
+      })();
+   </script>

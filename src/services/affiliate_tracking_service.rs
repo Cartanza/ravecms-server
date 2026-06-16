@@ -31,7 +31,7 @@ impl AffiliateTrackingService {
             None => return Err("Affiliate not found".to_string()),
         };
 
-        let id = nanoid::nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         sqlx::query!(

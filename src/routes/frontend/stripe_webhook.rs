@@ -15,6 +15,7 @@ use axum::{
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tracing;
+use crate::services::fulfillment::fulfill_order;
 
 pub async fn stripe_webhook(
     AxumState(state): AxumState<Arc<AppState>>,
@@ -92,7 +93,7 @@ fn verify_signature(payload: &str, signature: &str, secret: &str) -> bool {
     mac.update(signed_payload.as_bytes());
     let result = mac.finalize();
 
-    let expected_sig = hex::encode(result.into_bytes());
+    let expected_sig = data_encoding::HEXLOWER.encode(&result.into_bytes());
     
     if expected_sig == sig {
         return true;
@@ -186,6 +187,9 @@ async fn handle_payment_intent_succeeded(state: &Arc<AppState>, data: &Value) ->
         .bind(&order_id)
         .execute(&state.db)
         .await?;
+
+    // Note: POD fulfillment is triggered in handle_charge_succeeded to ensure 
+    // all payment and billing info is fully recorded first.
 
     let order = get_order_with_relations(state, &order_id).await;
     
@@ -349,7 +353,7 @@ async fn handle_charge_succeeded(state: &Arc<AppState>, data: &Value) -> Result<
     sqlx::query(
         "INSERT INTO cartanza_order_addresses (id, orders_id, first_name, last_name, address1, address2, city, state, country, zip, type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'billing', NOW())"
     )
-    .bind(nanoid::nanoid!(24))
+    .bind(crate::models::generate_object_id())
     .bind(&order_id)
     .bind(&first_name)
     .bind(&last_name)
@@ -394,6 +398,11 @@ async fn handle_charge_succeeded(state: &Arc<AppState>, data: &Value) -> Result<
 
     tracing::info!(order_id = %order_id, charge_id = %charge_id, amount = amount, "Charge recorded successfully");
     
+    // Trigger POD Fulfillment
+    if let Err(e) = fulfill_order(state, &order_id).await {
+        tracing::error!("Failed to trigger POD fulfillment for order {}: {:?}", order_id, e);
+    }
+
     // Handle affiliate conversion during charge recording
     let affiliate_code = data.get("metadata")
         .and_then(|m| m.get("affiliate_code"))
@@ -459,6 +468,57 @@ async fn handle_charge_refunded(state: &Arc<AppState>, data: &Value) -> Result<(
         .execute(&state.db)
         .await?;
 
+    // --- POD Cancellation Integration (Phase 5) ---
+    // Check if this is a POD order and attempt to cancel it
+    let pod_order = sqlx::query!(
+        "SELECT pod_provider, pod_external_order_id, pod_status FROM cartanza_orders WHERE id = ?",
+        order_id
+    )
+    .fetch_optional(&state.db)
+    .await?;
+
+    if let Some(row) = pod_order {
+        if let (Some(provider_name), Some(external_id)) = (row.pod_provider, row.pod_external_order_id) {
+            // Only attempt cancellation if not already shipped or delivered
+            let current_status = row.pod_status.unwrap_or_default();
+            if current_status != "shipped" && current_status != "delivered" {
+                if let Some(provider) = state.fulfillment.get(&provider_name) {
+                    tracing::info!(order_id, provider_name, external_id, "Attempting to cancel POD order due to refund");
+                    match provider.cancel_order(&external_id).await {
+                        Ok(true) => {
+                            tracing::info!(order_id, "Successfully canceled POD order on provider side");
+                            sqlx::query!(
+                                "UPDATE cartanza_orders SET pod_status = 'canceled', updated_at = NOW() WHERE id = ?",
+                                order_id
+                            )
+                            .execute(&state.db)
+                            .await?;
+                        },
+                        Ok(false) => {
+                            tracing::warn!(order_id, "Provider refused to cancel order (it may already be in production)");
+                            // Notify staff that manual intervention is needed
+                            crate::services::staff_notifications::notify_fulfillment_error(
+                                state,
+                                &order_id,
+                                "Refund issued but POD order could not be canceled (already in production or shipped). Manual intervention required."
+                            ).await;
+                        },
+                        Err(e) => {
+                            tracing::error!(order_id, error = %e, "Failed to call provider cancel_order");
+                            crate::services::staff_notifications::notify_fulfillment_error(
+                                state,
+                                &order_id,
+                                &format!("Refund issued but POD cancellation failed: {}", e)
+                            ).await;
+                        }
+                    }
+                }
+            } else {
+                tracing::info!(order_id, current_status, "Order cannot be canceled because it is already {}", current_status);
+            }
+        }
+    }
+
     let order = get_order_with_relations(state, &order_id).await;
     
     if let Some(order_data) = order {
@@ -514,7 +574,7 @@ async fn handle_affiliate_conversion(
         let _ = sqlx::query(
             "INSERT INTO cartanza_affiliate_conversions (id, affiliates_id, orders_id, member_id, commission_amount, status, created_at) VALUES (?, ?, ?, ?, ?, 'approved', NOW())"
         )
-        .bind(nanoid::nanoid!(24))
+        .bind(crate::models::generate_object_id())
         .bind(&affiliate_id)
         .bind(order_id)
         .bind(member_id)
@@ -781,7 +841,7 @@ async fn handle_checkout_subscription(state: &Arc<AppState>, data: &Value) -> Re
         tracing::info!(member_id = %member_id, "Existing member found");
     } else {
         // Create new member
-        member_id = nanoid::nanoid!(24);
+        member_id = crate::models::generate_object_id();
         let member_uuid = uuid::Uuid::new_v4().to_string();
         let transient_id = uuid::Uuid::new_v4().to_string();
         let now = Utc::now().naive_utc();
@@ -813,7 +873,7 @@ async fn handle_checkout_subscription(state: &Arc<AppState>, data: &Value) -> Re
     .await?;
 
     if existing_link.is_none() {
-        let link_id = nanoid::nanoid!(24);
+        let link_id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
         sqlx::query(
             "INSERT INTO members_stripe_customers (id, member_id, customer_id, name, email, created_at, updated_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
@@ -884,7 +944,7 @@ async fn handle_checkout_subscription(state: &Arc<AppState>, data: &Value) -> Re
         .unwrap_or_default();
 
         for nl in &newsletters {
-            let nl_link_id = nanoid::nanoid!(24);
+            let nl_link_id = crate::models::generate_object_id();
             sqlx::query(
                 "INSERT IGNORE INTO members_newsletters (id, member_id, newsletter_id) VALUES (?, ?, ?)"
             )
@@ -1175,7 +1235,7 @@ async fn handle_subscription_event(state: &Arc<AppState>, data: &Value) -> Resul
         }
     } else {
         // INSERT new subscription
-        let sub_id = nanoid::nanoid!(24);
+        let sub_id = crate::models::generate_object_id();
 
         sqlx::query(
             "INSERT INTO members_stripe_customers_subscriptions
@@ -1427,7 +1487,7 @@ async fn get_order_with_relations(state: &Arc<AppState>, order_id: &str) -> Opti
     }
 
     let items: Vec<ItemEmailData> = sqlx::query_as::<_, OrderItem>(
-        "SELECT id, orders_id, products_id, variants_id, quantity, final_price, unit_price, original_price, fullfillment, product, variant, digital, downloads FROM cartanza_order_items WHERE orders_id = ?"
+        "SELECT id, orders_id, products_id, variants_id, quantity, final_price, unit_price, original_price, fullfillment, product, variant, digital, downloads, pod_line_item_status, pod_tracking_number, pod_tracking_carrier, pod_external_variant_id FROM cartanza_order_items WHERE orders_id = ?"
     )
     .bind(order_id)
     .fetch_all(&state.db)
@@ -1693,14 +1753,14 @@ struct DiscountEmailData {
 
 async fn get_email_site_data(state: &Arc<AppState>) -> serde_json::Value {
     let site_title = state.settings.get_string("title").await.ok().flatten().unwrap_or_else(|| "Cartanza".to_string());
-    let site_url = state.settings.get_string("site_url").await.ok().flatten().unwrap_or_else(|| "https://cartanza.com".to_string());
+    let ghost_url = std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
     let site_logo = state.settings.get_string("logo").await.ok().flatten();
     let accent_color = state.settings.get_string("accent_color").await.ok().flatten().unwrap_or_else(|| "#15171A".to_string());
     let support_address = state.settings.get_string("members_support_address").await.ok().flatten().unwrap_or_else(|| "".to_string());
 
     json!({
         "siteTitle": site_title,
-        "siteUrl": site_url,
+        "siteUrl": ghost_url,
         "siteLogo": site_logo,
         "accentColor": accent_color,
         "supportAddress": support_address,

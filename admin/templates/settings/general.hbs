@@ -45,16 +45,44 @@
     html.nightshift .admin-x-base .bg-grey-50 {
         background-color: var(--whitegrey-l2) !important;
     }
+
+    /* Global fix for switch visibility in dark mode */
+    html.nightshift button[role="switch"][data-state="checked"] {
+        background-color: #166534 !important; /* green-800 */
+        border: 1px solid #2fb344 !important;
+        box-shadow: 0 0 0 1px #166534;
+    }
+    button[role="switch"][data-state="checked"] {
+        background-color: #2fb344 !important; /* green-600 */
+        border: 1px solid #4ade80 !important;
+    }
+    button[role="switch"][data-state="checked"] span {
+        background-color: white !important;
+    }
 </style>
 <div class="admin-x-base admin-x-settings">
 <section class="gh-canvas">
 
     <section class="view-container">
+        <div class="mb-8 max-w-md relative flex w-full items-center" style="margin-top: 3em;">
+            <input
+                class="peer z-[1] h-9 w-full bg-transparent px-3 py-1.5 pl-9 text-sm placeholder:text-grey-500 dark:placeholder:text-grey-700 md:h-[38px] md:py-2 md:text-md dark:text-white rounded-lg"
+                id="settings-filter" placeholder="Filter settings..." type="text">
+            <div class="absolute left-3 z-[2] text-grey-500 pointer-events-none">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+            <div
+                class="absolute inset-0 rounded-lg border text-grey-300 transition-colors peer-hover:bg-grey-100 peer-focus:border-green peer-focus:bg-white peer-focus:shadow-[0_0_0_2px_rgba(48,207,67,.25)] dark:peer-hover:bg-grey-925 dark:peer-focus:bg-grey-950 border-transparent bg-grey-150 dark:bg-grey-900">
+            </div>
+        </div>
         <div class="mb-10[vh]">
-            <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 3em;">General</h2>
+            <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 1em;">General</h2>
             <div class="mb-10 flex flex-col gap-12">
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="title-and-description">
+                    data-testid="title-and-description"
+                    data-tags="title,description,site,identity,branding,publication">
                     <div class="absolute" id="general"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -117,7 +145,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="timezone">
+                    data-testid="timezone"
+                    data-tags="timezone,time,date,locale,site timezone,clock,zone">
                     <div class="absolute" id="timezone"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -161,7 +190,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="publication-language">
+                    data-testid="publication-language"
+                    data-tags="language,publication language,locale,translate,i18n,l10n">
                     <div class="absolute" id="publication-language"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -210,7 +240,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="metadata">
+                    data-testid="metadata"
+                    data-tags="metadata,meta,seo,meta data,search,google,facebook,twitter,cards,social">
                     <div class="absolute" id="metadata"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -311,7 +342,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="twitter">
+                    data-testid="twitter"
+                    data-tags="twitter,x,social,meta,card">
                     <div class="absolute" id="twitter"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -390,7 +422,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="facebook">
+                    data-testid="facebook"
+                    data-tags="facebook,social,meta,card">
                     <div class="absolute" id="facebook"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -477,7 +510,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="social-accounts">
+                    data-testid="social-accounts"
+                    data-tags="social,accounts,facebook,twitter,x,links">
                     <div class="absolute" id="social-accounts"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -540,7 +574,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="locksite">
+                    data-testid="locksite"
+                    data-tags="lock,password,site,private,locksite,privacy,members">
                     <div class="absolute" id="locksite"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -595,7 +630,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white justify-between undefined">
                                 <button type="button" role="switch" id="input-locksite-enabled" data-state="{{#if site.is_private}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80 min-w-[28px] h-4 w-7 order-2">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80 min-w-[28px] h-4 w-7 order-2 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if site.is_private}}checked{{else}}unchecked{{/if}}"
                                         class="h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -617,7 +652,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="users">
+                    data-testid="users"
+                    data-tags="users,owner,staff,authors,team,permissions,people,members">
                     <div class="absolute" id="staff"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -771,7 +807,8 @@
             <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 3em;">Design</h2>
             <div class="mb-10 flex flex-col gap-12">
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="design">
+                    data-testid="design"
+                    data-tags="design,branding,theme,colors,layout,appearance,logo">
                     <div class="absolute" id="design"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -789,7 +826,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="navigation">
+                    data-testid="navigation"
+                    data-tags="navigation,menus,links,header,footer,nav">
                     <div class="absolute" id="navigation"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -810,7 +848,8 @@
             <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 3em;">Email</h2>
             <div class="mb-10 flex flex-col">
                 <div class="mb-10 relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="enable-newsletters">
+                    data-testid="enable-newsletters"
+                    data-tags="newsletter,newsletters,email,subscribers,recipients,post">
                     <div class="absolute" id="enable-newsletters"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -831,7 +870,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-newsletter-sending-enabled" data-state="{{#unless (eq site.editor_default_email_recipients 'disabled')}}checked{{else}}unchecked{{/unless}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#unless (eq site.editor_default_email_recipients 'disabled')}}checked{{else}}unchecked{{/unless}}"
                                         class=" h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -906,7 +945,8 @@
                     </div>
                 </div>
                 <div class="mb-10 relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="mailgun">
+                    data-testid="mailgun"
+                    data-tags="mailgun,email,bulk,delivery,newsletter,api">
                     <div class="absolute" id="mailgun"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -980,7 +1020,8 @@
                         </div>
                     </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="smtp">
+                    data-testid="smtp"
+                    data-tags="smtp,email,mail,server,delivery,transactional">
                     <div class="absolute" id="smtp"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1064,7 +1105,8 @@
             <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 3em;">Members</h2>
             <div class="mb-10 flex flex-col gap-12">
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="access">
+                    data-testid="access"
+                    data-tags="access,members,subscription,signup,sign up,membership,portal">
                     <div class="absolute" id="members"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1152,7 +1194,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex shadow-sm undefined border-grey-250 dark:border-grey-925"
-                    data-testid="analytics">
+                    data-testid="analytics"
+                    data-tags="analytics,tracking,google,stats,metrics,visits,posthog,plausible">
                     <div class="absolute" id="analytics"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1175,7 +1218,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-analytics-track-opens" data-state="{{#if site.email_track_opens}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if site.email_track_opens}}checked{{else}}unchecked{{/if}}"
                                         class="h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1187,7 +1230,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-analytics-track-clicks" data-state="{{#if site.email_track_clicks}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if site.email_track_clicks}}checked{{else}}unchecked{{/if}}"
                                         class="h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1199,7 +1242,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-analytics-track-sources" data-state="{{#if site.members_track_sources}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if site.members_track_sources}}checked{{else}}unchecked{{/if}}"
                                         class="h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1211,7 +1254,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-analytics-outbound-link-tagging" data-state="{{#if site.outbound_link_tagging}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if site.outbound_link_tagging}}checked{{else}}unchecked{{/if}}"
                                         class="h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1244,7 +1287,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="tiers">
+                    data-testid="tiers"
+                    data-tags="tiers,stripe,membership,pricing,plans,subscription,billing,commerce">
                     <div class="absolute" id="tiers"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1290,7 +1334,8 @@
             <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 3em;">Growth</h2>
             <div class="mb-10 flex flex-col gap-12">
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="offers">
+                    data-testid="offers"
+                    data-tags="offers,coupons,discounts,stripe,promo,subscription,commerce">
                     <div class="absolute" id="offers"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1310,7 +1355,8 @@
                 </div>
             </div>
             <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex shadow-sm undefined border-grey-250 dark:border-grey-925"
-                data-testid="tips-and-donations">
+                data-testid="tips-and-donations"
+                data-tags="tips,donations,stripe,support,funding,commerce">
                 <div class="absolute" id="tips-and-donations"></div>
                 <div class="flex items-start justify-between gap-4">
                     <div>
@@ -1390,7 +1436,8 @@
             <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 3em;">Commerce</h2>
             <div class="mb-10 flex flex-col gap-12">
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex shadow-sm undefined border-grey-250 dark:border-grey-925"
-                    data-testid="commerce-general">
+                    data-testid="commerce-general"
+                    data-tags="commerce,currency,stripe,sales,checkout,billing,store">
                     <div class="absolute" id="commerce-general"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1411,7 +1458,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-commerce-enabled" data-state="{{#if @root.site.commerce_enabled}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if @root.site.commerce_enabled}}checked{{else}}unchecked{{/if}}"
                                         class=" h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1421,7 +1468,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-commerce-customer-accounts-required" data-state="{{#if @root.site.commerce_customer_accounts_enabled}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if @root.site.commerce_customer_accounts_enabled}}checked{{else}}unchecked{{/if}}"
                                         class=" h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1431,7 +1478,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-commerce-password-protected" data-state="{{#if @root.site.commerce_password_protected}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if @root.site.commerce_password_protected}}checked{{else}}unchecked{{/if}}"
                                         class=" h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1441,7 +1488,7 @@
                         <div>
                             <div class="group flex items-start gap-2 dark:text-white">
                                 <button type="button" role="switch" id="input-commerce-affiliates-enabled" data-state="{{#if @root.site.commerce_affiliates_enabled}}checked{{else}}unchecked{{/if}}"
-                                    class="data-[state=checked]:bg-black dark:data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7">
+                                    class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80  min-w-[28px] h-4 w-7 dark:border dark:border-green-400/50">
                                     <span data-state="{{#if @root.site.commerce_affiliates_enabled}}checked{{else}}unchecked{{/if}}"
                                         class=" h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
                                 </button>
@@ -1505,7 +1552,8 @@
             <h2 class="z-20 mb-px pb-10 text-3xl font-bold tracking-tighter" style="margin-top: 3em;">Advanced</h2>
             <div class="mb-10 flex flex-col gap-12">
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="migrationtools">
+                    data-testid="migrationtools"
+                    data-tags="migration,tools,import,export,wordpress,substack,content">
                     <div class="absolute" id="migration"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1603,7 +1651,8 @@
                 </div>
 
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="openai-settings">
+                    data-testid="openai-settings"
+                    data-tags="openai,ai,artificial intelligence,gpt,content,seo,generation">
                     <div class="absolute" id="openai"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1623,7 +1672,50 @@
                 </div>
 
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="api-keys">
+                    data-testid="printify-settings"
+                    data-tags="printify,merch,store,products,pod,fulfillment,e-commerce">
+                    <div class="absolute" id="printify"></div>
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h5 class="  md:text-lg">Printify settings</h5>
+                            <p
+                                class="mt-1 hidden max-w-md group-[.is-not-editing]/setting-group:!visible group-[.is-not-editing]/setting-group:!block md:!visible md:!block">
+                                Configure Printify API integration for print-on-demand fulfillment.</p>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-start rounded gap-2 -mr-1 mt-[-5px]">
+                                <button id="printify-settings-edit-button" class="cursor-pointer text-grey-900 dark:text-white dark:hover:bg-grey-900 hover:bg-grey-200 hover:text-black inline-flex items-center justify-center whitespace-nowrap rounded text-sm transition font-semibold h-7 px-3"
+                                    type="button"><span class="">Edit</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
+                    data-testid="printful-settings"
+                    data-tags="printful,merch,store,products,pod,fulfillment,e-commerce">
+                    <div class="absolute" id="printful"></div>
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h5 class="  md:text-lg">Printful settings</h5>
+                            <p
+                                class="mt-1 hidden max-w-md group-[.is-not-editing]/setting-group:!visible group-[.is-not-editing]/setting-group:!block md:!visible md:!block">
+                                Configure Printful API integration for print-on-demand fulfillment.</p>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-start rounded gap-2 -mr-1 mt-[-5px]">
+                                <button id="printful-settings-edit-button" class="cursor-pointer text-grey-900 dark:text-white dark:hover:bg-grey-900 hover:bg-grey-200 hover:text-black inline-flex items-center justify-center whitespace-nowrap rounded text-sm transition font-semibold h-7 px-3"
+                                    type="button"><span class="">Edit</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
+                    data-testid="api-keys"
+                    data-tags="api,keys,integrations,webhooks,developer,tokens,credentials">
                     <div class="absolute" id="apikeys"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1642,7 +1734,8 @@
                     </div>
                 </div>
                 <div class="relative flex-col gap-6 rounded-xl transition-all hover:border-grey-200 border p-5 hover:shadow-sm md:p-7 flex is-not-editing group/setting-group undefined border-grey-250 dark:border-grey-925"
-                    data-testid="code-injection">
+                    data-testid="code-injection"
+                    data-tags="code,injection,head,foot,javascript,css,scripts,custom">
                     <div class="absolute" id="codeinjection"></div>
                     <div class="flex items-start justify-between gap-4">
                         <div>
@@ -1668,6 +1761,8 @@
 {{> admin/templates/settings/invite_user_modal }}
 {{> admin/templates/settings/navigation_modal }}
 {{> admin/templates/settings/openai_modal }}
+{{> admin/templates/settings/printify_modal }}
+{{> admin/templates/settings/printful_modal }}
 {{> admin/templates/settings/apikeys_modal }}
 {{> admin/templates/settings/code_injection_modal }}
 
@@ -4398,6 +4493,629 @@
             }
         };
 
+        // Printify Modal Logic
+        const initPrintifyModal = () => {
+            const modal = document.getElementById('printify-modal');
+            const overlay = document.getElementById('printify-modal-overlay');
+            const content = document.getElementById('printify-modal-content');
+            const editBtn = document.getElementById('printify-settings-edit-button');
+            const closeBtnTop = document.getElementById('printify-modal-close-top');
+            const cancelBtn = document.getElementById('printify-modal-cancel');
+            const form = document.getElementById('printify-settings-form');
+            const toggleToken = document.getElementById('toggle-printify-token');
+            const tokenInput = document.getElementById('printify_api_token');
+            const validateBtn = document.getElementById('validate-printify-token');
+            const shopSelectorContainer = document.getElementById('shop-selector-container');
+            const shopSelect = document.getElementById('printify_shop_id');
+            const webhookStatusContainer = document.getElementById('printify-webhook-status');
+            const autoFulfillToggle = document.getElementById('printify_auto_fulfill_toggle');
+            const autoFulfillKnob = document.getElementById('printify_auto_fulfill_knob');
+            const autoFulfillInput = document.getElementById('printify_auto_fulfill');
+            const connectBtn = document.getElementById('register-printify-webhooks');
+
+            if (!modal || !editBtn) return;
+
+            if (modal.parentElement !== document.body) {
+                document.body.appendChild(modal);
+            }
+
+            const open = () => {
+                modal.classList.remove('hidden');
+                
+                const siteSettings = JSON.parse(document.getElementById('site-settings-json')?.value || '[]');
+                const getSettingValue = (key) => {
+                    const setting = siteSettings.find(s => s.key === key);
+                    return setting ? setting.value : null;
+                };
+
+                const savedToken = getSettingValue('printify_api_token');
+                const savedShopId = getSettingValue('printify_shop_id');
+                const savedSecret = getSettingValue('printify_webhook_secret');
+
+                if (tokenInput) tokenInput.value = savedToken || '';
+                
+                if (savedToken) {
+                    // If we have a saved token, maybe pre-fetch shops? 
+                    // Or just wait for them to click validate.
+                }
+
+                const autoFulfill = getSettingValue('printify_auto_fulfill') === 'true';
+                autoFulfillInput.value = autoFulfill ? 'true' : 'false';
+                autoFulfillToggle.setAttribute('data-state', autoFulfill ? 'checked' : 'unchecked');
+                autoFulfillKnob.setAttribute('data-state', autoFulfill ? 'checked' : 'unchecked');
+
+                if (savedShopId) {
+                    shopSelectorContainer.classList.remove('hidden');
+                    webhookStatusContainer.classList.remove('hidden');
+                    shopSelect.innerHTML = `<option value="${savedShopId}" selected>Saved Shop (${savedShopId})</option>`;
+                }
+
+                const statusEl = document.getElementById('webhook-secret-status');
+                if (savedSecret) {
+                    webhookStatusContainer.classList.remove('hidden');
+                    if (savedSecret.length > 8) {
+                        statusEl.innerText = 'Connected with secret: ' + savedSecret.substring(0, 4) + '...' + savedSecret.substring(savedSecret.length - 4);
+                    } else {
+                        statusEl.innerText = 'Connected (Secret managed by Printify)';
+                    }
+                    statusEl.classList.remove('italic');
+                    statusEl.classList.add('font-mono', 'text-green');
+                    connectBtn.querySelector('span').innerText = 'Reconnect';
+                } else if (savedShopId) {
+                    webhookStatusContainer.classList.remove('hidden');
+                    statusEl.innerText = 'Account selected. Ready to connect.';
+                    statusEl.classList.add('italic');
+                    statusEl.classList.remove('font-mono', 'text-green');
+                    connectBtn.querySelector('span').innerText = 'Reconnect';
+                }
+
+                const siteUrl = getSettingValue('site_url') || '';
+                const webhookWarning = document.getElementById('webhook-warning');
+                const isLocal = siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1');
+                const isNotHttps = !siteUrl.startsWith('https://');
+
+                if (isLocal || isNotHttps) {
+                    webhookWarning?.classList.remove('hidden');
+                    if (webhookWarning) {
+                        webhookWarning.innerHTML = `<strong>Important:</strong> Printify requires a publicly accessible <strong>HTTPS</strong> URL. ${isLocal ? '<br>Webhooks will not work on localhost without a tunnel (e.g. ngrok).' : ''}`;
+                    }
+                } else {
+                    webhookWarning?.classList.add('hidden');
+                }
+
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                    content.classList.remove('scale-95', 'opacity-0');
+                    content.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            };
+
+            const close = () => {
+                overlay.classList.add('opacity-0');
+                content.classList.remove('scale-100', 'opacity-100');
+                content.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            };
+
+            editBtn.onclick = open;
+            if (closeBtnTop) closeBtnTop.onclick = close;
+            if (cancelBtn) cancelBtn.onclick = close;
+            if (overlay) overlay.onclick = close;
+
+            if (toggleToken && tokenInput) {
+                toggleToken.onclick = () => {
+                    tokenInput.type = tokenInput.type === 'password' ? 'text' : 'password';
+                };
+            }
+
+            validateBtn.onclick = async () => {
+                const token = tokenInput.value.trim();
+                if (!token) return alert('Please enter an API token');
+
+                const loader = validateBtn.querySelector('.validate-loader');
+                validateBtn.disabled = true;
+                loader.classList.remove('hidden');
+
+                try {
+                    const res = await fetch('/ghost/api/admin/fulfillment/printify/accounts', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ token: token })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.accounts.length > 0) {
+                        // Populate dropdown
+                        shopSelect.innerHTML = '';
+                        data.accounts.forEach(account => {
+                            const opt = document.createElement('option');
+                            opt.value = account.id;
+                            opt.innerText = account.title + ' (' + account.id + ')';
+                            shopSelect.appendChild(opt);
+                        });
+                        
+                        shopSelectorContainer.classList.remove('hidden');
+                        webhookStatusContainer.classList.remove('hidden');
+                        if (window.showToast) window.showToast('Token validated. Please select a shop.', 'success');
+                    } else {
+                        alert('No shops found for this token.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Failed to validate token.');
+                } finally {
+                    validateBtn.disabled = false;
+                    loader.classList.add('hidden');
+                }
+            };
+
+            connectBtn.onclick = async () => {
+                const shopId = shopSelect.value;
+                if (!shopId) return alert('Please select a shop first.');
+
+                const loader = connectBtn.querySelector('.connect-loader');
+                connectBtn.disabled = true;
+                loader.classList.remove('hidden');
+
+                try {
+                    // First save the token and shop ID so the registration works
+                    const settings = [
+                        { key: 'printify_api_token', value: tokenInput.value },
+                        { key: 'printify_shop_id', value: shopId }
+                    ];
+                    await fetch('/ghost/api/admin/settings', {
+                        method: 'PUT',
+                        body: JSON.stringify({ settings: settings }),
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    
+                    // Update local settings cache
+                    const siteSettingsEl = document.getElementById('site-settings-json');
+                    if (siteSettingsEl) {
+                        const currentSettings = JSON.parse(siteSettingsEl.value || '[]');
+                        settings.forEach(s => {
+                            const idx = currentSettings.findIndex(cs => cs.key === s.key);
+                            if (idx > -1) currentSettings[idx].value = s.value;
+                            else currentSettings.push(s);
+                        });
+                        siteSettingsEl.value = JSON.stringify(currentSettings);
+                    }
+
+                    const res = await fetch('/ghost/api/admin/fulfillment/printify/register', { method: 'POST' });
+                    const data = await res.json();
+                    if (data.success) {
+                        if (window.showToast) window.showToast('Connected to Printify successfully', 'success');
+                        const results = data.results;
+                        if (results && results.length > 0) {
+                            const statusEl = document.getElementById('webhook-secret-status');
+                            const firstResult = results[0];
+                            if (firstResult.includes(': ')) {
+                                const secretPart = firstResult.split(': ')[1];
+                                if (secretPart && secretPart.length > 8) {
+                                    statusEl.innerText = 'Connected with secret: ' + secretPart.substring(0, 4) + '...' + secretPart.substring(secretPart.length - 4);
+                                } else {
+                                    statusEl.innerText = 'Connected (Secret registered)';
+                                }
+                            } else {
+                                statusEl.innerText = firstResult;
+                            }
+                            statusEl.classList.remove('italic');
+                            statusEl.classList.add('font-mono', 'text-green');
+                            connectBtn.querySelector('span').innerText = 'Reconnect';
+                        }
+                    } else if (data.partial) {
+                        // Credentials saved, but webhook registration needs a public URL
+                        const statusEl = document.getElementById('webhook-secret-status');
+                        statusEl.innerHTML = '⚠️ ' + data.message;
+                        statusEl.classList.remove('italic', 'text-green', 'font-mono');
+                        statusEl.classList.add('text-yellow-600', 'dark:text-yellow-400', 'text-xs');
+                        if (window.showToast) window.showToast('Credentials saved. Webhooks require a public URL.', 'warning');
+                    } else {
+                        alert('Connection failed: ' + data.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('An error occurred during connection');
+                } finally {
+                    connectBtn.disabled = false;
+                    loader.classList.add('hidden');
+                }
+            };
+
+            autoFulfillToggle.onclick = () => {
+                const isChecked = autoFulfillInput.value === 'true';
+                const newState = !isChecked;
+                autoFulfillInput.value = newState ? 'true' : 'false';
+                autoFulfillToggle.setAttribute('data-state', newState ? 'checked' : 'unchecked');
+                autoFulfillKnob.setAttribute('data-state', newState ? 'checked' : 'unchecked');
+            };
+
+            const syncBtn = document.getElementById('sync-printify-products');
+            if (syncBtn) {
+                syncBtn.onclick = async () => {
+                    const shopId = shopSelect.value;
+                    if (!shopId) return alert('Please select a shop first.');
+
+                    const loader = syncBtn.querySelector('.sync-loader');
+                    syncBtn.disabled = true;
+                    loader.classList.remove('hidden');
+
+                    try {
+                        const res = await fetch('/ghost/api/admin/fulfillment/printify/sync');
+                        const data = await res.json();
+                        if (data.success) {
+                            if (window.showToast) window.showToast(data.message, 'success');
+                        } else {
+                            alert('Sync failed: ' + data.message);
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('An error occurred during sync');
+                    } finally {
+                        syncBtn.disabled = false;
+                        loader.classList.add('hidden');
+                    }
+                };
+            }
+
+            if (form) {
+                form.onsubmit = async (e) => {
+                    e.preventDefault();
+                    const submitBtn = document.getElementById('printify-modal-save');
+                    const loader = submitBtn.querySelector('.loader');
+                    submitBtn.disabled = true;
+                    loader.classList.remove('hidden');
+
+                    const formData = new FormData(form);
+                    const settings = [];
+                    for (const [key, value] of formData.entries()) {
+                        settings.push({ key: key, value: value });
+                    }
+
+                    try {
+                        const res = await fetch('/ghost/api/admin/settings', {
+                            method: 'PUT',
+                            body: JSON.stringify({ settings: settings }),
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                        if (res.ok) {
+                            // Update local settings cache
+                            const siteSettingsEl = document.getElementById('site-settings-json');
+                            if (siteSettingsEl) {
+                                const currentSettings = JSON.parse(siteSettingsEl.value || '[]');
+                                settings.forEach(s => {
+                                    const idx = currentSettings.findIndex(cs => cs.key === s.key);
+                                    if (idx > -1) currentSettings[idx].value = s.value;
+                                    else currentSettings.push(s);
+                                });
+                                siteSettingsEl.value = JSON.stringify(currentSettings);
+                            }
+                            close();
+                            if (window.showToast) window.showToast('Printify settings saved', 'success');
+                            else location.reload();
+                        } else {
+                            alert('Failed to save settings');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('An error occurred');
+                    } finally {
+                        submitBtn.disabled = false;
+                        loader.classList.add('hidden');
+                    }
+                };
+            }
+        };
+
+        // Printful Modal Logic
+        const initPrintfulModal = () => {
+            const modal = document.getElementById('printful-modal');
+            const overlay = document.getElementById('printful-modal-overlay');
+            const content = document.getElementById('printful-modal-content');
+            const editBtn = document.getElementById('printful-settings-edit-button');
+            const closeBtnTop = document.getElementById('printful-modal-close-top');
+            const cancelBtn = document.getElementById('printful-modal-cancel');
+            const form = document.getElementById('printful-settings-form');
+            const toggleToken = document.getElementById('toggle-printful-token');
+            const tokenInput = document.getElementById('printful_api_token');
+            const validateBtn = document.getElementById('validate-printful-token');
+            const shopSelectorContainer = document.getElementById('printful-shop-selector-container');
+            const shopSelect = document.getElementById('printful_shop_id');
+            const webhookStatusContainer = document.getElementById('printful-webhook-status');
+            const autoFulfillToggle = document.getElementById('printful_auto_fulfill_toggle');
+            const autoFulfillKnob = document.getElementById('printful_auto_fulfill_knob');
+            const autoFulfillInput = document.getElementById('printful_auto_fulfill');
+            const connectBtn = document.getElementById('register-printful-webhooks');
+
+            if (!modal || !editBtn) return;
+
+            if (modal.parentElement !== document.body) {
+                document.body.appendChild(modal);
+            }
+
+            const refreshState = () => {
+                const siteSettingsJson = document.getElementById('site-settings-json')?.value || '[]';
+                const siteSettings = JSON.parse(siteSettingsJson);
+                const getSettingValue = (key) => {
+                    const setting = siteSettings.find(s => s.key === key);
+                    return setting ? setting.value : null;
+                };
+
+                const savedToken = getSettingValue('printful_api_token');
+                const savedShopId = getSettingValue('printful_shop_id');
+                const savedSecret = getSettingValue('printful_webhook_secret');
+
+                if (tokenInput) tokenInput.value = savedToken || '';
+
+                const autoFulfill = getSettingValue('printful_auto_fulfill') === 'true';
+                if (autoFulfillInput) autoFulfillInput.value = autoFulfill ? 'true' : 'false';
+                if (autoFulfillToggle) autoFulfillToggle.setAttribute('data-state', autoFulfill ? 'checked' : 'unchecked');
+                if (autoFulfillKnob) autoFulfillKnob.setAttribute('data-state', autoFulfill ? 'checked' : 'unchecked');
+
+                const statusEl = document.getElementById('printful-webhook-secret-status');
+                
+                if (savedShopId) {
+                    shopSelectorContainer?.classList.remove('hidden');
+                    webhookStatusContainer?.classList.remove('hidden');
+                    if (shopSelect) shopSelect.innerHTML = `<option value="${savedShopId}" selected>Saved Store (${savedShopId})</option>`;
+                    
+                    if (savedSecret) {
+                        if (statusEl) {
+                            statusEl.innerText = 'Connected successfully';
+                            statusEl.classList.remove('italic');
+                            statusEl.classList.add('font-mono', 'text-green');
+                        }
+                        if (connectBtn) connectBtn.querySelector('span').innerText = 'Reconnect';
+                    } else {
+                        if (statusEl) {
+                            statusEl.innerText = 'Store selected. Ready to connect.';
+                            statusEl.classList.add('italic');
+                            statusEl.classList.remove('font-mono', 'text-green');
+                        }
+                        if (connectBtn) connectBtn.querySelector('span').innerText = 'Connect';
+                    }
+                } else {
+                    shopSelectorContainer?.classList.add('hidden');
+                    webhookStatusContainer?.classList.add('hidden');
+                }
+
+                // Handle HTTPS/Localhost warning
+                const siteUrl = getSettingValue('site_url') || '';
+                const webhookWarning = document.getElementById('printful-webhook-warning');
+                const isLocal = siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1');
+                const isNotHttps = !siteUrl.startsWith('https://');
+
+                if (isLocal || isNotHttps) {
+                    webhookWarning?.classList.remove('hidden');
+                    if (webhookWarning) {
+                        webhookWarning.innerHTML = `<strong>Important:</strong> Printful requires a publicly accessible <strong>HTTPS</strong> URL. ${isLocal ? '<br>Webhooks will not work on localhost without a tunnel (e.g. ngrok).' : ''}`;
+                    }
+                } else {
+                    webhookWarning?.classList.add('hidden');
+                }
+            };
+
+            const open = () => {
+                refreshState();
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                    overlay.classList.add('opacity-100');
+                    content.classList.remove('scale-95', 'opacity-0');
+                    content.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            };
+
+            const close = () => {
+                overlay.classList.add('opacity-0');
+                content.classList.remove('scale-100', 'opacity-100');
+                content.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => modal.classList.add('hidden'), 200);
+            };
+
+            editBtn.onclick = open;
+            if (closeBtnTop) closeBtnTop.onclick = close;
+            if (cancelBtn) cancelBtn.onclick = close;
+            if (overlay) overlay.onclick = close;
+
+            if (toggleToken && tokenInput) {
+                toggleToken.onclick = () => {
+                    tokenInput.type = tokenInput.type === 'password' ? 'text' : 'password';
+                };
+            }
+
+            validateBtn.onclick = async () => {
+                const token = tokenInput.value.trim();
+                if (!token) return alert('Please enter an API token');
+
+                const loader = validateBtn.querySelector('.validate-loader');
+                validateBtn.disabled = true;
+                loader.classList.remove('hidden');
+
+                try {
+                    const res = await fetch('/ghost/api/admin/fulfillment/printful/accounts', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ token: token })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.accounts.length > 0) {
+                        shopSelect.innerHTML = '';
+                        data.accounts.forEach(account => {
+                            const opt = document.createElement('option');
+                            opt.value = account.id;
+                            opt.innerText = account.title + ' (' + account.id + ')';
+                            shopSelect.appendChild(opt);
+                        });
+                        
+                        shopSelectorContainer.classList.remove('hidden');
+                        webhookStatusContainer.classList.remove('hidden');
+                        if (window.showToast) window.showToast('Token validated. Please select a store.', 'success');
+                    } else {
+                        alert('No stores found for this token.');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Failed to validate token.');
+                } finally {
+                    validateBtn.disabled = false;
+                    loader.classList.add('hidden');
+                }
+            };
+
+            connectBtn.onclick = async () => {
+                const shopId = shopSelect.value;
+                if (!shopId) return alert('Please select a store first.');
+
+                const loader = connectBtn.querySelector('.connect-loader');
+                connectBtn.disabled = true;
+                loader.classList.remove('hidden');
+
+                try {
+                    const settings = [
+                        { key: 'printful_api_token', value: tokenInput.value },
+                        { key: 'printful_shop_id', value: shopId }
+                    ];
+                    await fetch('/ghost/api/admin/settings', {
+                        method: 'PUT',
+                        body: JSON.stringify({ settings: settings }),
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    
+                    const siteSettingsEl = document.getElementById('site-settings-json');
+                    if (siteSettingsEl) {
+                        const currentSettings = JSON.parse(siteSettingsEl.value || '[]');
+                        settings.forEach(s => {
+                            const idx = currentSettings.findIndex(cs => cs.key === s.key);
+                            if (idx > -1) currentSettings[idx].value = s.value;
+                            else currentSettings.push(s);
+                        });
+                        siteSettingsEl.value = JSON.stringify(currentSettings);
+                    }
+
+                    const res = await fetch('/ghost/api/admin/fulfillment/printful/register', { method: 'POST' });
+                    const data = await res.json();
+                    if (data.success) {
+                        if (window.showToast) window.showToast('Connected to Printful successfully', 'success');
+                        const statusEl = document.getElementById('printful-webhook-secret-status');
+                        statusEl.innerText = 'Connected successfully';
+                        statusEl.classList.remove('italic');
+                        statusEl.classList.add('font-mono', 'text-green');
+                        connectBtn.querySelector('span').innerText = 'Reconnect';
+
+                        // Update local settings cache with the new secret
+                        if (data.secret) {
+                            const siteSettingsEl = document.getElementById('site-settings-json');
+                            if (siteSettingsEl) {
+                                const currentSettings = JSON.parse(siteSettingsEl.value || '[]');
+                                const secretKey = 'printful_webhook_secret';
+                                const idx = currentSettings.findIndex(cs => cs.key === secretKey);
+                                if (idx > -1) currentSettings[idx].value = data.secret;
+                                else currentSettings.push({ key: secretKey, value: data.secret });
+                                siteSettingsEl.value = JSON.stringify(currentSettings);
+                            }
+                        }
+                    } else if (data.partial) {
+                        const statusEl = document.getElementById('printful-webhook-secret-status');
+                        statusEl.innerHTML = '⚠️ ' + data.message;
+                        statusEl.classList.remove('italic', 'text-green', 'font-mono');
+                        statusEl.classList.add('text-yellow-600', 'dark:text-yellow-400', 'text-xs');
+                        if (window.showToast) window.showToast('Credentials saved. Webhooks require a public URL.', 'warning');
+                    } else {
+                        alert('Connection failed: ' + data.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('An error occurred during connection');
+                } finally {
+                    connectBtn.disabled = false;
+                    loader.classList.add('hidden');
+                }
+            };
+
+            autoFulfillToggle.onclick = () => {
+                const isChecked = autoFulfillInput.value === 'true';
+                const newState = !isChecked;
+                autoFulfillInput.value = newState ? 'true' : 'false';
+                autoFulfillToggle.setAttribute('data-state', newState ? 'checked' : 'unchecked');
+                autoFulfillKnob.setAttribute('data-state', newState ? 'checked' : 'unchecked');
+            };
+
+            const syncBtn = document.getElementById('sync-printful-products');
+            if (syncBtn) {
+                syncBtn.onclick = async () => {
+                    const shopId = shopSelect.value;
+                    if (!shopId) return alert('Please select a store first.');
+
+                    const loader = syncBtn.querySelector('.sync-loader');
+                    syncBtn.disabled = true;
+                    loader.classList.remove('hidden');
+
+                    try {
+                        const res = await fetch('/ghost/api/admin/fulfillment/printful/sync');
+                        const data = await res.json();
+                        if (data.success) {
+                            if (window.showToast) window.showToast(data.message, 'success');
+                        } else {
+                            alert('Sync failed: ' + data.message);
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('An error occurred during sync');
+                    } finally {
+                        syncBtn.disabled = false;
+                        loader.classList.add('hidden');
+                    }
+                };
+            }
+
+            if (form) {
+                form.onsubmit = async (e) => {
+                    e.preventDefault();
+                    const submitBtn = document.getElementById('printful-modal-save');
+                    const loader = submitBtn.querySelector('.loader');
+                    submitBtn.disabled = true;
+                    loader.classList.remove('hidden');
+
+                    const formData = new FormData(form);
+                    const settings = [];
+                    for (const [key, value] of formData.entries()) {
+                        settings.push({ key: key, value: value });
+                    }
+
+                    try {
+                        const res = await fetch('/ghost/api/admin/settings', {
+                            method: 'PUT',
+                            body: JSON.stringify({ settings: settings }),
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                        if (res.ok) {
+                            const siteSettingsEl = document.getElementById('site-settings-json');
+                            if (siteSettingsEl) {
+                                const currentSettings = JSON.parse(siteSettingsEl.value || '[]');
+                                settings.forEach(s => {
+                                    const idx = currentSettings.findIndex(cs => cs.key === s.key);
+                                    if (idx > -1) currentSettings[idx].value = s.value;
+                                    else currentSettings.push(s);
+                                });
+                                siteSettingsEl.value = JSON.stringify(currentSettings);
+                            }
+                            close();
+                            if (window.showToast) window.showToast('Printful settings saved', 'success');
+                            else location.reload();
+                        } else {
+                            alert('Failed to save settings');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('An error occurred');
+                    } finally {
+                        submitBtn.disabled = false;
+                        loader.classList.add('hidden');
+                    }
+                };
+            }
+        };
+
         // API Keys Modal Logic
         const initApiKeysModal = () => {
             const modal = document.getElementById('apikeys-modal');
@@ -4549,6 +5267,8 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             initOpenAIModal();
+            initPrintifyModal();
+            initPrintfulModal();
             initApiKeysModal();
         });
 
@@ -4709,6 +5429,76 @@
         initOpenAIModal();
         initApiKeysModal();
         initCodeInjectionModal();
+        initPrintifyModal();
+        initPrintfulModal();
+
+        // Close active modal on Escape keypress
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modalIds = [
+                    'openai-modal',
+                    'printify-modal',
+                    'printful-modal',
+                    'apikeys-modal',
+                    'code-injection-modal'
+                ];
+                for (const id of modalIds) {
+                    const modal = document.getElementById(id);
+                    if (modal && !modal.classList.contains('hidden')) {
+                        const overlay = document.getElementById(id + '-overlay') || modal.querySelector('[id$="-overlay"]');
+                        if (overlay) {
+                            overlay.click();
+                        } else {
+                            const closeBtn = modal.querySelector('[id$="-cancel"]') || 
+                                             modal.querySelector('[id$="-close"]') || 
+                                             modal.querySelector('[id$="-close-top"]');
+                            if (closeBtn) closeBtn.click();
+                        }
+                        break;
+                    }
+                }
+            }
+        });
+        
+        // Settings cards search filter
+        const filterInput = document.getElementById('settings-filter');
+        if (filterInput) {
+            filterInput.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase().trim();
+                const sections = document.querySelectorAll('.view-container > div.mb-10\\[vh\\]');
+                
+                sections.forEach((section) => {
+                    const cards = section.querySelectorAll('[data-tags]');
+                    let visibleCards = 0;
+                    
+                    cards.forEach((card) => {
+                        const titleEl = card.querySelector('h5');
+                        const tagsAttr = card.getAttribute('data-tags') || '';
+                        const tagsList = tagsAttr.split(',').map(t => t.trim().toLowerCase());
+                        
+                        if (titleEl) {
+                            const titleText = titleEl.textContent.toLowerCase();
+                            const matchesTag = tagsList.some(tag => tag.includes(query));
+                            
+                            if (titleText.includes(query) || matchesTag) {
+                                card.classList.remove('hidden');
+                                card.classList.add('flex');
+                                visibleCards++;
+                            } else {
+                                card.classList.remove('flex');
+                                card.classList.add('hidden');
+                            }
+                        }
+                    });
+                    
+                    if (visibleCards === 0 && query !== '') {
+                        section.classList.add('hidden');
+                    } else {
+                        section.classList.remove('hidden');
+                    }
+                });
+            });
+        }
 
     })(); // Close outer IIFE (started at 1447)
 </script>

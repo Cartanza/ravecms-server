@@ -173,7 +173,7 @@ pub async fn send_magic_link(
         Ok(None) => {
             // Member doesn't exist - for "signup" and "subscribe", create new member
             if payload.email_type == "signup" || payload.email_type == "subscribe" {
-                let id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+                let id = crate::models::generate_object_id();
                 let uuid = Uuid::new_v4().to_string();
                 let transient_id = Uuid::new_v4().to_string();
                 let now = chrono::Utc::now().naive_utc();

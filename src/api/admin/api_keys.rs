@@ -14,12 +14,11 @@ use serde_json::{json};
 use crate::models::AppState;
 use std::sync::Arc;
 use serde::Deserialize;
-use uuid::Uuid;
 use chrono::Utc;
 use axum::http::StatusCode;
 use crate::api::admin::middleware::AdminAuthContext;
 
-use hex;
+
 use rand::{thread_rng, RngCore};
 
 pub fn routes() -> Router<Arc<AppState>> {
@@ -77,17 +76,17 @@ async fn add_key(
     Json(payload): Json<AddKeyInput>,
 ) -> impl IntoResponse {
     let now = Utc::now().naive_utc();
-    let id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let id = crate::models::generate_object_id();
     
     // Generate secret
     let secret = if payload.r#type == "admin" {
         let mut bytes = [0u8; 32];
         thread_rng().fill_bytes(&mut bytes);
-        hex::encode(bytes)
+        data_encoding::HEXLOWER.encode(&bytes)
     } else {
         let mut bytes = [0u8; 13];
         thread_rng().fill_bytes(&mut bytes);
-        hex::encode(bytes)
+        data_encoding::HEXLOWER.encode(&bytes)
     };
 
     // Use provided name or default
@@ -112,7 +111,7 @@ async fn add_key(
         let integration_id = match existing_integration_id {
             Some(id) => id,
             None => {
-                let new_int_id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+                let new_int_id = crate::models::generate_object_id();
                 sqlx::query(
                     "INSERT INTO integrations (id, name, slug, type, created_at, created_by) VALUES (?, ?, ?, 'internal', ?, ?)"
                 )

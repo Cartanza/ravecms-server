@@ -34,7 +34,7 @@ pub async fn create_integrity_token(State(state): State<Arc<AppState>>) -> impl 
 
     let mut nonce_bytes = [0u8; 16];
     thread_rng().fill_bytes(&mut nonce_bytes);
-    let nonce = hex::encode(nonce_bytes);
+    let nonce = data_encoding::HEXLOWER.encode(&nonce_bytes);
 
     let message = format!("{}:{}", expiry_time, nonce);
 
@@ -42,7 +42,7 @@ pub async fn create_integrity_token(State(state): State<Arc<AppState>>) -> impl 
         HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC can take key of any size");
     mac.update(message.as_bytes());
     let result = mac.finalize();
-    let hmac_hex = hex::encode(result.into_bytes());
+    let hmac_hex = data_encoding::HEXLOWER.encode(&result.into_bytes());
 
     let token = format!("{}:{}:{}", expiry_time, nonce, hmac_hex);
 

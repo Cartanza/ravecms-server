@@ -46,10 +46,10 @@ pub struct PluginManager {
     plugins: RwLock<HashMap<String, Arc<LoadedPlugin>>>,
 
     /// Shared Engine (async + component model). `None` when disabled.
-    engine: Option<RwLock<Arc<Engine>>>,
+    engine: Option<RwLock<Option<Arc<Engine>>>>,
 
     /// Pre-built Linker with all host functions registered. `None` when disabled.
-    linker: Option<RwLock<Arc<Linker<store::PluginStoreData>>>>,
+    linker: Option<RwLock<Option<Arc<Linker<store::PluginStoreData>>>>>,
 
     /// HTTP client for outbound plugin requests.
     http_client: Client,
@@ -62,22 +62,13 @@ pub struct PluginManager {
 }
 
 impl PluginManager {
-    /// Create a fully-enabled manager with a Wasmtime Engine and Linker.
+    /// Create a fully-enabled manager. Wasmtime Engine and Linker will be initialized lazily.
     pub fn new(settings: Arc<SettingsCache>) -> Result<Self> {
-        let mut config = wasmtime::Config::new();
-        config.wasm_component_model(true);
-        config.async_support(true);
-        let engine = Arc::new(Engine::new(&config).context("creating plugin Engine")?);
-
-        let linker = Arc::new(
-            plugin_linker::build_linker(&engine).context("building plugin Linker")?
-        );
-
         Ok(Self {
             disabled: false,
             plugins: RwLock::new(HashMap::new()),
-            engine: Some(RwLock::new(engine)),
-            linker: Some(RwLock::new(linker)),
+            engine: Some(RwLock::new(None)),
+            linker: Some(RwLock::new(None)),
             http_client: Client::new(),
             pool: Arc::new(PluginPool::from_env()),
             settings,
@@ -97,6 +88,56 @@ impl PluginManager {
             pool: Arc::new(PluginPool::from_env()),
             settings,
         }
+    }
+
+    async fn ensure_initialized(&self) -> Result<()> {
+        if self.disabled {
+            anyhow::bail!("Plugin system is disabled");
+        }
+
+        let engine_lock = self.engine.as_ref().expect("engine lock present");
+
+        // Try a quick read lock
+        {
+            let r = engine_lock.read().await;
+            if r.is_some() {
+                return Ok(());
+            }
+        }
+
+        // Acquire write lock to initialize
+        let mut engine_guard = engine_lock.write().await;
+        if engine_guard.is_none() {
+            tracing::info!("Initializing Wasmtime Engine and Linker (lazy)...");
+            let mut config = wasmtime::Config::new();
+            config.wasm_component_model(true);
+            config.async_support(true);
+            let engine = Arc::new(Engine::new(&config).context("creating plugin Engine")?);
+
+            let linker = Arc::new(
+                plugin_linker::build_linker(&engine).context("building plugin Linker")?
+            );
+
+            *engine_guard = Some(engine);
+
+            let linker_lock = self.linker.as_ref().expect("linker lock present");
+            let mut linker_guard = linker_lock.write().await;
+            *linker_guard = Some(linker);
+        }
+
+        Ok(())
+    }
+
+    async fn get_engine(&self) -> Result<Arc<Engine>> {
+        self.ensure_initialized().await?;
+        let lock = self.engine.as_ref().expect("engine lock present").read().await;
+        lock.clone().context("Engine missing after initialization")
+    }
+
+    async fn get_linker(&self) -> Result<Arc<Linker<store::PluginStoreData>>> {
+        self.ensure_initialized().await?;
+        let lock = self.linker.as_ref().expect("linker lock present").read().await;
+        lock.clone().context("Linker missing after initialization")
     }
 
     /// Returns true if the plugin system is disabled.
@@ -160,7 +201,7 @@ impl PluginManager {
             .await
             .with_context(|| format!("reading {:?}", wasm_path))?;
 
-        let engine = self.engine.as_ref().expect("engine present").read().await.clone();
+        let engine = self.get_engine().await?;
         let component = Component::from_binary(&engine, &wasm_bytes)
             .with_context(|| format!(
                 "AOT-compiling plugin '{}' from {:?}",
@@ -235,8 +276,8 @@ impl PluginManager {
             let mut l_guard = self.linker.as_ref().expect("linker present").write().await;
             
             *p_guard = new_plugins;
-            *e_guard = new_engine;
-            *l_guard = new_linker;
+            *e_guard = Some(new_engine);
+            *l_guard = Some(new_linker);
         }
 
         tracing::info!("Full plugin system reload complete. Engine swapped.");
@@ -296,7 +337,7 @@ impl PluginManager {
     async fn make_store(&self, lp: &LoadedPlugin, db: &MySqlPool) -> Result<wasmtime::Store<store::PluginStoreData>> {
         if self.disabled { anyhow::bail!("Plugin system is disabled"); }
         let permit = self.pool.acquire().await?;
-        let engine = self.engine.as_ref().expect("engine present").read().await.clone();
+        let engine = self.get_engine().await?;
         store::build_store(
             &engine,
             db.clone(),
@@ -326,7 +367,7 @@ impl PluginManager {
         }
 
         let mut store = self.make_store(&lp, db).await?;
-        let linker = self.linker.as_ref().expect("linker present").read().await.clone();
+        let linker = self.get_linker().await?;
         let instance = linker
             .instantiate_async(&mut store, &lp.component)
             .await
@@ -400,7 +441,7 @@ impl PluginManager {
 
     async fn run_transform(&self, hook: &str, lp: &LoadedPlugin, html: &str, db: &MySqlPool) -> Result<String> {
         let mut store = self.make_store(lp, db).await?;
-        let linker = self.linker.as_ref().expect("linker present").read().await.clone();
+        let linker = self.get_linker().await?;
         let instance = linker
             .instantiate_async(&mut store, &lp.component)
             .await?;
@@ -455,7 +496,7 @@ impl PluginManager {
             .with_context(|| format!("plugin '{}' not found", plugin_name))?;
 
         let mut store = self.make_store(&lp, db).await?;
-        let linker = self.linker.as_ref().expect("linker present").read().await.clone();
+        let linker = self.get_linker().await?;
         let instance = linker
             .instantiate_async(&mut store, &lp.component)
             .await?;
@@ -494,7 +535,7 @@ impl PluginManager {
             .with_context(|| format!("plugin '{}' not found", plugin_name))?;
 
         let mut store = self.make_store(&lp, db).await?;
-        let linker = self.linker.as_ref().expect("linker present").read().await.clone();
+        let linker = self.get_linker().await?;
         let instance = linker
             .instantiate_async(&mut store, &lp.component)
             .await?;
@@ -535,7 +576,7 @@ impl PluginManager {
             .with_context(|| format!("plugin '{}' not found", plugin_name))?;
 
         let mut store = self.make_store(&lp, db).await?;
-        let linker = self.linker.as_ref().expect("linker present").read().await.clone();
+        let linker = self.get_linker().await?;
         let instance = linker
             .instantiate_async(&mut store, &lp.component)
             .await?;

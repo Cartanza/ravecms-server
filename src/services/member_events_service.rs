@@ -1,6 +1,5 @@
 use chrono::Utc;
 use sqlx::MySqlPool;
-use nanoid::nanoid;
 
 pub struct MemberEventsService {
     db: MySqlPool,
@@ -17,7 +16,7 @@ impl MemberEventsService {
         source: &str,
         attribution: Option<AttributionData>,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberCreatedEvent {
@@ -55,7 +54,7 @@ impl MemberEventsService {
     }
 
     pub async fn log_login_event(&self, member_id: &str) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberLoginEvent {
@@ -84,7 +83,7 @@ impl MemberEventsService {
         source: Option<&str>,
         newsletter_id: Option<&str>,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberSubscribeEvent {
@@ -118,7 +117,7 @@ impl MemberEventsService {
         from_status: Option<&str>,
         to_status: &str,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberStatusEvent {
@@ -151,7 +150,7 @@ impl MemberEventsService {
         currency: &str,
         source: &str,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberPaymentEvent {
@@ -189,7 +188,7 @@ impl MemberEventsService {
         mrr_delta: i32,
         event_type: Option<&str>,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberPaidSubscriptionEvent {
@@ -231,7 +230,7 @@ impl MemberEventsService {
         from_email: &str,
         to_email: &str,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberEmailChangeEvent {
@@ -262,7 +261,7 @@ impl MemberEventsService {
         member_id: &str,
         from_plan: &str,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberCancelEvent {
@@ -292,7 +291,7 @@ impl MemberEventsService {
         product_id: &str,
         action: &str,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberProductEvent {
@@ -324,7 +323,7 @@ impl MemberEventsService {
         subscription_id: &str,
         attribution: Option<AttributionData>,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberSubscriptionCreatedEvent {
@@ -366,7 +365,7 @@ impl MemberEventsService {
         member_id: &str,
         redirect_id: &str,
     ) -> Result<(), sqlx::Error> {
-        let id = nanoid!(24);
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
 
         let event = crate::models::MemberClickEvent {

@@ -25,7 +25,7 @@ use std::sync::Arc;
 fn generate_id() -> String {
     let mut rng = rand::thread_rng();
     let bytes: [u8; 12] = rand::Rng::gen(&mut rng);
-    hex::encode(bytes)
+    data_encoding::HEXLOWER.encode(&bytes)
 }
 
 const FIRST_NAME_PATTERN: &str = r"^[a-zA-Z0-9 ]+$";
@@ -178,6 +178,9 @@ pub async fn get_account_context_data(
                     'created_at', DATE_FORMAT(o.created_at, '%Y-%m-%dT%H:%i:%s'),
                     'updated_at', DATE_FORMAT(o.updated_at, '%Y-%m-%dT%H:%i:%s'),
                     'rsvp_status', o.rsvp_status,
+                    'pod_provider', o.pod_provider,
+                    'pod_external_order_id', o.pod_external_order_id,
+                    'pod_status', o.pod_status,
                     'currency_iso_code', (SELECT iso_code FROM cartanza_currencies WHERE id = o.currencies_id)
                 ))
                 FROM cartanza_orders o 
@@ -498,7 +501,10 @@ pub async fn order_detail(
                     'product', oi.product,
                     'variant', oi.variant,
                     'digital', IF(oi.digital, CAST(TRUE AS JSON), CAST(FALSE AS JSON)),
-                    'downloads', oi.downloads
+                    'downloads', oi.downloads,
+                    'pod_line_item_status', oi.pod_line_item_status,
+                    'pod_tracking_number', oi.pod_tracking_number,
+                    'pod_tracking_carrier', oi.pod_tracking_carrier
                  )) FROM cartanza_order_items oi WHERE oi.orders_id = o.id),
                 JSON_ARRAY()
             ) as items_json,
@@ -681,6 +687,9 @@ pub async fn order_detail(
         stripe_payment_intent: None,
         total_weight: row.total_weight.unwrap_or(0),
         total_discount: row.total_discount.unwrap_or(0),
+        pod_provider: row.pod_provider,
+        pod_external_order_id: row.pod_external_order_id,
+        pod_status: row.pod_status,
     };
 
     let data = json!({

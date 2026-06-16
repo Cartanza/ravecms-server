@@ -19,7 +19,6 @@ use serde_json::{json};
 use crate::models::AppState;
 use std::sync::Arc;
 use serde::Deserialize;
-use uuid::Uuid;
 use chrono::Utc;
 use axum::http::StatusCode;
 use crate::api::admin::middleware::AdminAuthContext;
@@ -95,7 +94,7 @@ async fn add_offer(
     }
 
     let input = &payload.offers[0];
-    let id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let id = crate::models::generate_object_id();
     let now = Utc::now().naive_utc();
     let active = input.active.unwrap_or(true);
     let active_int: i8 = if active { 1 } else { 0 };

@@ -79,9 +79,21 @@ pub async fn browse_tiers(
     .await
     .unwrap_or_default();
 
-    let tiers: Vec<Tier> = tiers_raw
-        .into_iter()
-        .map(|t| Tier {
+    let mut tiers = Vec::new();
+    for t in tiers_raw {
+        let benefits = sqlx::query_scalar!(
+            "SELECT b.name 
+            FROM benefits b 
+            JOIN products_benefits pb ON b.id = pb.benefit_id 
+            WHERE pb.product_id = ? 
+            ORDER BY pb.sort_order ASC",
+            t.id
+        )
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+
+        tiers.push(Tier {
             id: t.id,
             name: t.name,
             description: t.description,
@@ -92,13 +104,13 @@ pub async fn browse_tiers(
             created_at: t.created_at,
             updated_at: t.updated_at,
             visibility: t.visibility,
-            benefits: vec![],
+            benefits,
             trial_days: t.trial_days,
             monthly_price: t.monthly_price,
             yearly_price: t.yearly_price,
             currency: t.currency,
-        })
-        .collect();
+        });
+    }
 
     let total = sqlx::query_scalar!(
         "SELECT COUNT(*) FROM products WHERE active = 1"

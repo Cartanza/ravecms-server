@@ -46,3 +46,4 @@ pub mod checkout_shipping_service;
 pub mod newsletter_service;
 pub mod member_service;
 pub mod stripe_api;
+pub mod fulfillment;

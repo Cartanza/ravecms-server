@@ -30,11 +30,15 @@ pub mod navigation;
 pub mod ne;
 pub mod not;
 pub mod or;
+pub mod page_url;
+pub mod pagination;
 pub mod post_class;
 pub mod product_types;
 pub mod reading_time;
 pub mod setting;
 pub mod to_json;
+pub mod product_image_url;
+pub mod starts_with;
 pub mod t;
 pub mod url;
 
@@ -68,10 +72,22 @@ pub use navigation::{admin_navigation_helper, navigation_helper};
 pub use ne::ne_helper;
 pub use not::not_helper;
 pub use or::or_helper;
+pub use page_url::page_url_helper;
+pub use pagination::pagination_helper;
 pub use post_class::post_class_helper;
+pub use product_image_url::product_image_url_helper;
 pub use product_types::{product_types_by_id_helper, product_vendors_by_id_helper};
 pub use reading_time::reading_time_helper;
 pub use setting::setting_helper;
+pub use starts_with::starts_with_helper;
 pub use t::t_helper;
 pub use to_json::to_json_helper;
 pub use url::url_helper;
+
+pub fn get_site_url() -> String {
+    std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string())
+}
+
+pub fn is_dev() -> bool {
+    std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string()) == "development"
+}

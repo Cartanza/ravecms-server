@@ -32,11 +32,15 @@ pub fn asset_helper<'reg, 'rc>(
         return Ok(());
     }
 
-    let ghost_url = std::env::var("GHOST_URL").map_err(|_| {
-        handlebars::RenderErrorReason::Other("GHOST_URL environment variable is not set".into())
-    })?;
+    let ghost_url = crate::helpers::get_site_url();
+    let is_dev = crate::helpers::is_dev();
 
-    let version = env!("CARGO_PKG_VERSION");
+    let version = if is_dev {
+        chrono::Utc::now().timestamp().to_string()
+    } else {
+        env!("CARGO_PKG_VERSION").to_string()
+    };
+
     let asset_url = format!(
         "{}/assets/{}?v={}",
         ghost_url.trim_end_matches('/'),
@@ -61,6 +65,7 @@ mod tests {
         hbs.register_helper("asset", Box::new(asset_helper));
 
         env::set_var("GHOST_URL", "https://example.com");
+        env::set_var("APP_ENV", "production");
 
         let version = env!("CARGO_PKG_VERSION");
         let data = json!({});
@@ -72,5 +77,7 @@ mod tests {
             hbs.render_template("{{asset \"/js/main.js\"}}", &data)
                 .unwrap(), format!("https://example.com/assets/js/main.js?v={}", version)
         );
+        // Clean up
+        env::remove_var("APP_ENV");
     }
 }

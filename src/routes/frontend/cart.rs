@@ -16,7 +16,7 @@ use axum::{
     Extension,
 };
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{json};
 use std::collections::HashMap;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -72,7 +72,7 @@ impl<T> JsonOrForm<T> {
 pub fn generate_id() -> String {
     let mut rng = rand::thread_rng();
     let bytes: [u8; 12] = rand::Rng::gen(&mut rng);
-    hex::encode(bytes)
+    data_encoding::HEXLOWER.encode(&bytes)
 }
 
 pub fn get_cart_token(headers: &HeaderMap) -> Option<String> {
@@ -98,10 +98,22 @@ pub fn clear_cart_cookie() -> String {
     "cartanza_cart=; Path=/; Max-Age=0; HttpOnly".to_string()
 }
 
+fn set_no_cache(res: &mut Response) {
+    let headers = res.headers_mut();
+    headers.insert(
+        header::CACHE_CONTROL,
+        "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
+            .parse()
+            .unwrap(),
+    );
+    headers.insert(header::PRAGMA, "no-cache".parse().unwrap());
+    headers.insert(header::EXPIRES, "0".parse().unwrap());
+}
+
 pub async fn get_full_cart(state: &AppState, token: &str) -> Option<CartWrapper> {
     // 1. Try to find an order with this token (scratch order)
     let order = match sqlx::query_as::<_, CartanzaOrder>(
-        "SELECT id, customers_id, currencies_id, cancelled, requires_shipping, financial_status, fulfillment_status, total_price, tax_price, subtotal_price, shipping_price, total_refunded_amount, total_weight, order_discount, total_discount, original_total_price, shipping_methods, charges, note, stripe_client_secret, token, stripe_payment_intent, cancel_reason, cancelled_at, created_at, updated_at, rsvp_status FROM cartanza_orders WHERE token = ? AND (financial_status IS NULL OR financial_status = 'created' OR financial_status = '')",
+        "SELECT id, customers_id, currencies_id, cancelled, requires_shipping, financial_status, fulfillment_status, total_price, tax_price, subtotal_price, shipping_price, total_refunded_amount, total_weight, order_discount, total_discount, original_total_price, shipping_methods, charges, note, stripe_client_secret, token, stripe_payment_intent, cancel_reason, cancelled_at, created_at, updated_at, rsvp_status, pod_provider, pod_external_order_id, pod_status FROM cartanza_orders WHERE token = ? AND (financial_status IS NULL OR financial_status = 'created' OR financial_status = '')",
     )
     .bind(token)
     .fetch_optional(&state.db)
@@ -306,7 +318,7 @@ pub async fn view_cart(
     Html(rendered).into_response()
 }
 
-pub async fn get_cart_json(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Json<Value> {
+pub async fn get_cart_json(State(state): State<Arc<AppState>>, headers: HeaderMap) -> impl IntoResponse {
     let token = get_cart_token(&headers);
     let cart = if let Some(t) = token {
         get_full_cart(&state, &t).await
@@ -314,8 +326,8 @@ pub async fn get_cart_json(State(state): State<Arc<AppState>>, headers: HeaderMa
         None
     };
 
-    if let Some(c) = cart {
-        Json(json!(c))
+    let cart_json = if let Some(c) = cart {
+        json!(c)
     } else {
         let currency_code = state
             .settings
@@ -324,13 +336,17 @@ pub async fn get_cart_json(State(state): State<Arc<AppState>>, headers: HeaderMa
             .ok()
             .flatten()
             .unwrap_or_else(|| "USD".into());
-        Json(json!({
+        json!({
             "items": [],
             "token": Uuid::new_v4().to_string().replace("-", ""),
             "total_price": 0,
             "currency": { "iso_code": currency_code }
-        }))
-    }
+        })
+    };
+
+    let mut res = Json(cart_json).into_response();
+    set_no_cache(&mut res);
+    res
 }
 
 pub async fn add_to_cart(
@@ -626,6 +642,7 @@ pub async fn add_to_cart(
         response
             .headers_mut()
             .insert(header::SET_COOKIE, set_cart_cookie(&token).parse().unwrap());
+        set_no_cache(&mut response);
         return response;
     }
 
@@ -747,7 +764,9 @@ pub async fn update_cart(
     }
 
     let updated_cart = get_full_cart(&state, &token).await;
-    Json(json!(updated_cart)).into_response()
+    let mut res = Json(json!(updated_cart)).into_response();
+    set_no_cache(&mut res);
+    res
 }
 
 #[cfg(test)]

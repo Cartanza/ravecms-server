@@ -1,4 +1,50 @@
 <style>
+    .gh-member-actions-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        left: auto;
+        min-width: 200px;
+        padding: 6px 0;
+        list-style: none;
+        background: var(--main-bg-color, #fff);
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 8px 20px rgba(0,0,0,.15);
+        z-index: 1000;
+        margin: 0;
+    }
+    .gh-member-actions-menu.open {
+        display: block;
+    }
+    .gh-member-actions-menu li {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .gh-member-actions-menu li button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 8px 16px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--darkgrey, #333);
+        white-space: nowrap;
+    }
+    .gh-member-actions-menu li button:hover {
+        background: var(--whitegrey-l2, #f5f5f5);
+    }
+    .gh-member-actions-menu li button span.red {
+        color: #f50b23;
+    }
+    .gh-member-actions-menu li:last-child {
+        border-top: 1px solid var(--whitegrey, #eee);
+        margin-top: 4px;
+        padding-top: 4px;
+    }
     .gh-view-link {
         display: inline-flex;
         align-items: center;
@@ -39,6 +85,33 @@
         </div>
         <section class="view-actions">
             <div class="view-actions-top-row">
+                {{#if collection.id}}
+                <div class="gh-member-actions-dropdown mr2" style="position: relative; display: inline-block;">
+                    <button type="button" class="gh-btn gh-btn-icon icon-only gh-btn-action-icon"
+                        id="collection-actions-toggle"
+                        title="Collection Actions"
+                        onclick="document.getElementById('collection-actions-menu').classList.toggle('open')">
+                        <span>
+                            <svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5;">
+                                <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                            </svg>
+                            <span class="hidden">Actions</span>
+                        </span>
+                    </button>
+                    <ul id="collection-actions-menu" class="gh-member-actions-menu dropdown-menu dropdown-triangle-top-right">
+                        <li>
+                            <button type="button" class="mr2"
+                                data-test-button="delete-collection"
+                                hx-delete="/ghost/commerce/collections/{{collection.id}}"
+                                hx-confirm="Permanently delete {{collection.title}}?"
+                                hx-target="body">
+                                <span class="red">Delete collection</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                {{/if}}
                 <button type="button" class="gh-btn gh-btn-primary"
                     hx-post="/ghost/commerce/collections/{{#if collection.id}}{{collection.id}}/edit{{else}}new{{/if}}"
                     hx-include="#collection-form,#collection-products-form"
@@ -92,7 +165,7 @@
                             <div class="form-group">
                                 <label>Current Image</label>
                                 <div style="max-width: 400px;">
-                                    <img src="/content/images/products/{{collection.image_src}}" alt="{{collection.image_alt}}" style="width: 100%; border-radius: 4px;">
+                                    <img src="{{product_image_url collection.image_src}}" alt="{{collection.image_alt}}" style="width: 100%; border-radius: 4px;">
                                 </div>
                             </div>
                         </div>
@@ -148,7 +221,7 @@
                             <span class="drag-handle mr3" style="cursor: move; color: #ccc;">
                                 <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M4 9h16v2H4V9zm0 4h16v2H4v-2z"></path></svg>
                             </span>
-                            <img src="{{#if image_src}}/content/images/products/{{image_src}}{{else}}https://static.ghost.org/v4.0.0/images/ghost-orb-1.png{{/if}}" 
+                            <img src="{{#if image_src}}{{product_image_url image_src}}{{else}}https://static.ghost.org/v4.0.0/images/ghost-orb-1.png{{/if}}" 
                                  class="w8 h8 br2 object-cover mr3" 
                                  style="width: 32px; height: 32px; background-color: #f0f0f0;">
                             <div class="flex flex-column">
@@ -193,7 +266,7 @@
                        data-title="{{title}}" 
                        data-slug="{{slug}}"
                        data-image="{{image_src}}">
-                <img src="{{#if image_src}}/content/images/products/{{image_src}}{{else}}https://static.ghost.org/v4.0.0/images/ghost-orb-1.png{{/if}}" 
+                <img src="{{#if image_src}}{{product_image_url image_src}}{{else}}https://static.ghost.org/v4.0.0/images/ghost-orb-1.png{{/if}}" 
                      class="w8 h8 br2 object-cover mr3"
                      style="width: 32px; height: 32px; background-color: #f0f0f0;">
                 <div class="flex flex-column">
@@ -254,7 +327,7 @@
             const title = cb.getAttribute('data-title');
             const slug = cb.getAttribute('data-slug');
             const imageSrc = cb.getAttribute('data-image');
-            const imageUrl = imageSrc ? '/content/images/products/' + imageSrc : 'https://static.ghost.org/v4.0.0/images/ghost-orb-1.png';
+            const imageUrl = imageSrc ? (imageSrc.startsWith('http') ? imageSrc : '/content/images/products/' + imageSrc) : 'https://static.ghost.org/v4.0.0/images/ghost-orb-1.png';
 
             const row = document.createElement('div');
             row.className = 'gh-list-row draggable-item';
@@ -411,5 +484,14 @@ dialog::backdrop {
         }
     });
     window._collectionUpdatedListenerAdded = true;
+
+    // Close actions dropdown on clicking outside
+    document.addEventListener('click', function(e) {
+        const dropdown = document.getElementById('collection-actions-menu');
+        const toggle = document.getElementById('collection-actions-toggle');
+        if (dropdown && toggle && !toggle.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.classList.remove('open');
+        }
+    });
 })();
 </script>

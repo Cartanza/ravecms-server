@@ -29,6 +29,7 @@ pub mod taxes;
 pub mod stats;
 pub mod plugins;
 pub mod newsletters;
+pub mod fulfillment;
 
 pub use crate::models::User;
 use crate::models::AppState;

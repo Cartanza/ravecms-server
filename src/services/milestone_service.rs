@@ -68,7 +68,7 @@ pub async fn schedule_milestone_check_with_delay(state: Arc<AppState>) {
 
 async fn was_recently_imported(state: &Arc<AppState>, min_days: i64) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
     let count: Option<(i64,)> = sqlx::query_as(
-        "SELECT COUNT(*) FROM members WHERE created_at > DATE_SUB(NOW(), INTERVAL ? DAY) AND source = 'import'"
+        "SELECT COUNT(*) FROM members_created_events WHERE created_at > DATE_SUB(NOW(), INTERVAL ? DAY) AND source = 'import'"
     )
     .bind(min_days)
     .fetch_optional(&state.db)

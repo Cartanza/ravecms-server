@@ -5,7 +5,7 @@
 use crate::models::*;
 use crate::render_template;
 use crate::services::html_to_lexical::{html_to_lexical, strip_html_to_plaintext};
-use crate::services::lexical_renderer::LexicalRenderer;
+use crate::services::lexical_renderer::{LexicalRenderer, RenderOptions};
 use crate::services::post_service::{OrderBy, PostService};
 use axum::{
     extract::{Path, Query, State},
@@ -16,13 +16,17 @@ use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
 
-fn regenerate_html_from_lexical(lexical: &str) -> (Option<String>, Option<String>) {
+async fn regenerate_html_from_lexical(db_pool: &sqlx::MySqlPool, lexical: &str) -> (Option<String>, Option<String>) {
     if lexical.is_empty() {
         return (None, None);
     }
     
     let renderer = LexicalRenderer::new();
-    match renderer.render(lexical, Default::default()) {
+    let options = RenderOptions {
+        db_pool: Some(db_pool.clone()),
+        ..Default::default()
+    };
+    match renderer.render(lexical, options).await {
         Ok(result) => (Some(result.html), Some(result.plaintext)),
         Err(e) => {
             eprintln!("Error rendering lexical: {}", e);
@@ -183,7 +187,6 @@ pub async fn update_post(
 
     let lexical_for_storage = form.lexical.as_ref().map(|l| l.replace(ghost_url_base, "__GHOST_URL__"));
     let feature_image_for_storage = form.feature_image.as_ref()
-        .filter(|s| !s.is_empty())
         .map(|f| f.replace(ghost_url_base, "__GHOST_URL__"));
 
     let feature_image_alt_for_storage = form.feature_image_alt.as_ref()
@@ -194,7 +197,7 @@ pub async fn update_post(
 
     // Determine content fields (shared logic)
     let (html, lexical, _plaintext) = if let Some(ref l) = lexical_for_storage {
-        let (h, p) = regenerate_html_from_lexical(l);
+        let (h, p) = regenerate_html_from_lexical(&state.db, l).await;
         (h, lexical_for_storage.clone(), p)
     } else if let Some(ref h) = form.html {
         let (l, p) = generate_lexical_and_plaintext(h);
@@ -213,15 +216,15 @@ pub async fn update_post(
         feature_image: feature_image_for_storage,
         feature_image_alt: feature_image_alt_for_storage,
         feature_image_caption: feature_image_caption_for_storage,
-        custom_excerpt: form.custom_excerpt.filter(|s| !s.is_empty()),
+        custom_excerpt: form.custom_excerpt,
         visibility: Some(form.visibility),
         published_at: form.published_at.filter(|s| !s.is_empty()),
         tags: Some(tags),
         authors: Some(authors),
-        newsletter_id: form.newsletter_id.filter(|s| !s.is_empty()),
+        newsletter_id: form.newsletter_id,
         post_type: form.post_type.clone(),
-        codeinjection_head: form.codeinjection_head.filter(|s| !s.is_empty()),
-        codeinjection_foot: form.codeinjection_foot.filter(|s| !s.is_empty()),
+        codeinjection_head: form.codeinjection_head,
+        codeinjection_foot: form.codeinjection_foot,
     };
 
     let post_service = PostService::new(state.db.clone());
@@ -315,8 +318,8 @@ pub async fn edit_post(
     };
     
     if let Some(post) = post_data {
-        let tags = post["tags"].as_array().unwrap_or(&vec![]).iter().map(|v| v.as_str().unwrap_or("").to_string()).collect::<Vec<String>>();
-        let post_authors = post["authors"].as_array().unwrap_or(&vec![]).iter().map(|v| v.as_str().unwrap_or("").to_string()).collect::<Vec<String>>();
+        let tags = post["tags"].as_array().unwrap_or(&vec![]).iter().map(|v| v["name"].as_str().unwrap_or("").to_string()).collect::<Vec<String>>();
+        let post_authors = post["authors"].as_array().unwrap_or(&vec![]).iter().map(|v| v["name"].as_str().unwrap_or("").to_string()).collect::<Vec<String>>();
         
         let data = json!({
             "post": post,
@@ -587,4 +590,25 @@ pub async fn delete_post(
     let mut headers = HeaderMap::new();
     headers.insert("HX-Redirect", redirect_url.parse().unwrap());
     (headers, "").into_response()
+}
+
+pub async fn copy_post(
+    State(state): State<Arc<AppState>>,
+    Path(params): Path<PostEditorParams>,
+) -> impl IntoResponse {
+    let post_service = PostService::new(state.db.clone());
+    let id = params.id;
+
+    match post_service.copy_post(&id).await {
+        Ok(new_post) => {
+            let redirect_url = format!("/ghost/posts/{}/edit", new_post.id);
+            let mut headers = HeaderMap::new();
+            headers.insert("HX-Redirect", redirect_url.parse().unwrap());
+            (headers, "").into_response()
+        }
+        Err(e) => {
+            eprintln!("Error duplicating post: {:?}", e);
+            (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "Error duplicating post").into_response()
+        }
+    }
 }

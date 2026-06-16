@@ -18,7 +18,13 @@ pub async fn list_pages(
     headers: HeaderMap,
 ) -> impl IntoResponse {
     let post_service = PostService::new(state.db.clone());
-    let pages = post_service.get_pages(50, None).await.unwrap_or_default();
+    let pages = post_service.get_pages(
+        50,
+        Some(crate::services::post_service::OrderBy {
+            name: "created_at".to_string(),
+            direction: "desc".to_string(),
+        }),
+    ).await.unwrap_or_default();
 
     let data = json!({
         "pages": pages,

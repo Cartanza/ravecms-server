@@ -6,6 +6,7 @@
 //! - admin/: Ghost admin panel page handlers
 
 pub mod admin;
+pub mod fulfillment_webhooks;
 pub mod frontend;
 
 // Re-export common frontend routes for backward compatibility with main.rs

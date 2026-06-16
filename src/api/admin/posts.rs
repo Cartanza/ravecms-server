@@ -382,14 +382,11 @@ async fn email_preview(
     };
 
     // 3. Build the email HTML (mirrors newsletter_service logic)
-    let site_url = state.settings.get_string("url").await
-        .ok()
-        .flatten()
-        .unwrap_or_else(|| "http://localhost:3000".to_string());
+    let ghost_url = std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
 
     let post_slug = post.slug.unwrap_or_else(|| "post".to_string());
     let post_title = post.title.unwrap_or_else(|| "Untitled Post".to_string());
-    let post_url = format!("{}/{}", site_url.trim_end_matches('/'), post_slug);
+    let post_url = format!("{}/{}", ghost_url.trim_end_matches('/'), post_slug);
     let mut post_html = post.html.unwrap_or_default();
 
     // Re-render from lexical JSON with email target
@@ -399,10 +396,11 @@ async fn email_preview(
                 lexical_json,
                 RenderOptions {
                     target: "email".to_string(),
-                    site_url: Some(site_url.clone()),
+                    site_url: Some(ghost_url.clone()),
                     post_url: Some(post_url.clone()),
+                    db_pool: Some(state.db.clone()),
                 },
-            ) {
+            ).await {
                 Ok(result) => {
                     post_html = result.html;
                 }
@@ -420,19 +418,18 @@ async fn email_preview(
     post_html = post_html.replace("__GHOST_URL__", ghost_url_base);
 
     // Absolutify relative URLs
-    let site_url_base = site_url.trim_end_matches('/');
     let src_regex = regex::Regex::new(r#"src="(/[^"]+)""#).unwrap();
     post_html = src_regex.replace_all(&post_html, |caps: &regex::Captures| {
-        format!("src=\"{}{}\"", site_url_base, &caps[1])
+        format!("src=\"{}{}\"", ghost_url_base, &caps[1])
     }).to_string();
 
     let href_regex = regex::Regex::new(r#"href="(/[^"]+)""#).unwrap();
     post_html = href_regex.replace_all(&post_html, |caps: &regex::Captures| {
-        format!("href=\"{}{}\"", site_url_base, &caps[1])
+        format!("href=\"{}{}\"", ghost_url_base, &caps[1])
     }).to_string();
 
     let make_absolute = |url: Option<String>| -> Option<String> {
-        url.map(|u| if u.starts_with("http") { u } else { format!("{}/{}", site_url.trim_end_matches('/'), u.trim_start_matches('/')) })
+        url.map(|u| if u.starts_with("http") { u } else { format!("{}/{}", ghost_url_base, u.trim_start_matches('/')) })
     };
 
     let header_image = make_absolute(newsletter.header_image.clone().map(|i: String| i.replace("__GHOST_URL__", "")));
@@ -489,8 +486,8 @@ async fn email_preview(
         .replace("%%{name, \"not provided\"}%%", "Preview Reader")
         .replace("%%{email}%%", "preview@example.com")
         .replace("%%{created_at}%%", "01 Jan 2024")
-        .replace("%%{manage_account_url}%%", &format!("{}/#/portal/account", site_url_base))
-        .replace("%%{unsubscribe_url}%%", &format!("{}/unsubscribe?email=preview@example.com", site_url_base))
+        .replace("%%{manage_account_url}%%", &format!("{}/#/portal/account", ghost_url))
+        .replace("%%{unsubscribe_url}%%", &format!("{}/unsubscribe?email=preview@example.com", ghost_url))
         .replace("%%{status}%%", "free")
         .replace("%%{status_text}%%", "Thanks for being a subscriber!")
         .replace("%%{name_class}%%", "");

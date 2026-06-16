@@ -67,7 +67,7 @@ impl TagService {
         visibility: Option<&str>,
         accent_color: Option<&str>,
     ) -> Result<Tag, sqlx::Error> {
-        let id = uuid::Uuid::new_v4().to_string();
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
         let slug_value = if let Some(s) = slug {
             s.to_string()
@@ -78,8 +78,8 @@ impl TagService {
 
         sqlx::query!(
             r#"
-            INSERT INTO tags (id, name, slug, description, feature_image, visibility, accent_color, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO tags (id, name, slug, description, feature_image, visibility, accent_color, created_at, created_by, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, '1', ?)
             "#,
             id,
             name,

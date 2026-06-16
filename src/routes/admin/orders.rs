@@ -216,6 +216,12 @@ pub async fn fulfill_order(
 ) -> impl IntoResponse {
     let service = AdminOrderService::new(state.db.clone());
     let _ = service.fulfill_order(&id).await;
+    
+    // Also trigger POD fulfillment if applicable (Printify/Printful)
+    if let Err(e) = crate::services::fulfillment::fulfill_order(&state, &id).await {
+        tracing::error!("Admin manual fulfillment failed to trigger POD for order {}: {:?}", id, e);
+    }
+
     Redirect::to(&format!("/ghost/commerce/orders/{}", id))
 }
 

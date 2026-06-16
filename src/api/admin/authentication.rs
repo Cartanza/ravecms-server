@@ -23,7 +23,6 @@ use serde_json::{json};
 use crate::models::AppState;
 use std::sync::Arc;
 use serde::Deserialize;
-use uuid::Uuid;
 use chrono::Utc;
 use axum::http::StatusCode;
 use bcrypt::{hash, DEFAULT_COST};
@@ -53,7 +52,7 @@ fn make_reset_token(email: &str, name: &str, password_hash: &str, db_hash: &str)
     let key = format!("{}{}", db_hash, password_hash);
     let mut mac = HmacSha256::new_from_slice(key.as_bytes()).expect("HMAC key");
     mac.update(payload.as_bytes());
-    let hmac_hex = hex::encode(mac.finalize().into_bytes());
+    let hmac_hex = data_encoding::HEXLOWER.encode(&mac.finalize().into_bytes());
     let token_str = format!("{}|{}|{}|{}", email, expires, name, hmac_hex);
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(token_str.as_bytes())
 }
@@ -71,7 +70,7 @@ fn verify_token_hmac(email: &str, expires: i64, hmac_hex: &str, password_hash: &
     let key = format!("{}{}", db_hash, password_hash);
     let mut mac = HmacSha256::new_from_slice(key.as_bytes()).expect("HMAC key");
     mac.update(payload.as_bytes());
-    hex::encode(mac.finalize().into_bytes()) == hmac_hex
+    data_encoding::HEXLOWER.encode(&mac.finalize().into_bytes()) == hmac_hex
 }
 
 // ── POST /authentication/password_reset  (request reset email) ───────
@@ -239,7 +238,7 @@ async fn setup(
     }
 
     let input = &payload.setup[0];
-    let user_id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let user_id = crate::models::generate_object_id();
     let now = Utc::now().naive_utc();
     let hashed_password = match hash(&input.password, DEFAULT_COST) {
         Ok(h) => h,

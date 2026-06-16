@@ -165,7 +165,14 @@ impl AdminProductService {
         Self { db }
     }
 
-    pub async fn get_products(&self, limit: u32, offset: u32, search: Option<&str>) -> Result<Vec<AdminProduct>, sqlx::Error> {
+    pub async fn get_products(
+        &self,
+        limit: u32,
+        offset: u32,
+        search: Option<&str>,
+        sort_by: Option<&str>,
+        sort_dir: Option<&str>,
+    ) -> Result<Vec<AdminProduct>, sqlx::Error> {
         let search_term = search.unwrap_or("").replace('\'', "''").replace('%', "\\%");
         let search_clause = if search_term.is_empty() {
             "".to_string()
@@ -173,15 +180,29 @@ impl AdminProductService {
             format!("WHERE title LIKE '%{}%'", search_term)
         };
 
+        let direction = match sort_dir.unwrap_or("").to_lowercase().as_str() {
+            "asc" => "ASC",
+            _ => "DESC",
+        };
+
+        let order_clause = match sort_by.unwrap_or("").to_lowercase().as_str() {
+            "title" | "name" => format!("ORDER BY title {}", direction),
+            "type" => format!("ORDER BY event {}, gift_card {}", direction, direction),
+            "status" => format!("ORDER BY published_at {}", direction),
+            "created" | "created_at" => format!("ORDER BY created_at {}", direction),
+            _ => "ORDER BY created_at DESC".to_string(),
+        };
+
         let query = format!(
             r#"
             SELECT id, slug, title, description, gift_card, event, product_types_id, product_vendors_id, created_at, published_at
             FROM cartanza_products
             {}
-            ORDER BY created_at DESC
+            {}
             LIMIT ? OFFSET ?
             "#,
-            search_clause
+            search_clause,
+            order_clause
         );
 
         sqlx::query_as::<_, AdminProduct>(&query)
@@ -335,7 +356,7 @@ impl AdminProductService {
     }
 
     pub async fn create_variant(&self, product_id: &str) -> Result<String, sqlx::Error> {
-        let variant_id = hex::encode(rand::random::<[u8; 12]>());
+        let variant_id = crate::models::generate_object_id();
         sqlx::query!(
             "INSERT INTO cartanza_variants (id, products_id, price, inventory_quantity, created_at, taxable, requires_shipping, digital, weight) VALUES (?, ?, 0, 0, NOW(), 1, 1, 0, 0)",
             variant_id, product_id
@@ -439,7 +460,7 @@ impl AdminProductService {
 
 
     pub async fn create_product_type(&self, title: &str) -> Result<String, sqlx::Error> {
-        let id = hex::encode(rand::random::<[u8; 12]>());
+        let id = crate::models::generate_object_id();
         sqlx::query!(
             "INSERT INTO cartanza_product_types (id, title, created_at) VALUES (?, ?, NOW())",
             id, title
@@ -450,7 +471,7 @@ impl AdminProductService {
     }
 
     pub async fn create_product_vendor(&self, title: &str) -> Result<String, sqlx::Error> {
-        let id = hex::encode(rand::random::<[u8; 12]>());
+        let id = crate::models::generate_object_id();
         sqlx::query!(
             "INSERT INTO cartanza_product_vendors (id, title, created_at) VALUES (?, ?, NOW())",
             id, title
@@ -514,7 +535,7 @@ impl AdminProductService {
                     // Just take the filename, the template prefixes with /content/images/products/
                     let relative_src = save_result.url.split('/').last().unwrap_or("").to_string();
 
-                    let image_id = hex::encode(rand::random::<[u8; 12]>());
+                    let image_id = crate::models::generate_object_id();
                     let _ = sqlx::query!(
                         "INSERT INTO cartanza_product_images (id, products_id, src, created_at) VALUES (?, ?, ?, NOW())",
                         image_id, product_id, relative_src
@@ -630,7 +651,7 @@ impl AdminProductService {
                     if let Some(row) = existing {
                         row.id
                     } else {
-                        let new_id = hex::encode(rand::random::<[u8; 12]>());
+                        let new_id = crate::models::generate_object_id();
                         let _ = sqlx::query!("INSERT INTO cartanza_product_types (id, title, created_at) VALUES (?, ?, NOW())", new_id, title)
                             .execute(&mut *tx)
                             .await;
@@ -671,7 +692,7 @@ impl AdminProductService {
                     if let Some(row) = existing {
                         row.id
                     } else {
-                        let new_id = hex::encode(rand::random::<[u8; 12]>());
+                        let new_id = crate::models::generate_object_id();
                         let _ = sqlx::query!("INSERT INTO cartanza_product_vendors (id, title, created_at) VALUES (?, ?, NOW())", new_id, title)
                             .execute(&mut *tx)
                             .await;
@@ -713,7 +734,7 @@ impl AdminProductService {
         let mut value_id_map = std::collections::HashMap::new();
 
         for opt in &form.options {
-            let oid = if opt.id.starts_with("new_") { hex::encode(rand::random::<[u8; 12]>()) } else { opt.id.clone() };
+            let oid = if opt.id.starts_with("new_") { crate::models::generate_object_id() } else { opt.id.clone() };
             option_id_map.insert(opt.id.clone(), oid.clone());
             
             let _ = sqlx::query!("INSERT INTO cartanza_options (id, name, position, created_at) VALUES (?, ?, ?, NOW())", oid, opt.name, opt.position).execute(&mut *tx).await;
@@ -721,7 +742,7 @@ impl AdminProductService {
             
             for val in &form.option_values {
                 if val.options_id == opt.id {
-                    let vid = if val.id.starts_with("new_") { hex::encode(rand::random::<[u8; 12]>()) } else { val.id.clone() };
+                    let vid = if val.id.starts_with("new_") { crate::models::generate_object_id() } else { val.id.clone() };
                     value_id_map.insert(val.id.clone(), vid.clone());
                     let _ = sqlx::query!("INSERT INTO cartanza_option_values (id, options_id, value, created_at) VALUES (?, ?, ?, NOW())", vid, oid, val.value).execute(&mut *tx).await;
                 }
@@ -780,7 +801,7 @@ impl AdminProductService {
         // Update Variants
         let _ = sqlx::query!("DELETE FROM cartanza_variants WHERE products_id = ?", product_id).execute(&mut *tx).await;
         for v in &form.variants {
-            let vid = if v.id.starts_with("new_") { hex::encode(rand::random::<[u8; 12]>()) } else { v.id.clone() };
+            let vid = if v.id.starts_with("new_") { crate::models::generate_object_id() } else { v.id.clone() };
             let v1 = v.option_1_values_id.as_ref().and_then(|id| value_id_map.get(id).cloned().or(Some(id.clone())));
             let v2 = v.option_2_values_id.as_ref().and_then(|id| value_id_map.get(id).cloned().or(Some(id.clone())));
             let v3 = v.option_3_values_id.as_ref().and_then(|id| value_id_map.get(id).cloned().or(Some(id.clone())));
@@ -803,17 +824,101 @@ impl AdminProductService {
                  let tag_id = if let Some(row) = sqlx::query!("SELECT id FROM cartanza_product_tags WHERE value = ?", tag_val).fetch_optional(&mut *tx).await.ok().flatten() {
                      row.id
                  } else {
-                     let new_id = hex::encode(rand::random::<[u8; 12]>());
+                     let new_id = crate::models::generate_object_id();
                      let _ = sqlx::query!("INSERT INTO cartanza_product_tags (id, value, created_at) VALUES (?, ?, NOW())", new_id, tag_val).execute(&mut *tx).await;
                      new_id
                  };
     
-                 let ppt_id = hex::encode(rand::random::<[u8; 12]>());
+                 let ppt_id = crate::models::generate_object_id();
                  let _ = sqlx::query!("INSERT INTO cartanza_product_product_tags (id, products_id, product_tags_id, created_at) VALUES (?, ?, ?, NOW())", ppt_id, product_id, tag_id).execute(&mut *tx).await;
              }
          }
     
          tx.commit().await.map_err(|e| format!("Failed to commit transaction: {}", e))?;
          Ok(())
+     }
+
+    pub async fn delete_product(&self, id: &str) -> Result<bool, String> {
+        let mut tx = self.db.begin().await.map_err(|e| format!("Failed to start transaction: {}", e))?;
+
+        // Check if there are placed orders referencing this product
+        let has_orders = sqlx::query!(
+            "SELECT 1 as has_order FROM cartanza_order_items WHERE products_id = ? LIMIT 1",
+            id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| format!("Failed to check orders: {}", e))?
+        .is_some();
+
+        if has_orders {
+            // Un-publish the product instead of deleting it
+            if let Err(e) = sqlx::query!("UPDATE cartanza_products SET published_at = NULL WHERE id = ?", id)
+                .execute(&mut *tx)
+                .await
+            {
+                let _ = tx.rollback().await;
+                return Err(format!("Failed to unpublish product: {}", e));
+            }
+            tx.commit().await.map_err(|e| format!("Failed to commit transaction: {}", e))?;
+            return Ok(false); // false indicates it was unpublished instead of deleted
+        }
+
+        // 1. Delete cart items referencing this product
+        if let Err(e) = sqlx::query!("DELETE FROM cartanza_cart_items WHERE products_id = ?", id)
+            .execute(&mut *tx)
+            .await
+        {
+            let _ = tx.rollback().await;
+            return Err(format!("Failed to delete cart items: {}", e));
+        }
+
+        // 2. Delete the product itself (cascades to variants, images, product tags, collection products)
+        if let Err(e) = sqlx::query!("DELETE FROM cartanza_products WHERE id = ?", id)
+            .execute(&mut *tx)
+            .await
+        {
+            let _ = tx.rollback().await;
+            return Err(format!("Failed to delete product: {}", e));
+        }
+
+        // 3. Clean up orphaned options
+        let cleanup_result = sqlx::query!(
+            r#"
+            DELETE FROM cartanza_options WHERE id NOT IN (
+                SELECT DISTINCT option_1_id FROM cartanza_products WHERE option_1_id IS NOT NULL
+                UNION
+                SELECT DISTINCT option_2_id FROM cartanza_products WHERE option_2_id IS NOT NULL
+                UNION
+                SELECT DISTINCT option_3_id FROM cartanza_products WHERE option_3_id IS NOT NULL
+            )
+            "#
+        )
+        .execute(&mut *tx)
+        .await;
+
+        if let Err(e) = cleanup_result {
+            let _ = tx.rollback().await;
+            return Err(format!("Failed to clean up orphaned options: {}", e));
+        }
+
+        tx.commit().await.map_err(|e| format!("Failed to commit transaction: {}", e))?;
+        Ok(true) // true indicates the product was deleted
+    }
+
+    pub async fn unpublish_product(&self, id: &str) -> Result<(), String> {
+        sqlx::query!("UPDATE cartanza_products SET published_at = NULL WHERE id = ?", id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| format!("Failed to unpublish product: {}", e))?;
+        Ok(())
+    }
+
+    pub async fn publish_product(&self, id: &str) -> Result<(), String> {
+        sqlx::query!("UPDATE cartanza_products SET published_at = NOW() WHERE id = ?", id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| format!("Failed to publish product: {}", e))?;
+        Ok(())
     }
 }

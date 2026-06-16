@@ -124,7 +124,7 @@ async fn clean_tokens(state: &AppState) -> Result<(), Box<dyn std::error::Error 
     
     // Delete tokens created more than 24 hours ago
     let result = sqlx::query!(
-        "DELETE FROM tokens WHERE created_at < DATE_SUB(NOW(), INTERVAL 24 HOUR) AND used_count = 0"
+        "DELETE FROM tokens WHERE created_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 24 HOUR) AND used_count = 0"
     )
     .execute(&state.db)
     .await;
@@ -317,7 +317,7 @@ async fn fetch_email_analytics(state: &AppState) -> Result<(), Box<dyn std::erro
     }
 
     let email_count: Option<(i64,)> = sqlx::query_as(
-        "SELECT COUNT(*) FROM emails WHERE created_at > DATE_SUB(NOW(), INTERVAL 30 DAY) AND status != 'failed'"
+        "SELECT COUNT(*) FROM emails WHERE created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) AND status != 'failed'"
     )
     .fetch_optional(&state.db)
     .await?;

@@ -82,7 +82,7 @@ impl DiscountService {
 
 
     pub async fn create_discount(&self, input: DiscountInput) -> Result<String, sqlx::Error> {
-        let id = uuid::Uuid::new_v4().to_string();
+        let id = crate::models::generate_object_id();
 
         sqlx::query!(
             r#"
@@ -135,4 +135,29 @@ impl DiscountService {
         Ok(())
     }
 
+    pub async fn delete_discount(&self, id: &str) -> Result<bool, sqlx::Error> {
+        // First check if the discount code is used in any orders
+        let discount = sqlx::query!("SELECT code FROM cartanza_discounts WHERE id = ?", id)
+            .fetch_optional(&self.db)
+            .await?;
+
+        if let Some(d) = discount {
+            let has_been_used = sqlx::query!(
+                "SELECT 1 as used FROM cartanza_order_discount_applications WHERE title = ? LIMIT 1",
+                d.code
+            )
+            .fetch_optional(&self.db)
+            .await?
+            .is_some();
+
+            if has_been_used {
+                return Ok(false); // blocked from deletion
+            }
+        }
+
+        sqlx::query!("DELETE FROM cartanza_discounts WHERE id = ?", id)
+            .execute(&self.db)
+            .await?;
+        Ok(true)
+    }
 }

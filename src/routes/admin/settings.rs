@@ -33,7 +33,7 @@ pub async fn general_settings(
     };
     let settings = sqlx::query_as!(
         Setting,
-        r#"SELECT id as "id!", `group` as "group!", `key` as "key!", value, type as "type!", flags FROM settings WHERE `group` IN ('site', 'openai', 'members', 'portal', 'email', 'codeinjection')"#
+        r#"SELECT id as "id!", `group` as "group!", `key` as "key!", value, type as "type!", flags FROM settings WHERE `group` IN ('site', 'openai', 'members', 'portal', 'email', 'codeinjection', 'printify', 'printful', 'editor')"#
     )
     .fetch_all(&state.db)
     .await

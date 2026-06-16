@@ -35,6 +35,7 @@ impl FormService {
         Self { db }
     }
 
+    #[allow(dead_code)]
     pub async fn get_form_count(&self) -> Result<i64, sqlx::Error> {
         sqlx::query_scalar!(r#"SELECT COUNT(*) as "count!: i64" FROM cartanza_forms"#)
             .fetch_one(&self.db)
@@ -42,6 +43,7 @@ impl FormService {
             .map(|c| c)
     }
 
+    #[allow(dead_code)]
     pub async fn get_entry_count(&self) -> Result<i64, sqlx::Error> {
         sqlx::query_scalar!(r#"SELECT COUNT(*) as "count!: i64" FROM cartanza_form_entries"#)
             .fetch_one(&self.db)
@@ -178,6 +180,14 @@ impl FormService {
 
     pub async fn delete_form(&self, id: &str) -> Result<(), sqlx::Error> {
         sqlx::query("DELETE FROM cartanza_forms WHERE id = ?")
+            .bind(id)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn delete_entry(&self, id: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM cartanza_form_entries WHERE id = ?")
             .bind(id)
             .execute(&self.db)
             .await?;

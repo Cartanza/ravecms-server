@@ -173,9 +173,13 @@
             const trialToggle = document.getElementById('tier-modal-trial-toggle');
             if (tier.trial_days > 0) {
                 trialToggle.setAttribute('data-state', 'checked');
+                const thumb = trialToggle.querySelector('span');
+                if (thumb) thumb.setAttribute('data-state', 'checked');
                 document.getElementById('tier-modal-trial-container').classList.remove('opacity-50', 'pointer-events-none');
             } else {
                 trialToggle.setAttribute('data-state', 'unchecked');
+                const thumb = trialToggle.querySelector('span');
+                if (thumb) thumb.setAttribute('data-state', 'unchecked');
                 document.getElementById('tier-modal-trial-container').classList.add('opacity-50', 'pointer-events-none');
             }
             
@@ -272,6 +276,8 @@
         const trialToggle = document.getElementById('tier-modal-trial-toggle');
         if (trialToggle) {
             trialToggle.setAttribute('data-state', 'unchecked');
+            const thumb = trialToggle.querySelector('span');
+            if (thumb) thumb.setAttribute('data-state', 'unchecked');
             document.getElementById('tier-modal-trial-container').classList.add('opacity-50', 'pointer-events-none');
         }
         modalBenefits = [];
@@ -390,6 +396,10 @@
                     const state = trialToggle.getAttribute('data-state');
                     const newState = state === 'checked' ? 'unchecked' : 'checked';
                     trialToggle.setAttribute('data-state', newState);
+                    
+                    const thumb = trialToggle.querySelector('span');
+                    if (thumb) thumb.setAttribute('data-state', newState);
+                    
                     modalDirty = true;
                     const container = document.getElementById('tier-modal-trial-container');
                     if (newState === 'checked') {

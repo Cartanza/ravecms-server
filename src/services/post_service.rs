@@ -2,8 +2,8 @@ use crate::models::{Author, PostEntry, PostEntryRaw, PostRevision, PostInput, Po
 use crate::services::html_to_lexical::{html_to_lexical, strip_html_to_plaintext};
 use crate::services::lexical_renderer::RenderOptions;
 use crate::services::newsletter_service::NewsletterService;
-use rand::Rng;
 use sqlx::mysql::MySqlPool;
+use sqlx::Row;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -38,14 +38,14 @@ async fn sync_post_tags(
                 Ok(Some(id)) => id,
                 Ok(None) => {
                     // Create new tag
-                    let new_tag_id = Uuid::new_v4().to_string();
+                    let new_tag_id = crate::models::generate_object_id();
                     let slug = tag_name
                         .to_lowercase()
                         .replace(' ', "-")
                         .replace(|c| !char::is_alphanumeric(c) && c != '-', "");
 
                     sqlx::query(
-                        "INSERT INTO tags (id, name, slug, visibility, created_at) VALUES (?, ?, ?, 'public', NOW())"
+                        "INSERT INTO tags (id, name, slug, visibility, created_at, created_by) VALUES (?, ?, ?, 'public', NOW(), '1')"
                     )
                     .bind(&new_tag_id)
                     .bind(tag_name)
@@ -60,7 +60,7 @@ async fn sync_post_tags(
             };
 
             // Link tag to post
-            let row_id = Uuid::new_v4().to_string().replace('-', "")[..24].to_string();
+            let row_id = crate::models::generate_object_id();
             sqlx::query(
                 "INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, ?)"
             )
@@ -104,7 +104,7 @@ async fn sync_post_authors(
                 .await
             {
                 Ok(Some(user_id)) => {
-                    let row_id = Uuid::new_v4().to_string().replace('-', "")[..24].to_string();
+                    let row_id = crate::models::generate_object_id();
                     sqlx::query(
                         "INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, ?)"
                     )
@@ -150,7 +150,7 @@ async fn sync_post_meta(
         .await
         .map_err(|e| format!("Failed to update posts_meta: {}", e))?;
     } else {
-        let meta_id = Uuid::new_v4().to_string().replace('-', "")[..24].to_string();
+        let meta_id = crate::models::generate_object_id();
         sqlx::query(
             "INSERT INTO posts_meta (id, post_id, feature_image_alt, feature_image_caption) VALUES (?, ?, ?, ?)"
         )
@@ -233,7 +233,7 @@ pub fn parse_filter(filter: &str) -> Vec<FilterClause> {
     clauses
 }
 
-fn build_filter_clause(filters: &[FilterClause]) -> String {
+pub fn build_filter_clause(filters: &[FilterClause]) -> String {
     let mut conditions = Vec::new();
     
     for filter in filters {
@@ -504,7 +504,7 @@ impl PostService {
         feature_image_caption: Option<&str>,
         custom_excerpt: Option<&str>,
     ) -> Result<String, sqlx::Error> {
-        let id = generate_object_id();
+        let id = crate::models::generate_object_id();
         let now_ts = Utc::now().timestamp_millis();
         let now = Utc::now().naive_utc();
 
@@ -1175,7 +1175,7 @@ impl PostService {
     }
 
     pub async fn create_post(&self, input: PostInput) -> Result<Post, String> {
-        let id = generate_object_id();
+        let id = crate::models::generate_object_id();
         let uuid_str = Uuid::new_v4().to_string();
         let now = Utc::now().naive_utc();
         let slug = input.slug.clone().unwrap_or_else(|| {
@@ -1185,8 +1185,11 @@ impl PostService {
         // Generate lexical and plaintext from HTML if provided
         let (html_out, lexical_out, plaintext_out) = if let Some(ref l) = input.lexical {
             if !l.is_empty() {
-                let options = RenderOptions::default();
-                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options) {
+                let options = RenderOptions {
+                    db_pool: Some(self.db.clone()),
+                    ..Default::default()
+                };
+                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options).await {
                     (Some(result.html), Some(l.clone()), Some(result.plaintext))
                 } else {
                     (input.html.clone(), Some(l.clone()), None)
@@ -1212,11 +1215,32 @@ impl PostService {
 
         let post_type = input.post_type.clone().unwrap_or_else(|| "post".to_string());
 
+        let feature_image = input.feature_image.as_ref().filter(|s| !s.is_empty());
+        let newsletter_id = input.newsletter_id.as_ref().filter(|s| !s.is_empty());
+        let codeinjection_head = input.codeinjection_head.as_ref().filter(|s| !s.is_empty());
+        let codeinjection_foot = input.codeinjection_foot.as_ref().filter(|s| !s.is_empty());
+        let custom_excerpt = input.custom_excerpt.as_ref().filter(|s| !s.is_empty());
+
+        let mut published_at = input.published_at.as_deref().and_then(|s| {
+            let trimmed = s.trim();
+            chrono::NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%dT%H:%M")
+                .or_else(|_| chrono::NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%dT%H:%M:%S"))
+                .ok()
+        });
+
+        if published_at.is_none() {
+            if let Some(ref status) = input.status {
+                if status == "published" {
+                    published_at = Some(now);
+                }
+            }
+        }
+
         // --- Transaction: post insert + tag sync + author sync ---
         let mut tx = self.db.begin().await.map_err(|e| format!("Failed to start transaction: {}", e))?;
 
         sqlx::query(
-            "INSERT INTO posts (id, uuid, title, slug, html, lexical, plaintext, status, featured, type, created_at, created_by, updated_at, updated_by, feature_image, email_recipient_filter, newsletter_id, codeinjection_head, codeinjection_foot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '1', ?, '1', ?, 'all', ?, ?, ?)"
+            "INSERT INTO posts (id, uuid, title, slug, html, lexical, plaintext, status, featured, type, created_at, created_by, updated_at, updated_by, feature_image, email_recipient_filter, newsletter_id, codeinjection_head, codeinjection_foot, custom_excerpt, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '1', ?, '1', ?, 'all', ?, ?, ?, ?, ?)"
         )
         .bind(&id)
         .bind(&uuid_str)
@@ -1230,10 +1254,12 @@ impl PostService {
         .bind(&post_type)
         .bind(now)
         .bind(now)
-        .bind(&input.feature_image)
-        .bind(&input.newsletter_id)
-        .bind(&input.codeinjection_head)
-        .bind(&input.codeinjection_foot)
+        .bind(feature_image)
+        .bind(newsletter_id)
+        .bind(codeinjection_head)
+        .bind(codeinjection_foot)
+        .bind(custom_excerpt)
+        .bind(published_at)
         .execute(&mut *tx)
         .await
         .map_err(|e| format!("Failed to create {}: {}", post_type, e))?;
@@ -1307,8 +1333,11 @@ impl PostService {
         // Generate lexical and plaintext from HTML if provided
         let (html_out, lexical_out, plaintext_out) = if let Some(ref l) = input.lexical {
             if !l.is_empty() {
-                let options = RenderOptions::default();
-                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options) {
+                let options = RenderOptions {
+                    db_pool: Some(self.db.clone()),
+                    ..Default::default()
+                };
+                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options).await {
                     (Some(result.html), Some(l.clone()), Some(result.plaintext))
                 } else {
                     (input.html.clone(), Some(l.clone()), None)
@@ -1335,9 +1364,58 @@ impl PostService {
         // --- Transaction: post update + tag sync + author sync ---
         let mut tx = self.db.begin().await.map_err(|e| format!("Failed to start transaction: {}", e))?;
 
+        let existing_row = sqlx::query("SELECT feature_image, newsletter_id, codeinjection_head, codeinjection_foot, custom_excerpt, published_at FROM posts WHERE id = ?")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|e| format!("Failed to fetch existing post fields: {}", e))?;
+
+        let existing_feature_image: Option<String> = existing_row.try_get("feature_image").ok();
+        let existing_newsletter_id: Option<String> = existing_row.try_get("newsletter_id").ok();
+        let existing_head: Option<String> = existing_row.try_get("codeinjection_head").ok();
+        let existing_foot: Option<String> = existing_row.try_get("codeinjection_foot").ok();
+        let existing_custom_excerpt: Option<String> = existing_row.try_get("custom_excerpt").ok();
+        let existing_published_at: Option<chrono::NaiveDateTime> = existing_row.try_get("published_at").ok();
+
+        let feature_image = match input.feature_image.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_feature_image,
+        };
+        let newsletter_id = match input.newsletter_id.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_newsletter_id,
+        };
+        let codeinjection_head = match input.codeinjection_head.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_head,
+        };
+        let codeinjection_foot = match input.codeinjection_foot.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_foot,
+        };
+        let custom_excerpt = match input.custom_excerpt.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_custom_excerpt,
+        };
+
+        let mut published_at = input.published_at.as_deref().and_then(|s| {
+            let trimmed = s.trim();
+            chrono::NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%dT%H:%M")
+                .or_else(|_| chrono::NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%dT%H:%M:%S"))
+                .ok()
+        });
+
+        if published_at.is_none() {
+            if let Some(ref status) = new_status {
+                if status == "published" {
+                    published_at = existing_published_at.or(Some(now));
+                }
+            }
+        }
+
         let html_for_update = html_out.clone().or(input.html.clone());
         sqlx::query(
-            "UPDATE posts SET title = COALESCE(?, title), slug = COALESCE(?, slug), html = COALESCE(?, html), lexical = COALESCE(?, lexical), plaintext = COALESCE(?, plaintext), status = COALESCE(?, status), featured = COALESCE(?, featured), feature_image = COALESCE(?, feature_image), newsletter_id = COALESCE(?, newsletter_id), codeinjection_head = COALESCE(?, codeinjection_head), codeinjection_foot = COALESCE(?, codeinjection_foot), updated_at = ? WHERE id = ? AND type = ?"
+            "UPDATE posts SET title = COALESCE(?, title), slug = COALESCE(?, slug), html = COALESCE(?, html), lexical = COALESCE(?, lexical), plaintext = COALESCE(?, plaintext), status = COALESCE(?, status), featured = COALESCE(?, featured), feature_image = ?, newsletter_id = ?, codeinjection_head = ?, codeinjection_foot = ?, custom_excerpt = ?, published_at = ?, updated_at = ? WHERE id = ? AND type = ?"
         )
         .bind(&input.title)
         .bind(&input.slug)
@@ -1346,10 +1424,12 @@ impl PostService {
         .bind(&plaintext_out)
         .bind(&input.status)
         .bind(input.featured.map(|f| f as i8))
-        .bind(&input.feature_image)
-        .bind(&input.newsletter_id)
-        .bind(&input.codeinjection_head)
-        .bind(&input.codeinjection_foot)
+        .bind(&feature_image)
+        .bind(&newsletter_id)
+        .bind(&codeinjection_head)
+        .bind(&codeinjection_foot)
+        .bind(&custom_excerpt)
+        .bind(published_at)
         .bind(now)
         .bind(id)
         .bind(&post_type)
@@ -1419,7 +1499,7 @@ impl PostService {
     }
 
     async fn create_post_with_type(&self, input: PostInput, post_type: &str) -> Result<Post, String> {
-        let id = generate_object_id();
+        let id = crate::models::generate_object_id();
         let uuid_str = Uuid::new_v4().to_string();
         let now = Utc::now().naive_utc();
         let slug = input.slug.clone().unwrap_or_else(|| {
@@ -1428,8 +1508,11 @@ impl PostService {
 
         let (html_out, lexical_out, plaintext_out) = if let Some(ref l) = input.lexical {
             if !l.is_empty() {
-                let options = RenderOptions::default();
-                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options) {
+                let options = RenderOptions {
+                    db_pool: Some(self.db.clone()),
+                    ..Default::default()
+                };
+                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options).await {
                     (Some(result.html), Some(l.clone()), Some(result.plaintext))
                 } else {
                     (input.html.clone(), Some(l.clone()), None)
@@ -1453,11 +1536,17 @@ impl PostService {
             (None, None, None)
         };
 
+        let feature_image = input.feature_image.as_ref().filter(|s| !s.is_empty());
+        let newsletter_id = input.newsletter_id.as_ref().filter(|s| !s.is_empty());
+        let codeinjection_head = input.codeinjection_head.as_ref().filter(|s| !s.is_empty());
+        let codeinjection_foot = input.codeinjection_foot.as_ref().filter(|s| !s.is_empty());
+        let custom_excerpt = input.custom_excerpt.as_ref().filter(|s| !s.is_empty());
+
         // --- Transaction: page insert + tag sync + author sync ---
         let mut tx = self.db.begin().await.map_err(|e| format!("Failed to start transaction: {}", e))?;
 
         sqlx::query(
-            "INSERT INTO posts (id, uuid, title, slug, html, lexical, plaintext, status, featured, type, created_at, created_by, updated_at, updated_by, feature_image, email_recipient_filter, newsletter_id, codeinjection_head, codeinjection_foot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '1', ?, '1', ?, 'all', ?, ?, ?)"
+            "INSERT INTO posts (id, uuid, title, slug, html, lexical, plaintext, status, featured, type, created_at, created_by, updated_at, updated_by, feature_image, email_recipient_filter, newsletter_id, codeinjection_head, codeinjection_foot, custom_excerpt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '1', ?, '1', ?, 'all', ?, ?, ?, ?)"
         )
         .bind(&id)
         .bind(&uuid_str)
@@ -1471,10 +1560,11 @@ impl PostService {
         .bind(post_type)
         .bind(now)
         .bind(now)
-        .bind(&input.feature_image)
-        .bind(&input.newsletter_id)
-        .bind(&input.codeinjection_head)
-        .bind(&input.codeinjection_foot)
+        .bind(feature_image)
+        .bind(newsletter_id)
+        .bind(codeinjection_head)
+        .bind(codeinjection_foot)
+        .bind(custom_excerpt)
         .execute(&mut *tx)
         .await
         .map_err(|e| format!("Failed to create {}: {}", post_type, e))?;
@@ -1525,8 +1615,11 @@ impl PostService {
 
         let (html_out, lexical_out, plaintext_out) = if let Some(ref l) = input.lexical {
             if !l.is_empty() {
-                let options = RenderOptions::default();
-                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options) {
+                let options = RenderOptions {
+                    db_pool: Some(self.db.clone()),
+                    ..Default::default()
+                };
+                if let Ok(result) = crate::services::lexical_renderer::render_lexical_with_options(l, options).await {
                     (Some(result.html), Some(l.clone()), Some(result.plaintext))
                 } else {
                     (input.html.clone(), Some(l.clone()), None)
@@ -1553,9 +1646,42 @@ impl PostService {
         // --- Transaction: page update + tag sync + author sync ---
         let mut tx = self.db.begin().await.map_err(|e| format!("Failed to start transaction: {}", e))?;
 
+        let existing_row = sqlx::query("SELECT feature_image, newsletter_id, codeinjection_head, codeinjection_foot, custom_excerpt FROM posts WHERE id = ?")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|e| format!("Failed to fetch existing post fields: {}", e))?;
+
+        let existing_feature_image: Option<String> = existing_row.try_get("feature_image").ok();
+        let existing_newsletter_id: Option<String> = existing_row.try_get("newsletter_id").ok();
+        let existing_head: Option<String> = existing_row.try_get("codeinjection_head").ok();
+        let existing_foot: Option<String> = existing_row.try_get("codeinjection_foot").ok();
+        let existing_custom_excerpt: Option<String> = existing_row.try_get("custom_excerpt").ok();
+
+        let feature_image = match input.feature_image.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_feature_image,
+        };
+        let newsletter_id = match input.newsletter_id.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_newsletter_id,
+        };
+        let codeinjection_head = match input.codeinjection_head.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_head,
+        };
+        let codeinjection_foot = match input.codeinjection_foot.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_foot,
+        };
+        let custom_excerpt = match input.custom_excerpt.as_ref() {
+            Some(s) => if s.is_empty() { None } else { Some(s.clone()) },
+            None => existing_custom_excerpt,
+        };
+
         let html_for_update = html_out.clone().or(input.html.clone());
         sqlx::query(
-            "UPDATE posts SET title = COALESCE(?, title), slug = COALESCE(?, slug), html = COALESCE(?, html), lexical = COALESCE(?, lexical), plaintext = COALESCE(?, plaintext), status = COALESCE(?, status), featured = COALESCE(?, featured), feature_image = COALESCE(?, feature_image), newsletter_id = COALESCE(?, newsletter_id), codeinjection_head = COALESCE(?, codeinjection_head), codeinjection_foot = COALESCE(?, codeinjection_foot), updated_at = ? WHERE id = ? AND type = ?"
+            "UPDATE posts SET title = COALESCE(?, title), slug = COALESCE(?, slug), html = COALESCE(?, html), lexical = COALESCE(?, lexical), plaintext = COALESCE(?, plaintext), status = COALESCE(?, status), featured = COALESCE(?, featured), feature_image = ?, newsletter_id = ?, codeinjection_head = ?, codeinjection_foot = ?, custom_excerpt = ?, updated_at = ? WHERE id = ? AND type = ?"
         )
         .bind(&input.title)
         .bind(&input.slug)
@@ -1564,10 +1690,11 @@ impl PostService {
         .bind(&plaintext_out)
         .bind(&input.status)
         .bind(input.featured.map(|f| f as i8))
-        .bind(&input.feature_image)
-        .bind(&input.newsletter_id)
-        .bind(&input.codeinjection_head)
-        .bind(&input.codeinjection_foot)
+        .bind(&feature_image)
+        .bind(&newsletter_id)
+        .bind(&codeinjection_head)
+        .bind(&codeinjection_foot)
+        .bind(&custom_excerpt)
         .bind(now)
         .bind(id)
         .bind(post_type)
@@ -1616,18 +1743,173 @@ impl PostService {
         Ok(post)
     }
 
+    pub async fn copy_post(&self, id: &str) -> Result<Post, String> {
+        let original = sqlx::query_as!(
+            Post,
+            r#"
+            SELECT posts.id, posts.uuid, posts.title, posts.slug, posts.html, posts.comment_id, posts.feature_image, posts.featured as "featured!", posts.type as "type!", posts.status as "status!", posts.locale, posts.visibility as "visibility!", posts.email_recipient_filter, posts.created_at as "created_at!", posts.created_by as "created_by!", posts.updated_at, posts.updated_by, posts.published_at, posts.published_by, posts.custom_excerpt, posts.codeinjection_head, posts.codeinjection_foot, posts.custom_template, posts.canonical_url, posts.newsletter_id, posts.show_title_and_feature_image as "show_title_and_feature_image!", posts.plaintext, posts.lexical, pm.feature_image_alt, pm.feature_image_caption, COALESCE(users.name, 'Anonymous') as "author_name!"
+            FROM posts
+            LEFT JOIN users ON posts.created_by = users.id
+            LEFT JOIN posts_meta pm ON posts.id = pm.post_id
+            WHERE posts.id = ?
+            "#,
+            id
+        )
+        .fetch_optional(&self.db)
+        .await
+        .map_err(|e| format!("Failed to find post to copy: {}", e))?
+        .ok_or_else(|| "Post not found".to_string())?;
+
+        let base_slug = original.slug.clone().unwrap_or_else(|| "untitled".to_string());
+        let mut new_slug = format!("{}-1", base_slug);
+        let mut counter = 1;
+        loop {
+            let count_res = sqlx::query!(
+                "SELECT COUNT(*) as count FROM posts WHERE slug = ?",
+                new_slug
+            )
+            .fetch_one(&self.db)
+            .await;
+            
+            match count_res {
+                Ok(row) => {
+                    if row.count == 0 {
+                        break;
+                    }
+                }
+                Err(e) => return Err(format!("Database error checking slug: {}", e)),
+            }
+            counter += 1;
+            new_slug = format!("{}-{}", base_slug, counter);
+        }
+
+        let new_id = crate::models::generate_object_id();
+        let new_uuid = Uuid::new_v4().to_string();
+        let now = Utc::now().naive_utc();
+
+        let original_tags = sqlx::query!(
+            "SELECT tag_id, sort_order FROM posts_tags WHERE post_id = ? ORDER BY sort_order",
+            id
+        )
+        .fetch_all(&self.db)
+        .await
+        .map_err(|e| format!("Failed to fetch original tags: {}", e))?;
+
+        let original_authors = sqlx::query!(
+            "SELECT author_id, sort_order FROM posts_authors WHERE post_id = ? ORDER BY sort_order",
+            id
+        )
+        .fetch_all(&self.db)
+        .await
+        .map_err(|e| format!("Failed to fetch original authors: {}", e))?;
+
+        let mut tx = self.db.begin().await.map_err(|e| format!("Failed to start transaction: {}", e))?;
+
+        let title_val = original.title.as_deref().unwrap_or("Untitled");
+        let email_rec_val = original.email_recipient_filter.as_deref().unwrap_or("all");
+
+        sqlx::query(
+            r#"
+            INSERT INTO posts (
+                id, uuid, title, slug, html, lexical, plaintext, status, featured, type, locale, visibility,
+                email_recipient_filter, created_at, created_by, updated_at, updated_by, published_at, published_by,
+                custom_excerpt, codeinjection_head, codeinjection_foot, custom_template, canonical_url, newsletter_id,
+                show_title_and_feature_image, comment_id, feature_image
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            "#
+        )
+        .bind(&new_id)
+        .bind(&new_uuid)
+        .bind(title_val)
+        .bind(&new_slug)
+        .bind(&original.html)
+        .bind(&original.lexical)
+        .bind(&original.plaintext)
+        .bind(original.featured)
+        .bind(&original.r#type)
+        .bind(&original.locale)
+        .bind(&original.visibility)
+        .bind(email_rec_val)
+        .bind(now)
+        .bind(&original.created_by)
+        .bind(now)
+        .bind(&original.created_by)
+        .bind(&original.custom_excerpt)
+        .bind(&original.codeinjection_head)
+        .bind(&original.codeinjection_foot)
+        .bind(&original.custom_template)
+        .bind(&original.canonical_url)
+        .bind(&original.newsletter_id)
+        .bind(original.show_title_and_feature_image)
+        .bind(&original.comment_id)
+        .bind(&original.feature_image)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| format!("Failed to insert duplicated post: {}", e))?;
+
+        if original.feature_image_alt.is_some() || original.feature_image_caption.is_some() {
+            let pm_id = crate::models::generate_object_id();
+            sqlx::query(
+                "INSERT INTO posts_meta (id, post_id, feature_image_alt, feature_image_caption) VALUES (?, ?, ?, ?)"
+            )
+            .bind(&pm_id)
+            .bind(&new_id)
+            .bind(&original.feature_image_alt)
+            .bind(&original.feature_image_caption)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| format!("Failed to insert duplicated posts_meta: {}", e))?;
+        }
+
+        for tag in original_tags {
+            let pt_id = crate::models::generate_object_id();
+            sqlx::query(
+                "INSERT INTO posts_tags (id, post_id, tag_id, sort_order) VALUES (?, ?, ?, ?)"
+            )
+            .bind(&pt_id)
+            .bind(&new_id)
+            .bind(&tag.tag_id)
+            .bind(tag.sort_order)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| format!("Failed to insert duplicated post tag: {}", e))?;
+        }
+
+        for author in original_authors {
+            let pa_id = crate::models::generate_object_id();
+            sqlx::query(
+                "INSERT INTO posts_authors (id, post_id, author_id, sort_order) VALUES (?, ?, ?, ?)"
+            )
+            .bind(&pa_id)
+            .bind(&new_id)
+            .bind(&author.author_id)
+            .bind(author.sort_order)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| format!("Failed to insert duplicated post author: {}", e))?;
+        }
+
+        tx.commit().await.map_err(|e| format!("Failed to commit copy post transaction: {}", e))?;
+
+        let new_post = sqlx::query_as!(
+            Post,
+            r#"
+            SELECT posts.id, posts.uuid, posts.title, posts.slug, posts.html, posts.comment_id, posts.feature_image, posts.featured as "featured!", posts.type as "type!", posts.status as "status!", posts.locale, posts.visibility as "visibility!", posts.email_recipient_filter, posts.created_at as "created_at!", posts.created_by as "created_by!", posts.updated_at, posts.updated_by, posts.published_at, posts.published_by, posts.custom_excerpt, posts.codeinjection_head, posts.codeinjection_foot, posts.custom_template, posts.canonical_url, posts.newsletter_id, posts.show_title_and_feature_image as "show_title_and_feature_image!", posts.plaintext, posts.lexical, pm.feature_image_alt, pm.feature_image_caption, COALESCE(users.name, 'Anonymous') as "author_name!"
+            FROM posts
+            LEFT JOIN users ON posts.created_by = users.id
+            LEFT JOIN posts_meta pm ON posts.id = pm.post_id
+            WHERE posts.id = ?
+            "#,
+            &new_id
+        )
+        .fetch_one(&self.db)
+        .await
+        .map_err(|e| format!("Failed to retrieve copied post: {}", e))?;
+
+        Ok(new_post)
+    }
+
     pub async fn delete_page(&self, id: &str) -> Result<(), sqlx::Error> {
         self.delete_post_with_type(id, "page").await
     }
-}
-
-fn generate_object_id() -> String {
-    let now = chrono::Utc::now().timestamp() as u32;
-    let mut bytes = [0u8; 12];
-    bytes[0..4].copy_from_slice(&now.to_be_bytes());
-
-    let mut rng = rand::thread_rng();
-    rng.fill(&mut bytes[4..]);
-
-    hex::encode(bytes)
 }

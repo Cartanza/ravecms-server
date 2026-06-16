@@ -19578,7 +19578,7 @@ function sbe(t) {
 }
 function obe(t, e = {}) {
   Yn(e);
-  const n = e.createDocument(), i = e.renderData.get(t.getKey());
+  const n = e.createDocument(), i = e.renderData?.get(t.getKey());
   if (!i)
     return ki(n);
   const r = abe(t, i), s = n.createElement("div");

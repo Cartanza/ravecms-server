@@ -235,9 +235,27 @@ html.nightshift #profile-modal {
 
                     <div style="padding-top: 24px;">
                         <h3 style="font-size: 15px; font-weight: bold; color: var(--pm-heading); margin-bottom: 20px; letter-spacing: 0.025em; text-transform: uppercase;">Password</h3>
-                        <button style="width: 100%; background-color: var(--pm-input-bg); border: 1px solid transparent; color: var(--pm-btn-pw-text); font-weight: bold; padding: 8px 16px; border-radius: 4px; font-size: 14px; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--pm-btn-pw-hover)'" onmouseout="this.style.backgroundColor='var(--pm-btn-pw-bg)'">
+                        <button id="show-password-fields-btn" style="width: 100%; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); color: var(--pm-btn-pw-text); font-weight: bold; padding: 8px 16px; border-radius: 4px; font-size: 14px; cursor: pointer; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--pm-btn-pw-hover)'" onmouseout="this.style.backgroundColor='var(--pm-input-bg)'">
                             Change password
                         </button>
+                        
+                        <div id="password-fields" style="display: none; flex-direction: column; gap: 16px; margin-top: 20px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Old password</label>
+                                <input id="profile-old-password" type="password" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">New password</label>
+                                <input id="profile-new-password" type="password" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: bold; color: var(--pm-label); margin-bottom: 8px;">Confirm password</label>
+                                <input id="profile-ne2-password" type="password" style="width: 100%; box-sizing: border-box; background-color: var(--pm-input-bg); border: 1px solid var(--pm-input-border); border-radius: 6px; padding: 8px 12px; color: var(--pm-input-text); outline: none;">
+                            </div>
+                            <button id="profile-change-password-btn" style="width: 100%; background-color: #E25440; border: none; color: white; font-weight: bold; padding: 10px 16px; border-radius: 4px; font-size: 14px; cursor: pointer; transition: opacity 0.2s;">
+                                Change password
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -267,6 +285,15 @@ html.nightshift #profile-modal {
             }
             setTimeout(function() {
                 if(modal) modal.style.display = 'none';
+                // Reset password fields
+                const fields = document.getElementById('password-fields');
+                if (fields) fields.style.display = 'none';
+                const showPwBtn = document.getElementById('show-password-fields-btn');
+                if (showPwBtn) showPwBtn.innerText = 'Change password';
+                ['profile-old-password', 'profile-new-password', 'profile-ne2-password'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
             }, 200);
         }
 
@@ -485,6 +512,113 @@ html.nightshift #profile-modal {
                 saveBtn.style.color = 'black';
                 saveBtn.style.pointerEvents = 'auto';
             }, 2000);
+        });
+    }
+
+    // Toggle password fields
+    document.addEventListener('click', function(e) {
+        var showPwBtn = e.target.closest('#show-password-fields-btn');
+        if (showPwBtn) {
+            var fields = document.getElementById('password-fields');
+            if (fields) {
+                if (fields.style.display === 'none') {
+                    fields.style.display = 'flex';
+                    showPwBtn.innerText = 'Cancel';
+                } else {
+                    fields.style.display = 'none';
+                    showPwBtn.innerText = 'Change password';
+                }
+            }
+        }
+    });
+
+    // Password change submission
+    var changePwBtn = document.getElementById('profile-change-password-btn');
+    if (changePwBtn) {
+        changePwBtn.addEventListener('click', async function() {
+            if (!currentUserData) return;
+
+            const oldPassword = document.getElementById('profile-old-password').value;
+            const newPassword = document.getElementById('profile-new-password').value;
+            const ne2Password = document.getElementById('profile-ne2-password').value;
+
+            if (!oldPassword || !newPassword || !ne2Password) {
+                alert('Please fill in all password fields');
+                return;
+            }
+
+            if (newPassword !== ne2Password) {
+                alert('Passwords do not match');
+                return;
+            }
+
+            if (newPassword.length < 10) {
+                alert('Password must be at least 10 characters long');
+                return;
+            }
+
+            const originalText = changePwBtn.innerText;
+            changePwBtn.innerText = 'Changing...';
+            changePwBtn.style.opacity = '0.7';
+            changePwBtn.style.pointerEvents = 'none';
+
+            try {
+                const response = await fetch('/ghost/api/admin/users/password/', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        password: [{
+                            user_id: String(currentUserData.id),
+                            oldPassword: oldPassword,
+                            newPassword: newPassword,
+                            ne2Password: ne2Password
+                        }]
+                    })
+                });
+
+                if (response.ok) {
+                    changePwBtn.innerText = 'Changed';
+                    changePwBtn.style.backgroundColor = '#30CF43';
+                    
+                    // Clear fields and hide
+                    setTimeout(() => {
+                        document.getElementById('profile-old-password').value = '';
+                        document.getElementById('profile-new-password').value = '';
+                        document.getElementById('profile-ne2-password').value = '';
+                        document.getElementById('password-fields').style.display = 'none';
+                        document.getElementById('show-password-fields-btn').innerText = 'Change password';
+                        
+                        changePwBtn.innerText = originalText;
+                        changePwBtn.style.backgroundColor = '#E25440';
+                        changePwBtn.style.opacity = '1';
+                        changePwBtn.style.pointerEvents = 'auto';
+                    }, 2000);
+                } else {
+                    let message = 'Error changing password';
+                    try {
+                        const errorData = await response.json();
+                        message = errorData.errors ? errorData.errors[0].message : message;
+                    } catch (e) {
+                        message = await response.text();
+                    }
+                    alert(message);
+                    changePwBtn.innerText = 'Error';
+                    setTimeout(() => {
+                        changePwBtn.innerText = originalText;
+                        changePwBtn.style.opacity = '1';
+                        changePwBtn.style.pointerEvents = 'auto';
+                    }, 2000);
+                }
+            } catch (e) {
+                console.error(e);
+                alert('An unexpected error occurred: ' + e.message);
+                changePwBtn.innerText = 'Error';
+                setTimeout(() => {
+                    changePwBtn.innerText = originalText;
+                    changePwBtn.style.opacity = '1';
+                    changePwBtn.style.pointerEvents = 'auto';
+                }, 2000);
+            }
         });
     }
 </script>

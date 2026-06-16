@@ -4,7 +4,7 @@
 
 use crate::models::*;
 use crate::routes::CurrentMember;
-use crate::services::post_service::PostService;
+use crate::services::post_service::{PostService, OrderBy};
 use axum::{
     extract::State,
     response::{Html, IntoResponse},
@@ -62,7 +62,11 @@ pub async fn index(
     }
 
     let post_service = PostService::new(state.db.clone());
-    let mut posts = post_service.get_posts(15, 0, None, Some("status:published")).await.unwrap();
+    let order = Some(OrderBy {
+        name: "published_at".to_string(),
+        direction: "desc".to_string(),
+    });
+    let mut posts = post_service.get_posts(15, 0, order, Some("status:published")).await.unwrap();
     let total_posts = post_service.get_posts_total("post", Some("status:published")).await.unwrap_or(posts.len() as u32);
 
     // 2. Check access for all posts

@@ -26,7 +26,7 @@ pub async fn csrf_middleware(
     let csrf_stored = match csrf_session {
         Some(token) => token,
         None => {
-            let new_token = hex::encode(rand::random::<[u8; 32]>());
+            let new_token = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 32]>());
             let _ = session.insert("csrf_token", &new_token).await;
             new_token
         }

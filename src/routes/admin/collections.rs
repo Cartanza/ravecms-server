@@ -273,3 +273,23 @@ pub async fn update_collection(
             .into_response(),
     }
 }
+
+pub async fn delete_collection(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let collection_service = CollectionService::new(state.db.clone());
+
+    match collection_service.delete_collection(&id).await {
+        Ok(_) => {
+            let mut headers = HeaderMap::new();
+            headers.insert("HX-Redirect", "/ghost/commerce/collections".parse().unwrap());
+            (StatusCode::NO_CONTENT, headers).into_response()
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to delete collection: {}", e),
+        ).into_response(),
+    }
+}
+

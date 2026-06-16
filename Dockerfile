@@ -7,16 +7,19 @@ ARG TARGETARCH
 WORKDIR /app
 
 # Detect native arch via uname -m (reliable, unlike BUILDARCH which podman may not set).
-# Install cross-compilation tools only when building arm64 on an x86_64 host.
+# Install cross-compilation tools based on host/target mismatch.
 RUN NATIVE_ARCH=$(uname -m) && \
     apt-get update && apt-get install -y pkg-config && \
     if [ "$TARGETARCH" = "arm64" ] && [ "$NATIVE_ARCH" = "x86_64" ]; then \
       apt-get install -y gcc-aarch64-linux-gnu && \
       rustup target add aarch64-unknown-linux-gnu; \
+    elif [ "$TARGETARCH" = "amd64" ] && [ "$NATIVE_ARCH" = "aarch64" ]; then \
+      apt-get install -y gcc-x86-64-linux-gnu && \
+      rustup target add x86_64-unknown-linux-gnu; \
     fi
 
 # Reduce memory usage during compilation
-# ENV CARGO_BUILD_JOBS=1
+ENV CARGO_BUILD_JOBS=1
 ENV RUSTFLAGS="-C codegen-units=1"
 ENV SQLX_OFFLINE=true
 
@@ -33,6 +36,11 @@ RUN NATIVE_ARCH=$(uname -m) && \
              CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
              PKG_CONFIG_ALLOW_CROSS=1; \
       cargo build --release --target aarch64-unknown-linux-gnu || true; \
+    elif [ "$TARGETARCH" = "amd64" ] && [ "$NATIVE_ARCH" = "aarch64" ]; then \
+      export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc \
+             CC_x86_64_unknown_linux_gnu=x86_64-linux-gnu-gcc \
+             PKG_CONFIG_ALLOW_CROSS=1; \
+      cargo build --release --target x86_64-unknown-linux-gnu || true; \
     else \
       cargo build --release || true; \
     fi && \
@@ -53,6 +61,13 @@ RUN NATIVE_ARCH=$(uname -m) && \
              PKG_CONFIG_ALLOW_CROSS=1; \
       cargo build --release --target aarch64-unknown-linux-gnu && \
       cp target/aarch64-unknown-linux-gnu/release/ravecms /tmp/ravecms; \
+    elif [ "$TARGETARCH" = "amd64" ] && [ "$NATIVE_ARCH" = "aarch64" ]; then \
+      echo ">>> CROSS-COMPILING for amd64" && \
+      export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc \
+             CC_x86_64_unknown_linux_gnu=x86_64-linux-gnu-gcc \
+             PKG_CONFIG_ALLOW_CROSS=1; \
+      cargo build --release --target x86_64-unknown-linux-gnu && \
+      cp target/x86_64-unknown-linux-gnu/release/ravecms /tmp/ravecms; \
     else \
       echo ">>> NATIVE BUILD" && \
       cargo build --release && \

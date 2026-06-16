@@ -59,7 +59,7 @@ pub async fn link_member_product(state: &Arc<AppState>, member_id: &str) -> Resu
 
     // 5. Execute changes and record events
     for product_id in &products_to_add {
-        let id = nanoid::nanoid!(24);
+        let id = crate::models::generate_object_id();
         sqlx::query(
             "INSERT INTO members_products (id, member_id, product_id, sort_order) VALUES (?, ?, ?, 0)"
         )
@@ -120,7 +120,7 @@ pub async fn sync_cartanza_customer(
         let name_parts: Vec<&str> = name.unwrap_or("").split_whitespace().collect();
         let first_name = name_parts.first().cloned().unwrap_or("");
         let last_name = if name_parts.len() > 1 { name_parts[1..].join(" ") } else { "".to_string() };
-        let customer_id = nanoid::nanoid!(24);
+        let customer_id = crate::models::generate_object_id();
 
         sqlx::query(
             "INSERT INTO cartanza_customers (id, member_id, email, first_name, last_name, status, created_at, updated_at, accepts_marketing, tax_exempt) 
@@ -342,13 +342,13 @@ impl AdminMemberService {
     }
 
     pub async fn create_member(&self, name: Option<String>, email: String, status: String) -> Result<String, sqlx::Error> {
-        let id = uuid::Uuid::new_v4().to_string();
+        let id = crate::models::generate_object_id();
         let uuid = uuid::Uuid::new_v4().to_string();
 
         sqlx::query!(
             r#"
-            INSERT INTO members (id, uuid, name, email, status, created_at)
-            VALUES (?, ?, ?, ?, ?, NOW())
+            INSERT INTO members (id, uuid, name, email, status, created_at, created_by)
+            VALUES (?, ?, ?, ?, ?, NOW(), '1')
             "#,
             id, uuid, name, email, status
         )

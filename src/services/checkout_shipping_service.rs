@@ -58,9 +58,70 @@ struct ShippingZone {
     rates: Vec<ShippingRate>,
 }
 
+use crate::services::fulfillment::{FulfillmentLineItem, FulfillmentAddress};
+
 pub async fn get_shipping_rates(state: &AppState, order: &FullOrder) -> Vec<Value> {
     let zones_json = state.settings.get_string("zones").await.unwrap_or(None);
     
+    let mut final_rates = Vec::new();
+
+    // 1. Check for POD items and get their rates
+    let mut pod_items_by_provider: std::collections::HashMap<String, Vec<FulfillmentLineItem>> = std::collections::HashMap::new();
+    let mut pod_address = None;
+
+    if let Some(shipping_addr) = &order.shipping_address {
+        pod_address = Some(FulfillmentAddress {
+            first_name: shipping_addr.first_name.clone().unwrap_or_default(),
+            last_name: shipping_addr.last_name.clone().unwrap_or_default(),
+            email: "".to_string(), // Will be filled if we have it
+            phone: shipping_addr.phone.clone(),
+            address1: shipping_addr.address1.clone().unwrap_or_default(),
+            address2: shipping_addr.address2.clone(),
+            city: shipping_addr.city.clone().unwrap_or_default(),
+            region: shipping_addr.state.clone().unwrap_or_default(),
+            country: shipping_addr.country.clone().unwrap_or_default(),
+            zip: shipping_addr.zip.clone().unwrap_or_default(),
+        });
+    }
+
+    for item in &order.items {
+        if let Some(variant) = item.get("variant") {
+            let provider_name = variant.get("fullfillment_service").and_then(|v| v.as_str());
+            let ext_product_id = variant.get("pod_external_product_id").and_then(|v| v.as_str());
+            let ext_variant_id = variant.get("pod_external_variant_id").and_then(|v| v.as_str());
+
+            if let (Some(p), Some(prod), Some(v)) = (provider_name, ext_product_id, ext_variant_id) {
+                let quantity = item.get("quantity").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
+                pod_items_by_provider.entry(p.to_string()).or_default().push(FulfillmentLineItem {
+                    external_product_id: prod.to_string(),
+                    external_variant_id: v.to_string(),
+                    quantity,
+                });
+            }
+        }
+    }
+
+    if !pod_items_by_provider.is_empty() && pod_address.is_some() {
+        let addr = pod_address.unwrap();
+        for (provider_name, items) in pod_items_by_provider {
+            if let Some(provider) = state.fulfillment.get(&provider_name) {
+                match provider.calculate_shipping(&items, &addr).await {
+                    Ok(rates) => {
+                        for r in rates {
+                            final_rates.push(json!({
+                                "name": format!("{} ({})", r.name, provider.name()),
+                                "rate": r.price,
+                                "checked": ""
+                            }));
+                        }
+                    }
+                    Err(e) => tracing::error!("Failed to calculate POD shipping for {}: {:?}", provider_name, e),
+                }
+            }
+        }
+    }
+
+    // 2. Add standard zone-based rates
     if let Some(zones_json) = zones_json {
         let zones: Vec<ShippingZone> = serde_json::from_str(&zones_json).unwrap_or_default();
 
@@ -72,7 +133,6 @@ pub async fn get_shipping_rates(state: &AppState, order: &FullOrder) -> Vec<Valu
                             .iter()
                             .any(|c| &c.name == country || &c.code == country)
                 }) {
-                    let mut valid_rates = Vec::new();
                     for rate in &zone.rates {
                         let val = if zone.mode == "price" || zone.mode == "Ship" {
                             order.subtotal_price as f64
@@ -84,27 +144,21 @@ pub async fn get_shipping_rates(state: &AppState, order: &FullOrder) -> Vec<Valu
                         let max = rate.get_max();
                         let r = rate.get_rate();
 
-                        let min_pass = min <= val;
-
-                        let max_pass = max.is_none()
-                            || (max.unwrap() >= min && max.unwrap() > val);
-
-                        if min_pass && max_pass {
-                            valid_rates.push(json!({
+                        if min <= val && (max.is_none() || (max.unwrap() >= min && max.unwrap() > val)) {
+                            final_rates.push(json!({
                                 "name": rate.name,
                                 "rate": (r * 100.0) as i32,
                                 "checked": ""
                             }));
                         }
                     }
-
-                    if !valid_rates.is_empty() {
-                        valid_rates[0]["checked"] = "checked".into();
-                    }
-                    return valid_rates;
                 }
             }
         }
     }
-    Vec::new()
+
+    if !final_rates.is_empty() {
+        final_rates[0]["checked"] = "checked".into();
+    }
+    final_rates
 }

@@ -10,7 +10,7 @@ fn generate_object_id() -> String {
     let mut rng = rand::thread_rng();
     rng.fill(&mut bytes[4..]);
 
-    hex::encode(bytes)
+    data_encoding::HEXLOWER.encode(&bytes)
 }
 
 pub async fn record_action(

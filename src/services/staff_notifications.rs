@@ -417,3 +417,42 @@ pub async fn notify_mention_report(
         }
     }
 }
+/// Send a staff notification email for a fulfillment error.
+pub async fn notify_fulfillment_error(
+    state: &AppState,
+    order_id: &str,
+    error_message: &str,
+) {
+    let recipients = get_notification_recipients(state, "milestone_notifications").await;
+    if recipients.is_empty() { return; }
+
+    let site = get_site_data(state).await;
+    let staff_url = format!("{}/ghost/settings", site.url.trim_end_matches('/'));
+
+    for recipient in recipients {
+        let email_data = json!({
+            "siteTitle": site.title,
+            "siteUrl": site.url,
+            "siteDomain": site.domain,
+            "accentColor": site.accent_color,
+            "toEmail": recipient.email,
+            "staffUrl": staff_url,
+            "order_id": order_id,
+            "error_message": error_message,
+        });
+
+        let render_result = state.hbs.read().await.render("emails/fulfillment-error", &email_data);
+
+        match render_result {
+            Ok(html_body) => {
+                let subject = format!("🚨 Fulfillment Error: Order #{}", order_id);
+                if let Err(e) = state.mailer.send_email(&recipient.email, &subject, &html_body).await {
+                    tracing::error!("Failed to send fulfillment error notification email to {}: {:?}", recipient.email, e);
+                }
+            }
+            Err(e) => {
+                tracing::error!("Failed to render fulfillment-error email template: {:?}", e);
+            }
+        }
+    }
+}

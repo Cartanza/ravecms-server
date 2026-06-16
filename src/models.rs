@@ -365,6 +365,7 @@ pub struct AppState {
     pub locales: Arc<tokio::sync::RwLock<std::collections::HashMap<String, serde_json::Value>>>,
     /// Flag indicating whether plugins and scheduler have finished loading
     pub ready: Arc<AtomicBool>,
+    pub fulfillment: crate::services::fulfillment::FulfillmentRegistry,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -411,6 +412,7 @@ pub struct ProductVariant {
     pub inventory_quantity: i32,
     pub inventory_policy: Option<String>,
     pub sku: Option<String>,
+    pub image_src: Option<String>,
     pub optiononevalue: Option<OptionValue>,
     pub optiontwovalue: Option<OptionValue>,
     pub optionthreevalue: Option<OptionValue>,
@@ -571,6 +573,14 @@ pub struct OrderItem {
     pub variant: Option<serde_json::Value>,
     pub digital: i8,
     pub downloads: i32,
+    #[sqlx(default)]
+    pub pod_line_item_status: Option<String>,
+    #[sqlx(default)]
+    pub pod_tracking_number: Option<String>,
+    #[sqlx(default)]
+    pub pod_tracking_carrier: Option<String>,
+    #[sqlx(default)]
+    pub pod_external_variant_id: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, sqlx::FromRow, Clone, Debug)]
@@ -672,6 +682,12 @@ pub struct CartanzaOrder {
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
     pub rsvp_status: Option<String>,
+    #[sqlx(default)]
+    pub pod_provider: Option<String>,
+    #[sqlx(default)]
+    pub pod_external_order_id: Option<String>,
+    #[sqlx(default)]
+    pub pod_status: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -698,6 +714,9 @@ pub struct FullOrder {
     pub stripe_payment_intent: Option<String>,
     pub total_weight: i32,
     pub total_discount: i32,
+    pub pod_provider: Option<String>,
+    pub pod_external_order_id: Option<String>,
+    pub pod_status: Option<String>,
 }
 
 #[derive(Serialize, sqlx::FromRow, Clone, Debug)]
@@ -1025,7 +1044,7 @@ pub fn generate_object_id() -> String {
     let mut rng = rand::thread_rng();
     rng.fill(&mut bytes[4..]);
 
-    hex::encode(bytes)
+    data_encoding::HEXLOWER.encode(&bytes)
 }
 
 #[derive(Serialize, Deserialize, sqlx::FromRow, Clone, Debug)]

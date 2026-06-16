@@ -46,6 +46,7 @@ pub mod snippets;
 pub mod cartanza_affiliate_payouts;
 pub mod plugins;
 pub mod api_keys;
+pub mod cartanza_fulfillment;
 
 
 use axum::Router;
@@ -60,6 +61,7 @@ pub fn routes() -> Router<Arc<crate::models::AppState>> {
         .merge(cartanza_affiliate_payouts::routes())
         .merge(cartanza_collections::routes())
         .merge(cartanza_customers::routes())
+        .merge(cartanza_fulfillment::routes())
         .merge(cartanza_forms::routes())
         .merge(cartanza_orders::routes())
         .merge(cartanza_products::routes())

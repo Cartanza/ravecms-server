@@ -10,7 +10,6 @@ use serde_json::{json};
 use crate::models::{AppState, Snippet};
 use std::sync::Arc;
 use crate::api::common::GhostParams;
-use uuid::Uuid;
 use chrono::Utc;
 
 pub fn routes() -> Router<Arc<AppState>> {
@@ -104,7 +103,7 @@ async fn add_snippet(
     }
 
     let input = &payload.snippets[0];
-    let id = Uuid::new_v4().to_string();
+    let id = crate::models::generate_object_id();
     let now = Utc::now().naive_utc();
 
     let result = sqlx::query!(

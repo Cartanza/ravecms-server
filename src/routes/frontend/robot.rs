@@ -1,32 +1,16 @@
 use crate::models::AppState;
 use axum::{extract::State, http::header, http::StatusCode, response::IntoResponse};
 use std::sync::Arc;
-use tokio::fs;
 
 pub async fn robots_txt(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let site_url = if let Ok(url) = std::env::var("GHOST_URL") {
-        url
-    } else {
-        state
-            .settings
-            .get_string("url")
-            .await
-            .unwrap_or(Some("http://localhost:3000".to_string()))
-            .unwrap_or("http://localhost:3000".to_string())
-    };
+    let site_url = crate::helpers::get_site_url();
 
-    // Read the robots.txt template
-    let content = match fs::read_to_string("assets/public/robots.txt").await {
-        Ok(c) => c,
-        Err(_) => {
-            // Fallback if file missing
-            return (
-                [(header::CONTENT_TYPE, "text/plain")],
-                generate_fallback_robots_txt(&site_url),
-            )
-                .into_response();
-        }
-    };
+    let content = state
+        .settings
+        .get_string("robots_txt_content")
+        .await
+        .unwrap_or(None)
+        .unwrap_or_else(|| generate_fallback_robots_txt(&site_url));
 
     let final_content = process_robots_txt(&content, &site_url);
 

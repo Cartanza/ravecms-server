@@ -99,6 +99,16 @@ fn md5_hash(email: &str) -> String {
     format!("{:x}", hasher.finish())
 }
 
+async fn fetch_benefits_for_product(state: &Arc<AppState>, product_id: &str) -> Vec<String> {
+    sqlx::query_scalar!(
+        "SELECT b.name FROM benefits b JOIN products_benefits pb ON b.id = pb.benefit_id WHERE pb.product_id = ? ORDER BY pb.sort_order ASC",
+        product_id
+    )
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default()
+}
+
 async fn fetch_member_subscriptions(state: &Arc<AppState>, member_id: &str) -> Vec<Value> {
     let result = sqlx::query!(
         r#"
@@ -118,6 +128,7 @@ async fn fetch_member_subscriptions(state: &Arc<AppState>, member_id: &str) -> V
             s.plan_amount,
             s.plan_interval,
             s.plan_currency,
+            p.id as tier_id,
             p.name as tier_name,
             p.monthly_price,
             p.yearly_price,
@@ -138,87 +149,97 @@ async fn fetch_member_subscriptions(state: &Arc<AppState>, member_id: &str) -> V
     .await;
 
     match result {
-        Ok(rows) => rows.iter().map(|row| {
-            let start_date = row.start_date.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z";
-            let current_period_end = row.current_period_end.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z";
-            let trial_start_at = row.trial_start_at.map_or(String::new(), |d| d.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z");
-            let trial_end_at = row.trial_end_at.map_or(String::new(), |d| d.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z");
-            
-            let stripe_price_id = row.stripe_price_id.as_str();
-            let plan_interval = row.plan_interval.as_str();
-            let plan_nickname = if !row.plan_nickname.is_empty() {
-                row.plan_nickname.clone()
-            } else {
-                let mut c = plan_interval.chars();
-                match c.next() {
-                    None => String::new(),
-                    Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
-                }
-            };
-            let plan_currency = row.plan_currency.as_str();
-            
-            let tier_name = row.tier_name.as_deref().unwrap_or("Premium");
-            let tier_currency = row.tier_currency.as_deref().unwrap_or("USD");
-            let tier_type = row.tier_type.as_deref().unwrap_or("paid");
-            
-            json!({
-                "id": row.id.as_str(),
-                "status": row.status.as_str(),
-                "start_date": start_date,
-                "default_payment_card_last4": row.default_payment_card_last4.as_deref().unwrap_or(""),
-                "cancel_at_period_end": row.cancel_at_period_end != 0,
-                "cancellation_reason": row.cancellation_reason.as_deref(),
-                "current_period_end": current_period_end,
-                "trial_start_at": trial_start_at,
-                "trial_end_at": trial_end_at,
-                "tier": {
-                    "id": "",
-                    "name": tier_name,
-                    "slug": "",
-                    "active": true,
-                    "welcome_page_url": "",
-                    "visibility": "public",
-                    "trial_days": row.tier_trial_days.unwrap_or(0),
-                    "description": "",
-                    "type": tier_type,
-                    "currency": tier_currency,
-                    "monthly_price": row.monthly_price.unwrap_or(0),
-                    "yearly_price": row.yearly_price.unwrap_or(0),
-                    "created_at": "",
-                    "updated_at": "",
-                    "monthly_price_id": "",
-                    "yearly_price_id": "",
-                    "expiry_at": ""
-                },
-                "customer": {
-                    "id": "",
-                    "name": "",
-                    "email": ""
-                },
-                "plan": {
-                    "id": stripe_price_id,
-                    "nickname": plan_nickname,
-                    "amount": row.plan_amount,
-                    "interval": plan_interval,
-                    "currency": plan_currency.to_uppercase()
-                },
-                "price": {
-                    "id": stripe_price_id,
-                    "price_id": stripe_price_id,
-                    "nickname": plan_nickname,
-                    "amount": row.plan_amount,
-                    "interval": plan_interval,
-                    "type": "recurring",
-                    "currency": plan_currency.to_uppercase(),
-                    "product": {
-                        "id": "",
-                        "product_id": ""
+        Ok(rows) => {
+            let mut subscriptions = Vec::new();
+            for row in rows {
+                let start_date = row.start_date.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z";
+                let current_period_end = row.current_period_end.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z";
+                let trial_start_at = row.trial_start_at.map_or(String::new(), |d| d.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z");
+                let trial_end_at = row.trial_end_at.map_or(String::new(), |d| d.format("%Y-%m-%dT%H:%M:%S").to_string() + ".000Z");
+                
+                let stripe_price_id = row.stripe_price_id.as_str();
+                let plan_interval = row.plan_interval.as_str();
+                let plan_nickname = if !row.plan_nickname.is_empty() {
+                    row.plan_nickname.clone()
+                } else {
+                    let mut c = plan_interval.chars();
+                    match c.next() {
+                        None => String::new(),
+                        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
                     }
-                },
-                "offer": serde_json::Value::Null,
-                "attribution": serde_json::Value::Null
-            })
-        }).collect(),
+                };
+                let plan_currency = row.plan_currency.as_str();
+                
+                let tier_id = row.tier_id.as_deref().unwrap_or("");
+                let tier_name = row.tier_name.as_deref().unwrap_or("Premium");
+                let tier_currency = row.tier_currency.as_deref().unwrap_or("USD");
+                let tier_type = row.tier_type.as_deref().unwrap_or("paid");
+
+                let benefits = if !tier_id.is_empty() {
+                    fetch_benefits_for_product(state, tier_id).await
+                } else {
+                    Vec::new()
+                };
+                
+                subscriptions.push(json!({
+                    "id": row.id.as_str(),
+                    "status": row.status.as_str(),
+                    "start_date": start_date,
+                    "default_payment_card_last4": row.default_payment_card_last4.as_deref().unwrap_or(""),
+                    "cancel_at_period_end": row.cancel_at_period_end != 0,
+                    "cancellation_reason": row.cancellation_reason.as_deref(),
+                    "current_period_end": current_period_end,
+                    "trial_start_at": trial_start_at,
+                    "trial_end_at": trial_end_at,
+                    "tier": {
+                        "id": tier_id,
+                        "name": tier_name,
+                        "slug": tier_name.to_lowercase().replace(" ", "-"),
+                        "active": true,
+                        "welcome_page_url": "",
+                        "visibility": "public",
+                        "trial_days": row.tier_trial_days.unwrap_or(0),
+                        "benefits": benefits,
+                        "description": "",
+                        "type": tier_type,
+                        "currency": tier_currency,
+                        "monthly_price": row.monthly_price.unwrap_or(0),
+                        "yearly_price": row.yearly_price.unwrap_or(0),
+                        "created_at": "",
+                        "updated_at": "",
+                        "monthly_price_id": "",
+                        "yearly_price_id": "",
+                        "expiry_at": ""
+                    },
+                    "customer": {
+                        "id": "",
+                        "name": "",
+                        "email": ""
+                    },
+                    "plan": {
+                        "id": stripe_price_id,
+                        "nickname": plan_nickname,
+                        "amount": row.plan_amount,
+                        "interval": plan_interval,
+                        "currency": plan_currency.to_uppercase(),
+                        "price": {
+                            "id": stripe_price_id,
+                            "price_id": stripe_price_id,
+                            "nickname": plan_nickname,
+                            "amount": row.plan_amount,
+                            "interval": plan_interval,
+                            "type": "recurring",
+                            "currency": plan_currency.to_uppercase(),
+                            "product": {
+                                "id": tier_id,
+                                "product_id": tier_id
+                            }
+                        }
+                    }
+                }));
+            }
+            subscriptions
+        },
         Err(e) => {
             eprintln!("Error fetching subscriptions: {}", e);
             vec![]
@@ -288,6 +309,8 @@ pub struct CreateCheckoutSessionRequest {
     pub success_url: Option<String>,
     #[serde(rename = "cancelUrl")]
     pub cancel_url: Option<String>,
+    #[serde(rename = "type")]
+    pub r#type: Option<String>,
 }
 
 async fn get_stripe_secret_key(state: &AppState) -> String {
@@ -485,8 +508,14 @@ pub async fn create_stripe_checkout_session(
         None
     };
 
+    let is_donation = payload.r#type.as_deref() == Some("donation");
+
     let mut create_session = CreateCheckoutSession::new();
-    create_session.mode = Some(CheckoutSessionMode::Subscription);
+    if is_donation {
+        create_session.mode = Some(CheckoutSessionMode::Payment);
+    } else {
+        create_session.mode = Some(CheckoutSessionMode::Subscription);
+    }
     create_session.success_url = Some(success_url.as_str());
     create_session.cancel_url = Some(cancel_url.as_str());
 
@@ -557,7 +586,38 @@ pub async fn create_stripe_checkout_session(
         }
     }
 
-    if let Some(pid) = &price_id {
+    if is_donation {
+        let raw_amount = state.settings.get_int("donations_suggested_amount").await.unwrap_or(500);
+        let amount_in_cents = if raw_amount <= 0 {
+            500
+        } else if raw_amount == 500 {
+            500
+        } else {
+            raw_amount * 100
+        };
+
+        let currency_str = state.settings.get_string("donations_currency").await.unwrap_or(None).unwrap_or_else(|| "USD".to_string());
+        let currency = std::str::FromStr::from_str(&currency_str).unwrap_or(stripe::Currency::USD);
+
+        let site_title = state.settings.get_string("title").await.unwrap_or(None).unwrap_or_else(|| "Cartanza".to_string());
+
+        let price_data = stripe::CreateCheckoutSessionLineItemsPriceData {
+            currency,
+            unit_amount: Some(amount_in_cents),
+            product_data: Some(stripe::CreateCheckoutSessionLineItemsPriceDataProductData {
+                name: format!("Donation to {}", site_title),
+                description: Some("One-time support/donation".to_string()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        create_session.line_items = Some(vec![stripe::CreateCheckoutSessionLineItems {
+            price_data: Some(price_data),
+            quantity: Some(1),
+            ..Default::default()
+        }]);
+    } else if let Some(pid) = &price_id {
         create_session.line_items = Some(vec![stripe::CreateCheckoutSessionLineItems {
             price: Some(pid.clone()),
             quantity: Some(1),

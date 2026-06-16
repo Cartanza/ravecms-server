@@ -30,28 +30,48 @@ pub async fn update_form(
     let design_json: serde_json::Value = serde_json::from_str(&form.design).unwrap_or(json!({"fields": []}));
     let form_service = FormService::new(state.db.clone());
     
-    let result = form_service.update_form(
-        &id,
-        form.name,
-        form.code,
-        form.r#type,
-        form.status,
-        design_json,
-    ).await;
-
-    match result {
-        Ok(_) => {
-            let mut h = HeaderMap::new();
-            h.insert("hx-request", "true".parse().unwrap());
-            let mut response = get_form(State(state), Path(id), h).await.into_response();
-            response.headers_mut().insert("HX-Trigger", "formUpdated".parse().unwrap());
-            response
+    if id == "new" {
+        match form_service.create_form(
+            form.name,
+            form.code,
+            Some(form.r#type),
+            Some(form.status),
+            design_json,
+        ).await {
+            Ok(new_id) => {
+                let mut h = HeaderMap::new();
+                h.insert("HX-Redirect", format!("/ghost/forms/forms/{}", new_id).parse().unwrap());
+                (StatusCode::SEE_OTHER, h).into_response()
+            }
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Failed to create form: {}", e),
+            ).into_response(),
         }
-        Err(e) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            format!("Failed to update form: {}", e),
-        )
-            .into_response(),
+    } else {
+        let result = form_service.update_form(
+            &id,
+            form.name,
+            form.code,
+            form.r#type,
+            form.status,
+            design_json,
+        ).await;
+
+        match result {
+            Ok(_) => {
+                let mut h = HeaderMap::new();
+                h.insert("hx-request", "true".parse().unwrap());
+                let mut response = get_form(State(state), Path(id), h).await.into_response();
+                response.headers_mut().insert("HX-Trigger", "formUpdated".parse().unwrap());
+                response
+            }
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("Failed to update form: {}", e),
+            )
+                .into_response(),
+        }
     }
 }
 
@@ -60,16 +80,6 @@ pub async fn forms_index(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
 ) -> impl IntoResponse {
-    let form_service = FormService::new(state.db.clone());
-    
-    let form_count = form_service.get_form_count().await.unwrap_or(0);
-    let entry_count = form_service.get_entry_count().await.unwrap_or(0);
-
-    let data = json!({
-        "form_count": form_count,
-        "entry_count": entry_count,
-    });
-
     let is_htmx = headers.contains_key("hx-request");
     let template = if is_htmx {
         "admin/templates/forms/overview"
@@ -77,7 +87,7 @@ pub async fn forms_index(
         "admin/templates/forms/overview_index"
     };
 
-    let rendered = render_template(&state, template, data, None, None, None).await;
+    let rendered = render_template(&state, template, json!({}), None, None, None).await;
     Html(rendered)
 }
 
@@ -87,13 +97,10 @@ pub async fn list_forms(
     headers: HeaderMap,
 ) -> impl IntoResponse {
     let form_service = FormService::new(state.db.clone());
-    
     let forms = form_service.get_forms(100).await.unwrap_or_default();
-    let form_count = forms.len();
 
     let data = json!({
         "forms": forms,
-        "form_count": form_count,
     });
 
     let is_htmx = headers.contains_key("hx-request");
@@ -115,8 +122,23 @@ pub async fn get_form(
 ) -> impl IntoResponse {
     let form_service = FormService::new(state.db.clone());
     
-    let form = form_service.get_form_by_id(&id).await.unwrap_or(None);
-    let entry_count = form_service.get_entry_count_for_form(&id).await.unwrap_or(0);
+    let (form, entry_count) = if id == "new" {
+        let default_form = CartanzaForm {
+            id: "new".to_string(),
+            name: Some("New Form".to_string()),
+            code: Some("".to_string()),
+            design: Some(json!({"fields": []})),
+            created_at: None,
+            updated_at: None,
+            status: Some("active".to_string()),
+            r#type: Some("embed".to_string()),
+        };
+        (Some(default_form), 0)
+    } else {
+        let f = form_service.get_form_by_id(&id).await.unwrap_or(None);
+        let count = form_service.get_entry_count_for_form(&id).await.unwrap_or(0);
+        (f, count)
+    };
 
     let data = json!({
         "form": form,
@@ -230,3 +252,42 @@ pub async fn get_entry(
         (StatusCode::NOT_FOUND, "Entry not found").into_response()
     }
 }
+
+pub async fn delete_form(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let form_service = FormService::new(state.db.clone());
+
+    match form_service.delete_form(&id).await {
+        Ok(_) => {
+            let mut headers = HeaderMap::new();
+            headers.insert("HX-Redirect", "/ghost/forms/forms".parse().unwrap());
+            (StatusCode::NO_CONTENT, headers).into_response()
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to delete form: {}", e),
+        ).into_response(),
+    }
+}
+
+pub async fn delete_entry(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> impl IntoResponse {
+    let form_service = FormService::new(state.db.clone());
+
+    match form_service.delete_entry(&id).await {
+        Ok(_) => {
+            let mut headers = HeaderMap::new();
+            headers.insert("HX-Redirect", "/ghost/forms/entries".parse().unwrap());
+            (StatusCode::NO_CONTENT, headers).into_response()
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to delete entry: {}", e),
+        ).into_response(),
+    }
+}
+

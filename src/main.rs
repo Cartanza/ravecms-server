@@ -19,7 +19,7 @@ use axum::{
     Router,
 };
 use handlebars::Handlebars;
-use once_cell::sync::OnceCell;
+use std::sync::OnceLock;
 use sqlx::mysql::{MySqlPool, MySqlPoolOptions};
 use std::env;
 use std::time::Duration;
@@ -29,7 +29,6 @@ use tower_http::compression::CompressionLayer;
 use tower_sessions::{Expiry, SessionManagerLayer};
 use tower_sessions::cookie::{Key, SameSite};
 use tower_sessions_sqlx_store_chrono::MySqlStore;
-use hex;
 use rand::RngCore;
 use tower_http::cors::{CorsLayer, Any};
 use axum::extract::DefaultBodyLimit;
@@ -48,7 +47,7 @@ tokio::task_local! {
     pub static CSRF_TOKEN: String;
 }
 
-static DB_POOL: OnceCell<MySqlPool> = OnceCell::new();
+static DB_POOL: OnceLock<MySqlPool> = OnceLock::new();
 
 pub fn set_db_pool(pool: MySqlPool) {
     DB_POOL.set(pool).ok();
@@ -98,10 +97,14 @@ pub use models::AppState; // Re-export for convenience or use crate::models::App
      hbs.register_helper("product_types_by_id", Box::new(helpers::product_types_by_id_helper));
      hbs.register_helper("product_vendors_by_id", Box::new(helpers::product_vendors_by_id_helper));
      hbs.register_helper("includes", Box::new(helpers::includes_helper));
+     hbs.register_helper("starts_with", Box::new(helpers::starts_with_helper));
+     hbs.register_helper("product_image_url", Box::new(helpers::product_image_url_helper));
      hbs.register_helper("setting", Box::new(helpers::setting_helper));
      hbs.register_helper("json", Box::new(helpers::to_json_helper));
      hbs.register_helper("limit", Box::new(helpers::limit::LimitHelper));
      hbs.register_helper("get", Box::new(helpers::get_helper));
+     hbs.register_helper("page_url", Box::new(helpers::page_url_helper));
+     hbs.register_helper("pagination", Box::new(helpers::pagination_helper));
      hbs.register_helper("t", Box::new(helpers::t_helper));
   }
 
@@ -148,6 +151,36 @@ pub fn register_system_templates(hbs: &mut Handlebars<'static>) {
     let admin_root = std::path::Path::new("./admin");
     if admin_root.exists() {
         register_dir_with_prefix(hbs, admin_root, admin_root, "admin");
+    }
+
+    // Register internal helper templates (no prefix)
+    let helper_tpl_root = std::path::Path::new("./src/helpers/tpl");
+    if helper_tpl_root.exists() {
+        register_dir_without_prefix(hbs, helper_tpl_root, helper_tpl_root);
+    }
+}
+
+fn register_dir_without_prefix(
+    hbs: &mut Handlebars<'static>,
+    root: &std::path::Path,
+    current: &std::path::Path,
+) {
+    if let Ok(entries) = std::fs::read_dir(current) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                register_dir_without_prefix(hbs, root, &path);
+            } else if path.is_file() && path.extension().map_or(false, |s| s == "hbs") {
+                if let Ok(rel_path) = path.strip_prefix(root) {
+                    if let Some(name_str) = rel_path.with_extension("").to_str() {
+                        let name = name_str.replace('\\', "/");
+                        if let Err(e) = hbs.register_template_file(&name, &path) {
+                            eprintln!("Failed to register helper template {}: {}", name, e);
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -216,10 +249,20 @@ pub fn calculate_custom_settings(
     if let Some(config_custom) = config.get("custom").and_then(|c| c.as_object()) {
         if let Some(all_settings_obj) = all_typed_settings.as_object() {
             for (k, v) in config_custom {
-                if let Some(db_val) = all_settings_obj.get(k) {
-                    custom_values.insert(k.clone(), db_val.clone());
-                } else if let Some(default_val) = v.get("default") {
-                    custom_values.insert(k.clone(), default_val.clone());
+                let db_val = all_settings_obj.get(k);
+
+                // Use default if DB value is missing or is an empty string (when a default exists)
+                let is_empty_string = db_val.and_then(|val| val.as_str()).map(|s| s.is_empty()).unwrap_or(false);
+                let is_null = db_val.map(|val| val.is_null()).unwrap_or(false);
+
+                if db_val.is_none() || is_empty_string || is_null {
+                    if let Some(default_val) = v.get("default") {
+                        custom_values.insert(k.clone(), default_val.clone());
+                    } else if let Some(val) = db_val {
+                        custom_values.insert(k.clone(), val.clone());
+                    }
+                } else if let Some(val) = db_val {
+                    custom_values.insert(k.clone(), val.clone());
                 }
             }
         }
@@ -284,8 +327,8 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
     let email = state.settings.get_group("email").await;
     let analytics = state.settings.get_group("analytics").await;
     let comments = state.settings.get_group("comments").await;
-    let ghost_url =
-        std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
+    let editor = state.settings.get_group("editor").await;
+    let ghost_url = crate::helpers::get_site_url();
 
     let content_api_key = sqlx::query!("select id, secret, type from api_keys where type = 'content' and integration_id in (select id from integrations where slug = 'ghost-internal-frontend') limit 1")
         .fetch_optional(&state.db)
@@ -359,6 +402,12 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
 
         if let serde_json::Value::Object(announcement_map) = state.settings.get_group("announcement").await {
             for (k, v) in announcement_map {
+                map.insert(k, v);
+            }
+        }
+
+        if let serde_json::Value::Object(editor_map) = editor {
+            for (k, v) in editor_map {
                 map.insert(k, v);
             }
         }
@@ -845,6 +894,18 @@ fn main() {
     runtime.block_on(async_main());
 }
 
+fn has_plugins(dir: &std::path::Path) -> bool {
+    if let Ok(mut entries) = std::fs::read_dir(dir) {
+        while let Some(Ok(entry)) = entries.next() {
+            let path = entry.path();
+            if path.is_dir() && path.join("plugin.wasm").exists() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 async fn async_main() {
     // Initialize tracing
     tracing_subscriber::fmt()
@@ -939,10 +1000,16 @@ async fn async_main() {
     let content_access_service = Arc::new(services::content_access_service::ContentAccessService::new(pool.clone()));
 
     // Initialise the WASM plugin system
-    let plugins_enabled = !matches!(
+    let disable_env = matches!(
         std::env::var("DISABLE_PLUGINS").as_deref(),
         Ok("true") | Ok("1") | Ok("yes")
     );
+    let plugins_enabled = if disable_env {
+        false
+    } else {
+        has_plugins(std::path::Path::new("./plugins"))
+    };
+
     let plugin_manager = Arc::new(if plugins_enabled {
         plugins::PluginManager::new(settings_service.clone())
             .expect("Fatal: plugin manager initialisation failed")
@@ -977,6 +1044,13 @@ async fn async_main() {
         plugin_manager,
         locales: Arc::new(tokio::sync::RwLock::new(load_locales(&active_theme))),
         ready: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        fulfillment: {
+            let mut registry = services::fulfillment::FulfillmentRegistry::new();
+            // Pass the settings cache to the provider for dynamic configuration
+            registry.register(Arc::new(services::fulfillment::printify::PrintifyProvider::new(settings_service.clone())));
+            registry.register(Arc::new(services::fulfillment::printful::PrintfulProvider::new(settings_service.clone())));
+            registry
+        },
     });
 
     // Spawn session store migration in background (sharing the same pool)
@@ -1092,7 +1166,7 @@ async fn async_main() {
         .unwrap_or(None);
     
     let key_bytes = if let Some(secret) = session_secret {
-        hex::decode(&secret).unwrap_or_else(|_| {
+        data_encoding::HEXLOWER.decode(secret.as_bytes()).unwrap_or_else(|_| {
             tracing::warn!("Failed to decode theme_session_secret as hex, using random fallback for this session only");
             let mut b = vec![0u8; 64];
             rand::thread_rng().fill_bytes(&mut b);
@@ -1293,6 +1367,8 @@ async fn async_main() {
             get(routes::download),
         )
         .route("/stripe/webhook", post(routes::stripe_webhook))
+        .route("/fulfillment/printify/webhook", get(routes::fulfillment_webhooks::printify_webhook).post(routes::fulfillment_webhooks::printify_webhook))
+        .route("/fulfillment/printful/webhook", get(routes::fulfillment_webhooks::printful_webhook).post(routes::fulfillment_webhooks::printful_webhook))
         .route("/affiliate", get(routes::affiliate))
         .route("/affiliate/edit", post(routes::edit_affiliate))
         .merge(crate::routes::frontend::affiliate_api::routes())
@@ -1397,6 +1473,10 @@ async fn async_main() {
     let app = dynamic_routes
         .merge(static_routes)
         .fallback(trailing_slash_or_not_found)
+        .layer(axum::middleware::from_fn(|req: axum::extract::Request, next: axum::middleware::Next| async move {
+            tracing::info!("HTTP Request: {} {}", req.method(), req.uri());
+            next.run(req).await
+        }))
         .layer(cors)
         .layer(DefaultBodyLimit::max(10 * 1024 * 1024)) // 10MB limit
         .layer(CompressionLayer::new())
@@ -1505,6 +1585,7 @@ fn content_api_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
 
 fn admin_api_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
     api::admin::routes()
+        .nest("/fulfillment", crate::routes::admin::fulfillment::routes())
         .layer(axum::middleware::from_fn_with_state(
             state,
             api::admin::middleware::auth_admin_api,
@@ -1537,6 +1618,7 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/posts/{id}", get(admin::posts::edit_post).delete(admin::posts::delete_post))
         .route("/posts/{id}/edit", get(admin::posts::edit_post).post(admin::posts::update_post))
         .route("/posts/{id}/delete", post(admin::posts::delete_post))
+        .route("/posts/{id}/copy", post(admin::posts::copy_post))
         .route("/post", get(admin::posts::new_post))
         .route("/post/{id}", get(admin::posts::edit_post).delete(admin::posts::delete_post))
         .route("/post/{id}/edit", get(admin::posts::edit_post).post(admin::posts::update_post))
@@ -1563,13 +1645,15 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/settings/theme", get(admin::settings::theme_settings))
         .route("/forms", get(admin::forms::forms_index))
         .route("/forms/forms", get(admin::forms::list_forms))
-        .route("/forms/forms/{id}", get(admin::forms::get_form).post(admin::forms::update_form))
+        .route("/forms/forms/{id}", get(admin::forms::get_form).post(admin::forms::update_form).delete(admin::forms::delete_form))
         .route("/forms/forms/{id}/entries", get(admin::forms::list_form_entries))
         .route("/forms/entries", get(admin::forms::list_all_entries))
-        .route("/forms/entries/{id}", get(admin::forms::get_entry))
+        .route("/forms/entries/{id}", get(admin::forms::get_entry).delete(admin::forms::delete_entry))
         .route("/commerce/products", get(admin::products::list_products))
-        .route("/commerce/products/{id}", get(admin::products::edit_product))
+        .route("/commerce/products/{id}", get(admin::products::edit_product).delete(admin::products::delete_product))
         .route("/commerce/products/{id}/edit", post(admin::products::update_product))
+        .route("/commerce/products/{id}/publish", post(admin::products::publish_product))
+        .route("/commerce/products/{id}/unpublish", post(admin::products::unpublish_product))
         .route("/commerce/products/{id}/variants", post(admin::products::add_variant))
         .route("/commerce/products/{id}/variants/{variant_id}/image", post(admin::products::add_variant_image))
         .route("/commerce/products/{id}/variants/{variant_id}/image", axum::routing::delete(admin::products::delete_variant_image))
@@ -1582,7 +1666,7 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/commerce/collections", get(admin::collections::list_collections))
         .route("/commerce/collections/new", get(admin::collections::new_collection))
         .route("/commerce/collections/new", post(admin::collections::create_collection))
-        .route("/commerce/collections/{id}", get(admin::collections::edit_collection))
+        .route("/commerce/collections/{id}", get(admin::collections::edit_collection).delete(admin::collections::delete_collection))
         .route("/commerce/collections/{id}/edit", get(admin::collections::edit_collection))
         .route("/commerce/collections/{id}/edit", post(admin::collections::update_collection))
         .route("/commerce/orders", get(admin::orders::list_orders))
@@ -1598,7 +1682,7 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/commerce/discounts", get(admin::discounts::list_discounts))
         .route("/commerce/discounts/new", get(admin::discounts::new_discount))
         .route("/commerce/discounts/new", post(admin::discounts::create_discount))
-        .route("/commerce/discounts/{id}", get(admin::discounts::edit_discount))
+        .route("/commerce/discounts/{id}", get(admin::discounts::edit_discount).delete(admin::discounts::delete_discount))
         .route("/commerce/discounts/{id}/edit", get(admin::discounts::edit_discount))
         .route("/commerce/discounts/{id}/edit", post(admin::discounts::update_discount))
         .route("/commerce/affiliates", get(admin::affiliates::list_affiliates))
@@ -1618,6 +1702,9 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/commerce/taxes/{id}/edit", get(admin::taxes::edit_tax_rule).post(admin::taxes::update_tax_rule))
         .route("/commerce/taxes/{id}/toggle", post(admin::taxes::toggle_tax_rule))
         .route("/commerce/taxes/{id}", axum::routing::delete(admin::taxes::delete_tax_rule))
+        .route("/commerce/fulfillment/sync", post(admin::fulfillment::sync_all_products))
+        .route("/commerce/fulfillment/sync/{provider}", post(admin::fulfillment::sync_provider_products))
+        .route("/commerce/fulfillment/register-webhooks/{provider}", post(admin::fulfillment::register_provider_webhooks))
         // API endpoints for product types and vendors (used by dropdowns)
         .route("/api/admin/types", get(admin::products::list_product_types))
         .route("/api/admin/types", post(admin::products::create_product_type_or_vendor))

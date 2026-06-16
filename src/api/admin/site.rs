@@ -27,14 +27,14 @@ async fn read_site(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     
     // For URL, we can use an environment variable or a setting. 
     // Ghost usually has a 'url' config. In our case, let's try to get it from settings or default to localhost.
-    let url = state.settings.get_string("url").await.unwrap_or(Some("http://localhost:3000".to_string()));
+    let ghost_url = std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
 
     Json(json!({
         "site": {
             "title": title,
             "description": description,
             "logo": logo,
-            "url": url,
+            "url": ghost_url,
             "version": "1.0.0"
         }
     }))

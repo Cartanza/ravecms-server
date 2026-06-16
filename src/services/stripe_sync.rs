@@ -8,7 +8,7 @@
 use crate::models::{AppState, Tier, StripeProduct, StripePrice};
 use stripe::{Client, ProductId, CreateProduct, CreatePrice, Currency, UpdateProduct, Metadata, IdOrCreate, CreatePriceRecurringInterval};
 use std::str::FromStr;
-use uuid::Uuid;
+// use uuid::Uuid;
 use chrono::Utc;
 
 pub async fn sync_tier_to_stripe(state: &AppState, tier: &Tier) -> Result<(), Box<dyn std::error::Error>> {
@@ -42,7 +42,7 @@ pub async fn sync_tier_to_stripe(state: &AppState, tier: &Tier) -> Result<(), Bo
             let sp = stripe::Product::create(&client, create_params).await?;
             let stripe_product_id = sp.id.as_str().to_string();
             
-            let id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+            let id = crate::models::generate_object_id();
             let now = Utc::now().naive_utc();
             sqlx::query!(
                 "INSERT INTO stripe_products (id, product_id, stripe_product_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
@@ -117,7 +117,7 @@ async fn sync_price(
         let sp = stripe::Price::create(client, create_params).await?;
         let stripe_price_id = sp.id.as_str().to_string();
         
-        let id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+        let id = crate::models::generate_object_id();
         let now = Utc::now().naive_utc();
         sqlx::query!(
             "INSERT INTO stripe_prices (id, stripe_price_id, stripe_product_id, active, nickname, amount, currency, type, `interval`, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?, ?, 'recurring', ?, ?, ?)",

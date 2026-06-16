@@ -7,27 +7,60 @@
                 {{else}}
                     Products
                 {{/if}}
+                {{title_suffix}}
             </h2>
         </div>
         <section class="view-actions">
             <div class="view-actions-bottom-row">
-                <input class="gh-input gh-posts-list-search" type="text" placeholder="Search products..." name="search" hx-get="/ghost/commerce/products" hx-target=".site-content" hx-push-url="true" hx-trigger="keyup changed delay:400ms" {{#if search}}value="{{search}}"{{/if}}>
+                <input class="gh-input gh-posts-list-search" type="search" placeholder="Search products..." name="search" hx-get="/ghost/commerce/products" hx-target=".site-content" hx-push-url="true" hx-trigger="keyup changed delay:400ms" {{#if search}}value="{{search}}"{{/if}} hx-include="#products-sort-params" autocomplete="search">
+                <div id="products-sort-params" style="display:none;">
+                    <input type="hidden" name="sort_by" value="{{sort_by}}">
+                    <input type="hidden" name="sort_dir" value="{{sort_dir}}">
+                </div>
             </div>
             <div class="view-actions-top-row">
                 <a href="/ghost/commerce/products/new" class="gh-btn gh-btn-primary"><span>New product</span></a>
             </div>
         </section>
     </header>
-
+ 
     <section class="view-container">
         <div class="gh-list-sticky">
             <table class="gh-list">
                 <thead>
                     <tr class="gh-list-row">
-                        <th class="gh-list-header">{{product_count}} products</th>
-                        <th class="gh-list-header">Type</th>
-                        <th class="gh-list-header">Status</th>
-                        <th class="gh-list-header">Created</th>
+                        <th class="gh-list-header">
+                            <a href="/ghost/commerce/products?sort_by=name&sort_dir={{next_name_dir}}{{#if search}}&search={{search}}{{/if}}" 
+                               hx-get="/ghost/commerce/products?sort_by=name&sort_dir={{next_name_dir}}{{#if search}}&search={{search}}{{/if}}"
+                               hx-target=".site-content" hx-push-url="true" 
+                               style="color: inherit; text-decoration: none; {{#if is_sort_name}}font-weight: bold; border-bottom: 2px solid var(--blue);{{/if}}">
+                                Name {{#if is_sort_name}}{{#match sort_dir "asc"}}▲{{else}}▼{{/match}}{{/if}}
+                            </a>
+                        </th>
+                        <th class="gh-list-header">
+                            <a href="/ghost/commerce/products?sort_by=type&sort_dir={{next_type_dir}}{{#if search}}&search={{search}}{{/if}}" 
+                               hx-get="/ghost/commerce/products?sort_by=type&sort_dir={{next_type_dir}}{{#if search}}&search={{search}}{{/if}}"
+                               hx-target=".site-content" hx-push-url="true"
+                               style="color: inherit; text-decoration: none; {{#if is_sort_type}}font-weight: bold; border-bottom: 2px solid var(--blue);{{/if}}">
+                                Type {{#if is_sort_type}}{{#match sort_dir "asc"}}▲{{else}}▼{{/match}}{{/if}}
+                            </a>
+                        </th>
+                        <th class="gh-list-header">
+                            <a href="/ghost/commerce/products?sort_by=status&sort_dir={{next_status_dir}}{{#if search}}&search={{search}}{{/if}}" 
+                               hx-get="/ghost/commerce/products?sort_by=status&sort_dir={{next_status_dir}}{{#if search}}&search={{search}}{{/if}}"
+                               hx-target=".site-content" hx-push-url="true"
+                               style="color: inherit; text-decoration: none; {{#if is_sort_status}}font-weight: bold; border-bottom: 2px solid var(--blue);{{/if}}">
+                                Status {{#if is_sort_status}}{{#match sort_dir "asc"}}▲{{else}}▼{{/match}}{{/if}}
+                            </a>
+                        </th>
+                        <th class="gh-list-header">
+                            <a href="/ghost/commerce/products?sort_by=created_at&sort_dir={{next_created_dir}}{{#if search}}&search={{search}}{{/if}}" 
+                               hx-get="/ghost/commerce/products?sort_by=created_at&sort_dir={{next_created_dir}}{{#if search}}&search={{search}}{{/if}}"
+                               hx-target=".site-content" hx-push-url="true"
+                               style="color: inherit; text-decoration: none; {{#if is_sort_created}}font-weight: bold; border-bottom: 2px solid var(--blue);{{/if}}">
+                                Created {{#if is_sort_created}}{{#match sort_dir "asc"}}▲{{else}}▼{{/match}}{{/if}}
+                            </a>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>

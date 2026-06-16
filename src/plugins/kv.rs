@@ -50,7 +50,7 @@ pub async fn kv_set(db: &MySqlPool, plugin_name: &str, key: &str, value: &str) -
     if value.len() > 1024 * 1024 {
         anyhow::bail!("KV value exceeds 1MB limit for key '{}'", key);
     }
-    let id = nanoid::nanoid!(24);
+    let id = crate::models::generate_object_id();
     sqlx::query(
         r#"
         INSERT INTO plugin_kv (id, plugin_name, k, v)

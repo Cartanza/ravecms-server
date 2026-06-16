@@ -130,6 +130,9 @@ pub async fn handle_checkout_view(
             stripe_payment_intent: None,
             total_weight: 0,
             total_discount: 0,
+            pod_provider: None,
+            pod_external_order_id: None,
+            pod_status: None,
         })
     };
 

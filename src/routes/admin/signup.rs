@@ -326,9 +326,7 @@ async fn send_welcome_email(
     state: &AppState,
     user_email: &str,
 ) {
-    let site_url = std::env::var("URL")
-        .or_else(|_| std::env::var("GHOST_URL"))
-        .unwrap_or_else(|_| "http://localhost:3000".to_string());
+    let site_url = crate::helpers::get_site_url();
 
     let site_title = state.settings.get_string("title").await
         .unwrap_or(Some("Ghost".to_string()))

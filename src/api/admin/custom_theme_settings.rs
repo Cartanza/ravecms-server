@@ -74,14 +74,11 @@ async fn edit_settings(
     State(state): State<Arc<AppState>>,
     Json(payload): Json<EditCustomSettingsRequest>,
 ) -> impl IntoResponse {
-    let mut custom_settings = state.custom_settings.write().await;
+    let active_theme = state.settings.get_string("active_theme").await.unwrap_or(None).unwrap_or_else(|| "source".to_string());
     
     if let serde_json::Value::Array(arr) = payload.custom_theme_settings {
-        let mut new_map = serde_json::Map::new();
         for item in arr {
             if let (Some(key), Some(value)) = (item.get("key").and_then(|v| v.as_str()), item.get("value")) {
-                new_map.insert(key.to_string(), value.clone());
-                
                 // Persist to database
                 let value_str = if value.is_string() {
                     value.as_str().unwrap().to_string()
@@ -90,9 +87,6 @@ async fn edit_settings(
                 };
 
                 let now = chrono::Utc::now().naive_utc();
-                // We store these in the settings table with group 'theme_settings' or prefix them?
-                // Actually Ghost stores them as individual settings in 'settings' table.
-                // We should probably check if they exist or insert them.
                 let _ = sqlx::query!(
                     "INSERT INTO settings (`key`, value, `group`, `type`, created_at, updated_at) 
                      VALUES (?, ?, 'custom_theme', 'string', ?, ?) 
@@ -103,8 +97,10 @@ async fn edit_settings(
                 .await;
             }
         }
-        *custom_settings = serde_json::Value::Object(new_map);
     }
+
+    // Use the centralized reload logic to refresh in-memory cache and re-calculate settings with defaults
+    let _ = crate::reload_theme_at(state.clone(), &active_theme).await;
 
     Json(json!({ "custom_theme_settings": [] })).into_response()
 }

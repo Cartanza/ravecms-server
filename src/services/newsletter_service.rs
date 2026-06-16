@@ -129,14 +129,9 @@ impl NewsletterService {
         
         let ghost_url = std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
 
-        let site_url = state.settings.get_string("url").await
-            .ok()
-            .flatten()
-            .unwrap_or_else(|| ghost_url.clone());
-
         let post_slug = post.slug.unwrap_or_else(|| "post".to_string());
         let post_title = post.title.unwrap_or_else(|| "New Post".to_string());
-        let post_url = format!("{}/{}", site_url.trim_end_matches('/'), post_slug);
+        let post_url = format!("{}/{}", ghost_url.trim_end_matches('/'), post_slug);
         let mut post_html = post.html.unwrap_or_default();
 
         if let Some(ref lexical_json) = post.lexical {
@@ -145,10 +140,11 @@ impl NewsletterService {
                     lexical_json,
                     RenderOptions {
                         target: "email".to_string(),
-                        site_url: Some(site_url.clone()),
+                        site_url: Some(ghost_url.clone()),
                         post_url: Some(post_url.clone()),
+                        db_pool: Some(state.db.clone()),
                     },
-                ) {
+                ).await {
                     Ok(result) => {
                         post_html = result.html;
                     }
@@ -162,7 +158,7 @@ impl NewsletterService {
         let ghost_url_base = ghost_url.trim_end_matches('/');
         post_html = post_html.replace("__GHOST_URL__", ghost_url_base);
         
-        let site_url_base = site_url.trim_end_matches('/');
+        let site_url_base = ghost_url.trim_end_matches('/');
         let src_regex = regex::Regex::new(r#"src="(/[^"]+)""#).unwrap();
         post_html = src_regex.replace_all(&post_html, |caps: &regex::Captures| {
             format!("src=\"{}{}\"", site_url_base, &caps[1])
@@ -176,7 +172,7 @@ impl NewsletterService {
         let email_subject = post_title.clone();
         
         let make_absolute = |url: Option<String>| -> Option<String> {
-            url.map(|u| if u.starts_with("http") { u } else { format!("{}/{}", site_url.trim_end_matches('/'), u.trim_start_matches('/')) })
+            url.map(|u| if u.starts_with("http") { u } else { format!("{}/{}", ghost_url_base, u.trim_start_matches('/')) })
         };
         
         let header_image = make_absolute(newsletter.header_image.clone().map(|i| i.replace("__GHOST_URL__", "")));
@@ -240,10 +236,10 @@ impl NewsletterService {
                 &member.created_at.format("%d %b %Y").to_string()
             ).replace(
                 "%%{manage_account_url}%%",
-                &format!("{}/#/portal/account", site_url.trim_end_matches('/'))
+                &format!("{}/#/portal/account", ghost_url.trim_end_matches('/'))
             ).replace(
                 "%%{unsubscribe_url}%%",
-                &format!("{}/unsubscribe?email={}", site_url.trim_end_matches('/'), member.email)
+                &format!("{}/unsubscribe?email={}", ghost_url.trim_end_matches('/'), member.email)
             ).replace(
                 "%%{status}%%",
                 "free"
@@ -318,7 +314,7 @@ impl AdminNewsletterService {
     }
 
     pub async fn create_newsletter_simple(&self, name: String, description: Option<String>, status: &str, slug: String) -> Result<String, sqlx::Error> {
-        let id = uuid::Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+        let id = crate::models::generate_object_id();
         let uuid = uuid::Uuid::new_v4().to_string();
 
         sqlx::query!(
@@ -396,7 +392,7 @@ impl AdminNewsletterService {
         footer_content: Option<&str>,
         show_badge: i32,
     ) -> Result<String, sqlx::Error> {
-        let new_id = uuid::Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+        let new_id = crate::models::generate_object_id();
         let uuid = uuid::Uuid::new_v4().to_string();
         let slug = name.to_lowercase().replace(" ", "-");
 

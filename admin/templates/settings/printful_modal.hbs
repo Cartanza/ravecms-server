@@ -1,0 +1,88 @@
+<div id="printful-modal" class="hidden fixed inset-0 z-[1000] flex items-center justify-center admin-x-base admin-x-settings">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md transition-opacity duration-200 opacity-0" id="printful-modal-overlay"></div>
+    <div class="relative w-full bg-white dark:bg-grey-950 border border-grey-200 dark:border-grey-900 rounded-xl shadow-2xl p-8 max-h-[90vh] overflow-y-auto transform transition-all duration-200 scale-95 opacity-0" id="printful-modal-content" style="max-width: 60%;">
+        <div class="flex items-center justify-between mb-8">
+            <h2 class="text-3xl font-bold text-black dark:text-white">Printful Settings</h2>
+            <button id="printful-modal-close-top" class="text-grey-500 hover:text-black dark:hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        
+        <form id="printful-settings-form" class="space-y-6">
+            <div class="space-y-4">
+                <div class="flex items-end gap-3">
+                    <div class="flex-1">
+                        <label class="block text-xs font-bold text-grey-600 dark:text-grey-500 uppercase tracking-wider mb-2">API Token</label>
+                        <div class="relative flex items-center">
+                            <input type="password" id="printful_api_token" name="printful_api_token" 
+                                class="w-full bg-grey-50 dark:bg-grey-900 border border-grey-300 dark:border-grey-800 rounded-lg px-3 py-2.5 text-black dark:text-white focus:border-green outline-none transition-colors pr-12" 
+                                placeholder="Personal Access Token">
+                            <button type="button" id="toggle-printful-token" class="absolute right-3 text-grey-500 hover:text-grey-700 dark:hover:text-grey-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" id="validate-printful-token" class="px-6 py-2.5 rounded-lg font-bold bg-green text-white hover:opacity-90 transition-all flex items-center gap-2 mb-[1px]">
+                        <span>Validate</span>
+                        <span class="validate-loader hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    </button>
+                </div>
+                <p class="text-xs text-grey-500">Generate your token in the <a href="https://www.printful.com/dashboard/settings/api" target="_blank" class="text-green hover:underline">Printful API Settings</a>.</p>
+
+                <div id="printful-shop-selector-container" class="hidden space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <label class="block text-xs font-bold text-grey-600 dark:text-grey-500 uppercase tracking-wider mb-2">Select Store</label>
+                    <select id="printful_shop_id" name="printful_shop_id" 
+                        class="w-full bg-grey-50 dark:bg-grey-900 border border-grey-300 dark:border-grey-800 rounded-lg px-3 py-2.5 text-black dark:text-white focus:border-green outline-none transition-colors appearance-none cursor-pointer">
+                        <option value="">Choose a store...</option>
+                    </select>
+                    <p class="text-xs text-grey-500">Select the Printful store you want to sync with RaveCMS.</p>
+                </div>
+
+                <div class="flex items-start gap-2 justify-between">
+                    <div class="flex grow flex-col">
+                        <span class="text-sm font-medium text-black dark:text-white">Auto-fulfill Orders</span>
+                        <span class="text-xs text-grey-500">Automatically send orders to production after payment is successful.</span>
+                    </div>
+                    <button type="button" role="switch" id="printful_auto_fulfill_toggle" data-state="unchecked"
+                        class="data-[state=checked]:bg-green appearance-none rounded-full bg-grey-300 transition duration-100 dark:bg-grey-800 enabled:hover:cursor-pointer disabled:opacity-40 enabled:group-hover:opacity-80 min-w-[28px] h-4 w-7 mt-1 dark:border dark:border-green-400/50">
+                        <span id="printful_auto_fulfill_knob" data-state="unchecked"
+                            class="h-3 w-3 data-[state=checked]:translate-x-[14px] block translate-x-0.5 rounded-full bg-white transition-transform duration-100 will-change-transform"></span>
+                    </button>
+                    <input type="hidden" name="printful_auto_fulfill" id="printful_auto_fulfill" value="false">
+                </div>
+
+                <div id="printful-webhook-status" class="hidden p-4 rounded-lg bg-grey-50 dark:bg-grey-900 border border-grey-200 dark:border-grey-800 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <label class="block text-xs font-bold text-grey-600 dark:text-grey-500 uppercase tracking-wider mb-2">Connection Status</label>
+                    <div class="flex items-center justify-between">
+                        <div id="printful-webhook-secret-status" class="text-sm text-grey-700 dark:text-grey-400 italic">
+                            Store selected. Ready to connect.
+                        </div>
+                        <button type="button" id="register-printful-webhooks" class="px-6 py-2.5 rounded-lg font-bold bg-green text-white hover:opacity-90 transition-all flex items-center gap-2">
+                            <span>Connect</span>
+                            <span class="connect-loader hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                        </button>
+                    </div>
+                    <div id="printful-webhook-warning" class="hidden mt-3 p-3 bg-red-50 dark:bg-red-950 border border-red-100 dark:border-red-900 rounded-lg text-xs text-red-600 dark:text-red-400">
+                        <strong>Important:</strong> Printful cannot send webhooks to localhost. Ensure your site is publicly accessible via HTTPS.
+                    </div>
+                    <input type="hidden" id="printful_webhook_secret" name="printful_webhook_secret">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-6 border-t border-grey-100 dark:border-grey-900">
+                <button type="button" id="sync-printful-products" class="px-6 py-2 rounded-lg font-bold border border-grey-300 dark:border-grey-800 hover:border-grey-400 dark:hover:border-grey-700 transition-colors text-black dark:text-white flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
+                    <span>Synchronize products</span>
+                    <span class="sync-loader hidden w-4 h-4 border-2 border-grey-400 dark:border-grey-600 border-t-transparent rounded-full animate-spin"></span>
+                </button>
+                <div class="flex gap-3">
+                    <button type="button" id="printful-modal-cancel" class="px-6 py-2 rounded-lg font-bold border border-grey-300 dark:border-grey-800 hover:border-grey-400 dark:hover:border-grey-700 transition-colors text-black dark:text-white">Cancel</button>
+                    <button type="submit" id="printful-modal-save" class="px-6 py-2 rounded-lg font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-80 transition-colors flex items-center gap-2">
+                        <span>Save Settings</span>
+                        <span class="loader hidden w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full animate-spin"></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

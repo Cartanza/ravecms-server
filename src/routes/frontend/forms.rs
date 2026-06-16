@@ -19,7 +19,7 @@ use std::sync::Arc;
 fn generate_id() -> String {
     let mut rng = rand::thread_rng();
     let bytes: [u8; 12] = rand::Rng::gen(&mut rng);
-    hex::encode(bytes)
+    data_encoding::HEXLOWER.encode(&bytes)
 }
 
 #[derive(Deserialize)]
@@ -90,7 +90,9 @@ pub async fn get_form(
             "created_at": form.created_at.map(|dt| chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(dt, chrono::Utc).to_rfc3339_opts(chrono::SecondsFormat::Millis, true)),
             "updated_at": form.updated_at.map(|dt| chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(dt, chrono::Utc).to_rfc3339_opts(chrono::SecondsFormat::Millis, true)),
         });
-        Json(form_json).into_response()
+        let mut res = Json(form_json).into_response();
+        set_no_cache(&mut res);
+        res
     } else {
         (axum::http::StatusCode::NOT_FOUND, "Form not found").into_response()
     }

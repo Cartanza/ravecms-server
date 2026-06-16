@@ -40,7 +40,7 @@
         <section class="view-actions">
             <div class="view-actions-top-row">
                 <button type="button" class="gh-btn gh-btn-primary"
-                    hx-post="/ghost/tag/{{tag.id}}/edit"
+                    hx-post="/ghost/tag/{{#if tag.id}}{{tag.id}}{{else}}new{{/if}}/edit"
                     hx-include="#tag-form"
                     hx-target=".site-content">
                     <span>Save</span>

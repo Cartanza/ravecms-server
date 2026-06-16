@@ -36,7 +36,7 @@ const SOCIAL_MEDIA_LINKS_MAX_LENGTH: usize = 1023;
 fn generate_id() -> String {
     let mut rng = rand::thread_rng();
     let bytes: [u8; 12] = rand::Rng::gen(&mut rng);
-    hex::encode(bytes)
+    data_encoding::HEXLOWER.encode(&bytes)
 }
 
 #[derive(Deserialize, Debug)]

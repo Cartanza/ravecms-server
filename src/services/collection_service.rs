@@ -163,7 +163,7 @@ impl CollectionService {
     }
 
     pub async fn create_collection(&self, input: CollectionInput) -> Result<String, sqlx::Error> {
-        let id = uuid::Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+        let id = crate::models::generate_object_id();
         let slug = input.slug.clone().unwrap_or_else(|| {
             input.title.to_lowercase().replace(' ', "-")
         });
@@ -193,7 +193,7 @@ impl CollectionService {
     }
 
     pub async fn create_collection_route(&self, title: String, slug: String, description: Option<String>, image_src: Option<String>, image_alt: Option<String>, image_width: Option<i32>, image_height: Option<i32>, product_ids: Vec<String>) -> Result<String, sqlx::Error> {
-        let id = hex::encode(rand::random::<[u8; 12]>());
+        let id = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 12]>());
 
         sqlx::query!(
             r#"
@@ -252,7 +252,7 @@ impl CollectionService {
 
         if !product_ids.is_empty() {
             for (position, product_id) in product_ids.iter().enumerate() {
-                let cp_id = hex::encode(rand::random::<[u8; 12]>());
+                let cp_id = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 12]>());
                 let position_i32 = position as i32;
                 sqlx::query(
                     "INSERT INTO cartanza_collection_products (id, collections_id, products_id, position, created_at) VALUES (?, ?, ?, ?, NOW())"
@@ -271,7 +271,7 @@ impl CollectionService {
     async fn associate_products(&self, collection_id: &str, product_ids: Vec<String>) -> Result<(), sqlx::Error> {
         for (position, product_id) in product_ids.into_iter().enumerate() {
             let position_i32 = position as i32;
-            let cp_id = hex::encode(rand::random::<[u8; 12]>());
+            let cp_id = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 12]>());
             sqlx::query!(
                 "INSERT INTO cartanza_collection_products (id, collections_id, products_id, position, created_at) VALUES (?, ?, ?, ?, NOW())",
                 cp_id, collection_id, product_id, position_i32

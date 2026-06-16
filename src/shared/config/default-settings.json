@@ -643,5 +643,23 @@
             },
             "type": "boolean"
         }
+    },
+    "printify": {
+        "printify_api_token": {
+            "defaultValue": "",
+            "type": "string"
+        },
+        "printify_shop_id": {
+            "defaultValue": "",
+            "type": "string"
+        },
+        "printify_webhook_secret": {
+            "defaultValue": "",
+            "type": "string"
+        },
+        "printify_auto_fulfill": {
+            "defaultValue": "false",
+            "type": "boolean"
+        }
     }
 }

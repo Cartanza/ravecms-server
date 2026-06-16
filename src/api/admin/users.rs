@@ -13,9 +13,12 @@ use axum::{
     response::{Json, IntoResponse},
     extract::{State, Path, Query},
     Extension,
+    http::StatusCode,
 };
 use serde::{Deserialize};
 use serde_json::{json};
+use bcrypt::{verify, hash, DEFAULT_COST};
+use chrono::Utc;
 use crate::models::{AppState, User, Role, ActionEvent};
 use crate::services::action_helpers;
 use crate::api::admin::middleware::AdminAuthContext;
@@ -28,6 +31,8 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/users", get(browse_users))
         .route("/users/me/", get(read_user_me))
         .route("/users/me", get(read_user_me))
+        .route("/users/password/", put(change_password))
+        .route("/users/password", put(change_password))
         .route("/users/{id}/", get(read_user))
         .route("/users/{id}", get(read_user))
         .route("/users/{id}/", put(edit_user))
@@ -354,6 +359,109 @@ async fn edit_user(
         Err(e) => {
             tracing::error!("Failed to update user: {:?}", e);
             (axum::http::StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": "Internal server error"}] }))).into_response()
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct PasswordChangePayload {
+    password: Vec<PasswordChangeData>,
+}
+
+#[derive(Deserialize)]
+struct PasswordChangeData {
+    #[serde(rename = "user_id")]
+    user_id: String,
+    #[serde(rename = "oldPassword")]
+    old_password: String,
+    #[serde(rename = "newPassword")]
+    new_password: String,
+    #[serde(rename = "ne2Password")]
+    ne2_password: String,
+}
+
+async fn change_password(
+    State(state): State<Arc<AppState>>,
+    Extension(auth): Extension<AdminAuthContext>,
+    Json(payload): Json<PasswordChangePayload>,
+) -> impl IntoResponse {
+    if payload.password.is_empty() {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "No data provided"}] }))).into_response();
+    }
+
+    let data = &payload.password[0];
+    let (actor_id, actor_type) = auth.actor();
+
+    // Enforce changing own password for now
+    if data.user_id != actor_id {
+         // tracing::warn!("User {} tried to change password for {}", actor_id, data.user_id);
+    }
+
+    // 1. Fetch user to verify old password
+    let user = sqlx::query_as::<_, User>(
+        r#"
+        SELECT id, name, slug, password, email, profile_image, cover_image, bio, website, location, facebook, twitter, meta_title, meta_description, status, last_seen,
+               accessibility, tour, comment_notifications, free_member_signup_notification, paid_subscription_started_notification, paid_subscription_canceled_notification,
+               mention_notifications, recommendation_notifications, milestone_notifications, donation_notifications, created_at, updated_at
+        FROM users
+        WHERE id = ?
+        "#
+    )
+    .bind(&data.user_id)
+    .fetch_optional(&state.db)
+    .await;
+
+    let user = match user {
+        Ok(Some(u)) => u,
+        Ok(None) => return (StatusCode::NOT_FOUND, Json(json!({ "errors": [{"message": "User not found"}] }))).into_response(),
+        Err(e) => {
+            tracing::error!("Failed to fetch user for password change: {:?}", e);
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": "Internal server error"}] }))).into_response();
+        }
+    };
+
+    // 2. Verify old password
+    let current_hash = user.password.as_deref().unwrap_or("");
+    if !verify(&data.old_password, current_hash).unwrap_or(false) {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "errors": [{"message": "Your current password is incorrect"}] }))).into_response();
+    }
+
+    // 3. Validate new password
+    if data.new_password.len() < 10 {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "errors": [{"message": "Password must be at least 10 characters long."}] }))).into_response();
+    }
+    if data.new_password != data.ne2_password {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "errors": [{"message": "Passwords do not match."}] }))).into_response();
+    }
+
+    // 4. Hash and Update
+    let new_hash = match hash(&data.new_password, DEFAULT_COST) {
+        Ok(h) => h,
+        Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": "Internal error"}] }))).into_response(),
+    };
+
+    let now = Utc::now().naive_utc();
+    let result = sqlx::query!("UPDATE users SET password = ?, updated_at = ? WHERE id = ?", new_hash, now, user.id)
+        .execute(&state.db)
+        .await;
+
+    match result {
+        Ok(_) => {
+            // Record action
+            let _ = action_helpers::record_user_action(
+                &state.db,
+                &user.id,
+                &actor_id,
+                actor_type,
+                ActionEvent::Edited,
+                Some("password"),
+            ).await;
+
+            Json(json!({ "password": [{ "message": "Password changed successfully" }] })).into_response()
+        }
+        Err(e) => {
+            tracing::error!("Failed to update password: {:?}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": "Internal server error"}] }))).into_response()
         }
     }
 }

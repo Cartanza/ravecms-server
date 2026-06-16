@@ -796,7 +796,7 @@ pub async fn bootstrap_instance_data(pool: &sqlx::MySqlPool) -> Result<(), Box<d
                 let secret_len = if key_def.r#type == "admin" { 32 } else { 13 };
                 let mut secret = vec![0u8; secret_len];
                 thread_rng().fill_bytes(&mut secret);
-                let secret_hex = hex::encode(secret);
+                let secret_hex = data_encoding::HEXLOWER.encode(&secret);
                 let key_id = crate::models::generate_object_id();
 
                 sqlx::query(

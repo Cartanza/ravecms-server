@@ -42,10 +42,11 @@ pub fn ghost_head_helper<'reg, 'rc>(
             .get("description")
             .and_then(|v| v.as_str())
             .unwrap_or("");
+        let base_url = crate::helpers::get_site_url();
         let site_url = site_obj
             .get("url")
             .and_then(|v| v.as_str())
-            .unwrap_or("http://localhost:3000")
+            .unwrap_or(&base_url)
             .trim_end_matches('/');
         let canonical_url = format!("{}{}", site_url, relative_url);
         let cover_image = site_obj.get("cover_image").and_then(|v| v.as_str());
@@ -222,8 +223,7 @@ pub fn ghost_head_helper<'reg, 'rc>(
         // Standard Ghost head assets
         head.push(r#"<script async src="https://js.stripe.com/v3/"></script>"#.to_string());
         head.push(
-            r#"<link href="http://localhost:3000/webmentions/receive/" rel="webmention">"#
-                .to_string(),
+            format!(r#"<link href="{}/webmentions/receive/" rel="webmention">"#, site_url)
         );
         head.push(r#"<script defer src="/public/cards.min.js?v=3e51ac4e11"></script>"#.to_string());
         head.push(
@@ -438,6 +438,9 @@ mod tests {
     fn test_ghost_head_helper() {
         let mut hbs = Handlebars::new();
         hbs.register_helper("ghost_head", Box::new(ghost_head_helper));
+
+        let site_url = crate::helpers::get_site_url();
+        let site_url = site_url.trim_end_matches('/');
 
         let data = json!({
             "site": {

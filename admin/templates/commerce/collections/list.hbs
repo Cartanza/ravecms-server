@@ -29,7 +29,7 @@
                             <a href="/ghost/commerce/collections/{{id}}" class="view gh-posts-list-item-title">
                                 <div class="flex items-center">
                                     {{#if image_src}}
-                                    <img src="/content/images/products/{{image_src}}" alt="{{title}}" class="gh-list-thumbnail" style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; margin-right: 12px;">
+                                    <img src="{{product_image_url image_src}}" alt="{{title}}" class="gh-list-thumbnail" style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; margin-right: 12px;">
                                     {{/if}}
                                     <div>
                                         <h3 class="gh-content-entry-title">{{title}}</h3>

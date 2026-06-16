@@ -831,7 +831,20 @@ fn parse_collection_node(value: &Value) -> LexicalNode {
         limit: value
             .get("limit")
             .and_then(|v| v.as_i64())
+            .map(|v| v as i32)
+            .or_else(|| value.get("postCount").and_then(|v| v.as_i64()).map(|v| v as i32)),
+        layout: value
+            .get("layout")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        columns: value
+            .get("columns")
+            .and_then(|v| v.as_i64())
             .map(|v| v as i32),
+        header: value
+            .get("header")
+            .and_then(|v| v.as_str())
+            .map(String::from),
     })
 }
 
@@ -3052,48 +3065,321 @@ pub struct CollectionNode {
     pub node_type: Option<String>,
     pub version: Option<i32>,
     pub collection: Option<String>,
+    #[serde(alias = "postCount")]
     pub limit: Option<i32>,
+    pub layout: Option<String>,
+    pub columns: Option<i32>,
+    pub header: Option<String>,
 }
 
-pub fn render_collection(node: &CollectionNode) -> String {
-    let collection = node.collection.as_deref().unwrap_or("");
+fn render_collection_placeholder(node: &CollectionNode) -> String {
+    let collection = node.collection.as_deref().unwrap_or("latest");
     let limit = node.limit.unwrap_or(3);
-
     format!(
         "<div class=\"kg-card kg-collection-card\" data-collection=\"{}\" data-limit=\"{}\"></div>",
         collection, limit
     )
 }
 
-pub fn render_table(
+pub async fn render_collection(
+    node: &CollectionNode,
+    options: &crate::services::lexical_renderer::RenderOptions,
+) -> String {
+    let db = match &options.db_pool {
+        Some(pool) => pool,
+        None => return render_collection_placeholder(node),
+    };
+
+    let collection_slug = node.collection.as_deref().unwrap_or("latest");
+    let limit = node.limit.unwrap_or(3);
+    let layout = node.layout.as_deref().unwrap_or("grid");
+    let columns = node.columns.unwrap_or(3);
+    let header_title = node.header.as_deref().unwrap_or("");
+
+    #[derive(sqlx::FromRow)]
+    struct CollectionRow {
+        id: String,
+        r#type: String,
+        filter: Option<String>,
+    }
+
+    #[derive(sqlx::FromRow)]
+    struct PostRow {
+        slug: Option<String>,
+        title: Option<String>,
+        feature_image: Option<String>,
+        custom_excerpt: Option<String>,
+        published_at: Option<chrono::NaiveDateTime>,
+        plaintext: Option<String>,
+        html: Option<String>,
+    }
+
+    // Attempt to query the collection from the database
+    let collection_opt = sqlx::query_as::<_, CollectionRow>(
+        "SELECT id, type, filter FROM collections WHERE slug = ? OR id = ?"
+    )
+    .bind(collection_slug)
+    .bind(collection_slug)
+    .fetch_optional(db)
+    .await
+    .ok()
+    .flatten();
+
+    let posts_result = if let Some(ref col) = collection_opt {
+        if col.r#type == "manual" {
+            sqlx::query_as::<_, PostRow>(
+                r#"SELECT p.slug, p.title, p.feature_image, p.custom_excerpt, p.published_at, p.plaintext, p.html
+                   FROM posts p
+                   INNER JOIN collections_posts cp ON p.id = cp.post_id
+                   WHERE cp.collection_id = ? AND p.type = 'post' AND p.status = 'published'
+                   ORDER BY cp.sort_order ASC
+                   LIMIT ?"#
+            )
+            .bind(&col.id)
+            .bind(limit)
+            .fetch_all(db)
+            .await
+        } else {
+            // Automatic collection
+            let mut query = r#"SELECT p.slug, p.title, p.feature_image, p.custom_excerpt, p.published_at, p.plaintext, p.html
+                               FROM posts p
+                               WHERE p.type = 'post' AND p.status = 'published'"#.to_string();
+
+            let mut filters = if let Some(ref filter_str) = col.filter {
+                crate::services::post_service::parse_filter(filter_str)
+            } else {
+                Vec::new()
+            };
+
+            if collection_slug == "featured" && !filters.iter().any(|f| f.field == "featured") {
+                filters.push(crate::services::post_service::FilterClause {
+                    field: "featured".to_string(),
+                    operator: "=".to_string(),
+                    value: "true".to_string(),
+                });
+            }
+
+            let filter_clause = crate::services::post_service::build_filter_clause(&filters);
+            query.push_str(&filter_clause);
+            query.push_str(" ORDER BY p.published_at DESC LIMIT ?");
+
+            sqlx::query_as::<_, PostRow>(&query)
+                .bind(limit)
+                .fetch_all(db)
+                .await
+        }
+    } else {
+        // Fallback default automatic collections (latest or featured)
+        let mut query = r#"SELECT p.slug, p.title, p.feature_image, p.custom_excerpt, p.published_at, p.plaintext, p.html
+                           FROM posts p
+                           WHERE p.type = 'post' AND p.status = 'published'"#.to_string();
+
+        let mut filters = Vec::new();
+        if collection_slug == "featured" {
+            filters.push(crate::services::post_service::FilterClause {
+                field: "featured".to_string(),
+                operator: "=".to_string(),
+                value: "true".to_string(),
+            });
+        }
+
+        let filter_clause = crate::services::post_service::build_filter_clause(&filters);
+        query.push_str(&filter_clause);
+        query.push_str(" ORDER BY p.published_at DESC LIMIT ?");
+
+        sqlx::query_as::<_, PostRow>(&query)
+            .bind(limit)
+            .fetch_all(db)
+            .await
+    };
+
+    let posts = match posts_result {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("Failed to fetch collection posts: {}", e);
+            return render_collection_placeholder(node);
+        }
+    };
+
+    let site_url = options.site_url.as_deref().unwrap_or("");
+
+    // Generate HTML for each post
+    let posts_html: Vec<String> = posts.into_iter().map(|post| {
+        let post_slug = post.slug.as_deref().unwrap_or("");
+        let url = if site_url.is_empty() {
+            format!("/{}", post_slug)
+        } else {
+            format!("{}/{}", site_url.trim_end_matches('/'), post_slug)
+        };
+
+        let title = post.title.as_deref().unwrap_or("Untitled");
+        let excerpt = post.custom_excerpt.clone().or_else(|| {
+            post.plaintext.as_ref().map(|plain| {
+                if plain.chars().count() > 500 {
+                    plain.chars().take(500).collect()
+                } else {
+                    plain.clone()
+                }
+            })
+        }).unwrap_or_default();
+
+        let img_src = post.feature_image.as_ref().map(|img| {
+            let base_url = if site_url.is_empty() { "http://localhost:3000" } else { site_url };
+            let replaced = img.replace("__GHOST_URL__", base_url.trim_end_matches('/'));
+            if replaced.starts_with('/') {
+                format!("{}{}", base_url.trim_end_matches('/'), replaced)
+            } else {
+                replaced
+            }
+        });
+
+        let publish_date = if let Some(pd) = post.published_at {
+            pd.format("%e %b %Y").to_string().trim().to_string()
+        } else {
+            String::new()
+        };
+
+        let image_count = post.html.as_ref().map(|h| h.matches("<img").count()).unwrap_or(0);
+        let read_time = crate::helpers::reading_time::calculate_reading_time(
+            post.plaintext.as_deref().unwrap_or(""),
+            image_count,
+        );
+
+        let image_wrapper_class = "kg-collection-card-img";
+        let image_class = format!(
+            "{}{}",
+            if layout == "grid" && (columns == 1 || columns == 2) { " aspect-video" } else { " aspect-[3/2]" },
+            if img_src.is_none() { " invisible" } else { "" }
+        );
+
+        let img_tag = if let Some(src) = img_src {
+            format!(
+                "<div class=\"{}\"><img class=\"{}\" src=\"{}\" alt=\"{}\" /></div>",
+                image_wrapper_class, image_class, src, title
+            )
+        } else {
+            String::new()
+        };
+
+        let title_tag = if !title.is_empty() {
+            format!("<h2 class=\"kg-collection-card-post-title\">{}</h2>", title)
+        } else {
+            String::new()
+        };
+
+        let excerpt_tag = if !excerpt.is_empty() {
+            format!("<p class=\"kg-collection-card-post-excerpt\">{}</p>", excerpt)
+        } else {
+            String::new()
+        };
+
+        let date_tag = if !publish_date.is_empty() {
+            format!("<p>{}</p>", publish_date)
+        } else {
+            String::new()
+        };
+
+        let read_time_tag = if read_time > 0 {
+            format!("<p>&nbsp;&middot; {} min</p>", read_time)
+        } else {
+            String::new()
+        };
+
+        format!(
+            r#"<a href="{url}" class="kg-collection-card-post-wrapper">
+                <div class="kg-collection-card-post">
+                    {img_tag}
+                    <div class="kg-collection-card-content">
+                        {title_tag}
+                        {excerpt_tag}
+                        <div class="kg-collection-card-post-meta">
+                            {date_tag}
+                            {read_time_tag}
+                        </div>
+                    </div>
+                </div>
+            </a>"#,
+            url = url,
+            img_tag = img_tag,
+            title_tag = title_tag,
+            excerpt_tag = excerpt_tag,
+            date_tag = date_tag,
+            read_time_tag = read_time_tag
+        )
+    }).collect();
+
+    let card_class = "kg-card kg-collection-card kg-width-wide";
+    let header_html = if !header_title.is_empty() {
+        format!("<h4 class=\"kg-collection-card-title\">{}</h4>", header_title)
+    } else {
+        String::new()
+    };
+
+    let layout_class = if layout == "list" {
+        " kg-collection-card-list"
+    } else {
+        " kg-collection-card-grid"
+    };
+
+    let col_class = if layout == "grid" {
+        match columns {
+            1 => " columns-1",
+            2 => " columns-2",
+            3 => " columns-3",
+            4 => " columns-4",
+            _ => "",
+        }
+    } else {
+        ""
+    };
+
+    let collection_class = format!("kg-collection-card-feed{}{}", layout_class, col_class);
+
+    format!(
+        r#"<div class="{card_class}" data-kg-collection-slug="{slug}" data-kg-collection-limit="{limit}">
+            {header_html}
+            <div class="{collection_class}">
+                {posts}
+            </div>
+        </div>"#,
+        card_class = card_class,
+        slug = collection_slug,
+        limit = limit,
+        header_html = header_html,
+        collection_class = collection_class,
+        posts = posts_html.join("")
+    )
+}
+
+pub async fn render_table(
     renderer: &crate::services::lexical_renderer::LexicalRenderer,
     node: &TableNode,
     options: &crate::services::lexical_renderer::RenderOptions,
 ) -> String {
     let mut html = String::from("<div class=\"kg-card kg-table-card\"><table>");
     for child in &node.children {
-        let (child_html, _) = renderer.export_node(child, options);
+        let (child_html, _) = renderer.export_node(child, options).await;
         html.push_str(&child_html);
     }
     html.push_str("</table></div>");
     html
 }
 
-pub fn render_table_row(
+pub async fn render_table_row(
     renderer: &crate::services::lexical_renderer::LexicalRenderer,
     node: &TableRowNode,
     options: &crate::services::lexical_renderer::RenderOptions,
 ) -> String {
     let mut html = String::from("<tr>");
     for child in &node.children {
-        let (child_html, _) = renderer.export_node(child, options);
+        let (child_html, _) = renderer.export_node(child, options).await;
         html.push_str(&child_html);
     }
     html.push_str("</tr>");
     html
 }
 
-pub fn render_table_cell(
+pub async fn render_table_cell(
     renderer: &crate::services::lexical_renderer::LexicalRenderer,
     node: &TableCellNode,
     options: &crate::services::lexical_renderer::RenderOptions,
@@ -3113,7 +3399,7 @@ pub fn render_table_cell(
 
     let mut inner_html = String::new();
     for child in &node.children {
-        let (child_html, _) = renderer.export_node(child, options);
+        let (child_html, _) = renderer.export_node(child, options).await;
         inner_html.push_str(&child_html);
     }
 
@@ -3257,7 +3543,7 @@ pub fn render_header(node: &HeaderNode) -> String {
             .unwrap_or_default();
 
         bg_image_html = format!(
-            "<picture><img class=\"kg-header-card-image\" src=\"{}\"{} {} loading=\"lazy\" alt=\"\" /></picture>",
+            "<picture style=\"z-index: -1;\"><img class=\"kg-header-card-image\" src=\"{}\"{} {} loading=\"lazy\" alt=\"\" /></picture>",
             src, width_attr, height_attr
         );
     }

@@ -21,7 +21,6 @@ use crate::models::AppState;
 use crate::services::stripe_sync;
 use std::sync::Arc;
 use serde::Deserialize;
-use uuid::Uuid;
 use crate::api::admin::middleware::AdminAuthContext;
 
 use chrono::Utc;
@@ -116,7 +115,7 @@ async fn sync_benefits(executor: &mut sqlx::MySqlConnection, tier_id: &str, bene
         let benefit_id = match existing {
             Some(id) => id,
             None => {
-                let new_id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+                let new_id = crate::models::generate_object_id();
                 sqlx::query(
                     "INSERT INTO benefits (id, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?)"
                 )
@@ -127,7 +126,7 @@ async fn sync_benefits(executor: &mut sqlx::MySqlConnection, tier_id: &str, bene
             }
         };
 
-        let pb_id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+        let pb_id = crate::models::generate_object_id();
         sqlx::query(
             "INSERT INTO products_benefits (id, product_id, benefit_id, sort_order) VALUES (?, ?, ?, ?)"
         )
@@ -195,7 +194,7 @@ async fn add_tier(
     }
 
     let input = &payload.tiers[0];
-    let id = Uuid::new_v4().to_string().replace("-", "").chars().take(24).collect::<String>();
+    let id = crate::models::generate_object_id();
     let now = Utc::now().naive_utc();
     let slug = input.slug.clone().unwrap_or_else(|| input.name.to_lowercase().replace(" ", "-"));
     let active = input.active.unwrap_or(1);

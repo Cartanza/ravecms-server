@@ -148,7 +148,7 @@ pub async fn get_rsvp(
         r#"
         SELECT 
             v.id as "id!", v.price as "price!", v.inventory_quantity as "inventory_quantity!", v.inventory_policy, v.sku,
-            v.starts_at, v.ends_at, v.location,
+            v.starts_at, v.ends_at, v.location, v.image_src,
             ov1.value as value1, ov2.value as value2, ov3.value as value3
         FROM cartanza_variants v
         LEFT JOIN cartanza_option_values ov1 ON v.option_1_values_id = ov1.id
@@ -176,6 +176,7 @@ pub async fn get_rsvp(
             starts_at: row.starts_at,
             ends_at: row.ends_at,
             location: row.location,
+            image_src: row.image_src,
         })
         .collect();
 
