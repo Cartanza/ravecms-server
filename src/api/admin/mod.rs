@@ -29,6 +29,7 @@ pub mod cartanza_customers;
 pub mod members;
 pub mod themes;
 pub mod images;
+pub mod files;
 pub mod webhooks;
 pub mod integrations;
 pub mod tiers;
@@ -70,6 +71,7 @@ pub fn routes() -> Router<Arc<crate::models::AppState>> {
         .merge(custom_theme_settings::routes())
         .merge(db::routes())
         .merge(images::routes())
+        .merge(files::routes())
         .merge(integrations::routes())
         .merge(invites::routes())
         .merge(members::routes())

@@ -115,18 +115,14 @@ pub fn absolute_url(path: &str) -> String {
     let ghost_url = ghost_url.trim_end_matches('/');
 
     let path = path.replace("__GHOST_URL__", "");
-    let path = if path.starts_with("http") {
+    if let Some(pos) = path.find("/content/images/") {
+        return format!("{}{}", ghost_url, &path[pos..]);
+    }
+    if path.starts_with("http://") || path.starts_with("https://") {
         return path;
-    } else {
-        path
-    };
+    }
 
-    let clean_path = if path.starts_with('/') {
-        path
-    } else {
-        format!("/{}", path)
-    };
-    format!("{}{}", ghost_url, clean_path)
+    format!("{}/{}", ghost_url, path.trim_start_matches('/'))
 }
 
 pub fn replace_ghost_url(html: &str) -> String {

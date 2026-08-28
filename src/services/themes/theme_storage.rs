@@ -35,7 +35,30 @@ impl ThemeStorage {
             return Err(anyhow!("Theme not found"));
         }
 
-        self.read_dir_recursive(&theme_path, "").await
+        let mut structure = Vec::new();
+        
+        // 1. Scan theme directory
+        let theme_files = self.read_dir_recursive(&theme_path, "").await?;
+        structure.push(ThemeFile {
+            name: format!("Theme: {}", theme_name),
+            path: "".to_string(),
+            is_dir: true,
+            children: Some(theme_files),
+        });
+
+        // 2. Scan content/images directory
+        let images_path = PathBuf::from("./content/images");
+        if images_path.exists() {
+            let image_files = self.read_dir_recursive(&images_path, "content/images").await?;
+            structure.push(ThemeFile {
+                name: "Uploaded Images (content/images)".to_string(),
+                path: "content/images".to_string(),
+                is_dir: true,
+                children: Some(image_files),
+            });
+        }
+
+        Ok(structure)
     }
 
     fn read_dir_recursive<'a>(&'a self, full_path: &'a Path, relative_path: &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<ThemeFile>>> + Send + 'a>> {
@@ -69,7 +92,10 @@ impl ThemeStorage {
             } else {
                 // Only allow certain extensions
                 let ext = entry_path.extension().and_then(|s| s.to_str()).unwrap_or("");
-                let allowed_extensions = ["hbs", "js", "json", "html", "css", "md", "txt", "yaml", "yml"];
+                let allowed_extensions = [
+                    "hbs", "js", "json", "html", "css", "md", "txt", "yaml", "yml",
+                    "png", "jpg", "jpeg", "gif", "svg", "webp", "ico"
+                ];
                 if allowed_extensions.contains(&ext) {
                     files.push(ThemeFile {
                         name,
@@ -100,6 +126,12 @@ impl ThemeStorage {
         Ok(content)
     }
 
+    pub async fn read_raw_file(&self, theme_name: &str, file_path: &str) -> Result<Vec<u8>> {
+        let full_path = self.validate_path(theme_name, file_path)?;
+        let content = fs::read(full_path).await?;
+        Ok(content)
+    }
+
     pub async fn write_file(&self, theme_name: &str, file_path: &str, content: &str) -> Result<()> {
         let full_path = self.validate_path(theme_name, file_path)?;
         fs::write(full_path, content).await?;
@@ -112,14 +144,13 @@ impl ThemeStorage {
             return Err(anyhow!("Invalid path"));
         }
 
-        let full_path = self.base_path.join(theme_name).join(file_path);
+        let full_path = if file_path.starts_with("content/images") {
+            PathBuf::from(".").join(file_path)
+        } else {
+            self.base_path.join(theme_name).join(file_path)
+        };
         
-        // Ensure the path is still within the theme directory
-        // We use join instead of canonicalize first to handle non-existent files for write
-        
-        // For read_file, it must exist. For write_file, it might not.
-        
-        Ok(full_path) // Simplified validation for now, canonicalize is tricky with non-existent files
+        Ok(full_path)
     }
 
     pub async fn destroy(&self, theme_name: &str) -> Result<()> {

@@ -108,7 +108,13 @@ async fn get_order_email_data(state: &AppState, id_or_external: &str) -> Result<
             has_discount: original_price > final_price,
             image_src: item.variant.and_then(|v| v.get("image_src").and_then(|i| i.as_str()).map(|s| s.to_string())),
             digital: item.digital != 0,
-            download_url: None, // Simplified
+            download_url: if item.digital != 0 {
+                let site_url = std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
+                let order_token = order.token.clone();
+                Some(format!("{}/checkout/download/{}/{}", site_url, order_token, item.id))
+            } else {
+                None
+            },
         });
     }
 

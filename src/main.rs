@@ -106,6 +106,7 @@ pub use models::AppState; // Re-export for convenience or use crate::models::App
      hbs.register_helper("page_url", Box::new(helpers::page_url_helper));
      hbs.register_helper("pagination", Box::new(helpers::pagination_helper));
      hbs.register_helper("t", Box::new(helpers::t_helper));
+     hbs.register_helper("truncate", Box::new(helpers::truncate_helper));
   }
 
 /// Recursively registers all `.hbs` files under `root` with a given prefix.
@@ -360,8 +361,24 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
     let setup_time = start.elapsed();
 
     if let serde_json::Value::Object(ref mut map) = site {
-        if !map.contains_key("url") {
-            map.insert("url".to_string(), serde_json::Value::String(ghost_url));
+        map.insert("url".to_string(), serde_json::Value::String(ghost_url.clone()));
+
+        let image_keys = ["logo", "icon", "cover_image"];
+        let base_site_url = ghost_url.trim_end_matches('/');
+        for k in image_keys {
+            if let Some(v) = map.get(k) {
+                if let Some(path) = v.as_str() {
+                    if !path.is_empty() {
+                        let mut clean_url = path.replace("__GHOST_URL__", base_site_url);
+                        if let Some(pos) = clean_url.find("/content/images/") {
+                            clean_url = format!("{}{}", base_site_url, &clean_url[pos..]);
+                        } else if !clean_url.starts_with("http://") && !clean_url.starts_with("https://") {
+                            clean_url = format!("{}/{}", base_site_url, clean_url.trim_start_matches('/'));
+                        }
+                        map.insert(k.to_string(), serde_json::Value::String(clean_url));
+                    }
+                }
+            }
         }
 
         if let serde_json::Value::Object(commerce_map) = commerce.clone() {
@@ -729,13 +746,51 @@ pub async fn theme_assets_handler(
     }
 }
 
+async fn load_custom_theme_settings_map(db: &sqlx::MySqlPool, theme_name: &str) -> serde_json::Value {
+    let rows = sqlx::query!(
+        "SELECT `key`, value, `type` FROM custom_theme_settings WHERE theme = ?",
+        theme_name
+    )
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+
+    let mut db_custom_map = serde_json::Map::new();
+    for row in rows {
+        if let Some(val_str) = row.value {
+            let json_val = match row.r#type.as_str() {
+                "boolean" => {
+                    let lower = val_str.to_lowercase();
+                    serde_json::Value::Bool(lower == "true" || lower == "1" || lower == "yes")
+                }
+                "number" => {
+                    if let Ok(i) = val_str.parse::<i64>() {
+                        serde_json::Value::Number(i.into())
+                    } else if let Ok(f) = val_str.parse::<f64>() {
+                        if let Some(n) = serde_json::Number::from_f64(f) {
+                            serde_json::Value::Number(n)
+                        } else {
+                            serde_json::Value::String(val_str)
+                        }
+                    } else {
+                        serde_json::Value::String(val_str)
+                    }
+                }
+                _ => serde_json::Value::String(val_str),
+            };
+            db_custom_map.insert(row.key, json_val);
+        }
+    }
+    serde_json::Value::Object(db_custom_map)
+}
+
 pub async fn reload_theme_at(state: Arc<AppState>, theme_name: &str) -> Result<(), String> {
     if let Err(e) = state.settings.load_settings().await {
         return Err(format!("Failed to load settings: {}", e));
     }
 
     let config = config_loader::load_config(theme_name);
-    let all_typed_settings = state.settings.get_all_typed().await;
+    let all_typed_settings = load_custom_theme_settings_map(&state.db, theme_name).await;
     let custom_settings = calculate_custom_settings(&config, &all_typed_settings);
 
     let mut hbs = Handlebars::new();
@@ -985,7 +1040,7 @@ async fn async_main() {
     let mut hbs = Handlebars::new();
     register_all_templates(&mut hbs, &active_theme);
 
-    let all_typed_settings = settings_service.get_all_typed().await;
+    let all_typed_settings = load_custom_theme_settings_map(&pool, &active_theme).await;
     let custom_settings = calculate_custom_settings(&config, &all_typed_settings);
 
     let mailer = Arc::new(services::mail_service::MailService::new(&settings_service).await);
@@ -1307,7 +1362,8 @@ async fn async_main() {
         .route("/", get(routes::index))
         .route("/blog", get(routes::posts))
         .route("/collections", get(routes::collections))
-        .route("/products", get(routes::collections))
+        .route("/products", get(routes::products))
+        .route("/products/page/{page}", get(routes::products_page))
         .route("/collections/{slug}", get(routes::collection))
         .route("/products/{slug}", get(routes::product))
         .route("/products/tags/{tag_slug}", get(routes::products_by_tag))
@@ -1586,6 +1642,10 @@ fn content_api_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
 fn admin_api_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
     api::admin::routes()
         .nest("/fulfillment", crate::routes::admin::fulfillment::routes())
+        .route("/types", get(crate::routes::admin::products::list_product_types))
+        .route("/types", post(crate::routes::admin::products::create_product_type_or_vendor))
+        .route("/vendors", get(crate::routes::admin::products::list_product_vendors))
+        .route("/vendors", post(crate::routes::admin::products::create_product_type_or_vendor))
         .layer(axum::middleware::from_fn_with_state(
             state,
             api::admin::middleware::auth_admin_api,
@@ -1615,6 +1675,8 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
             .route("/mrr", get(admin::stats::mrr))
         )
         .route("/posts", get(admin::posts::list_posts))
+        .route("/posts/bulk/publish", post(admin::posts::bulk_publish_posts_or_pages))
+        .route("/posts/bulk/unpublish", post(admin::posts::bulk_unpublish_posts_or_pages))
         .route("/posts/{id}", get(admin::posts::edit_post).delete(admin::posts::delete_post))
         .route("/posts/{id}/edit", get(admin::posts::edit_post).post(admin::posts::update_post))
         .route("/posts/{id}/delete", post(admin::posts::delete_post))
@@ -1624,6 +1686,8 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/post/{id}/edit", get(admin::posts::edit_post).post(admin::posts::update_post))
         .route("/post/{id}/delete", post(admin::posts::delete_post))
         .route("/pages", get(admin::pages::list_pages))
+        .route("/pages/bulk/publish", post(admin::posts::bulk_publish_posts_or_pages))
+        .route("/pages/bulk/unpublish", post(admin::posts::bulk_unpublish_posts_or_pages))
         .route("/page", get(admin::posts::new_post))
         .route("/page/{id}", get(admin::posts::edit_post).delete(admin::posts::delete_post))
         .route("/page/{id}/edit", get(admin::posts::edit_post).post(admin::posts::update_post))
@@ -1650,6 +1714,9 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/forms/entries", get(admin::forms::list_all_entries))
         .route("/forms/entries/{id}", get(admin::forms::get_entry).delete(admin::forms::delete_entry))
         .route("/commerce/products", get(admin::products::list_products))
+        .route("/commerce/products/new", get(admin::products::new_product).post(admin::products::create_product))
+        .route("/commerce/products/bulk/publish", post(admin::products::bulk_publish_products))
+        .route("/commerce/products/bulk/unpublish", post(admin::products::bulk_unpublish_products))
         .route("/commerce/products/{id}", get(admin::products::edit_product).delete(admin::products::delete_product))
         .route("/commerce/products/{id}/edit", post(admin::products::update_product))
         .route("/commerce/products/{id}/publish", post(admin::products::publish_product))
@@ -1659,6 +1726,7 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/commerce/products/{id}/variants/{variant_id}/image", axum::routing::delete(admin::products::delete_variant_image))
         .route("/commerce/products/{id}/images", post(admin::products::add_image))
         .route("/commerce/products/{id}/images/{image_id}", axum::routing::delete(admin::products::delete_image))
+        .route("/commerce/products/{id}/images/{image_id}/featured", post(admin::products::make_image_featured))
         .route("/commerce/products/types", get(admin::products::list_product_types))
         .route("/commerce/products/types", post(admin::products::create_product_type_or_vendor))
         .route("/commerce/products/vendors", get(admin::products::list_product_vendors))
@@ -1666,6 +1734,8 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/commerce/collections", get(admin::collections::list_collections))
         .route("/commerce/collections/new", get(admin::collections::new_collection))
         .route("/commerce/collections/new", post(admin::collections::create_collection))
+        .route("/commerce/collections/bulk/publish", post(admin::collections::bulk_publish_collections))
+        .route("/commerce/collections/bulk/unpublish", post(admin::collections::bulk_unpublish_collections))
         .route("/commerce/collections/{id}", get(admin::collections::edit_collection).delete(admin::collections::delete_collection))
         .route("/commerce/collections/{id}/edit", get(admin::collections::edit_collection))
         .route("/commerce/collections/{id}/edit", post(admin::collections::update_collection))
@@ -1705,11 +1775,6 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/commerce/fulfillment/sync", post(admin::fulfillment::sync_all_products))
         .route("/commerce/fulfillment/sync/{provider}", post(admin::fulfillment::sync_provider_products))
         .route("/commerce/fulfillment/register-webhooks/{provider}", post(admin::fulfillment::register_provider_webhooks))
-        // API endpoints for product types and vendors (used by dropdowns)
-        .route("/api/admin/types", get(admin::products::list_product_types))
-        .route("/api/admin/types", post(admin::products::create_product_type_or_vendor))
-        .route("/api/admin/vendors", get(admin::products::list_product_vendors))
-        .route("/api/admin/vendors", post(admin::products::create_product_type_or_vendor))
         .route("/plugins", get(admin::plugins::list_plugins))
         .route("/plugins/{name}/panel", get(admin::plugins::plugin_panel))
         .route("/plugins/{name}/save", post(admin::plugins::plugin_save))

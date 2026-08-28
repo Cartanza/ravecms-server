@@ -79,6 +79,7 @@ async fn edit_settings(
     if let serde_json::Value::Array(arr) = payload.custom_theme_settings {
         for item in arr {
             if let (Some(key), Some(value)) = (item.get("key").and_then(|v| v.as_str()), item.get("value")) {
+                let r#type = item.get("type").and_then(|v| v.as_str()).unwrap_or("string");
                 // Persist to database
                 let value_str = if value.is_string() {
                     value.as_str().unwrap().to_string()
@@ -86,15 +87,37 @@ async fn edit_settings(
                     value.to_string()
                 };
 
-                let now = chrono::Utc::now().naive_utc();
-                let _ = sqlx::query!(
-                    "INSERT INTO settings (`key`, value, `group`, `type`, created_at, updated_at) 
-                     VALUES (?, ?, 'custom_theme', 'string', ?, ?) 
-                     ON DUPLICATE KEY UPDATE value = ?, updated_at = ?",
-                    key, value_str, now, now, value_str, now
+                let existing = sqlx::query!(
+                    "SELECT id FROM custom_theme_settings WHERE theme = ? AND `key` = ?",
+                    active_theme, key
                 )
-                .execute(&state.db)
+                .fetch_optional(&state.db)
                 .await;
+
+                match existing {
+                    Ok(Some(row)) => {
+                        let _ = sqlx::query!(
+                            "UPDATE custom_theme_settings SET value = ?, type = ? WHERE id = ?",
+                            value_str, r#type, row.id
+                        )
+                        .execute(&state.db)
+                        .await;
+                    }
+                    _ => {
+                        let id = {
+                            let mut rng = rand::thread_rng();
+                            let bytes: [u8; 12] = rand::Rng::gen(&mut rng);
+                            data_encoding::HEXLOWER.encode(&bytes)
+                        };
+
+                        let _ = sqlx::query!(
+                            "INSERT INTO custom_theme_settings (id, theme, `key`, type, value) VALUES (?, ?, ?, ?, ?)",
+                            id, active_theme, key, r#type, value_str
+                        )
+                        .execute(&state.db)
+                        .await;
+                    }
+                }
             }
         }
     }

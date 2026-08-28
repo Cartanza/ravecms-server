@@ -390,8 +390,21 @@ pub async fn handle_checkout_post(
                             item.get("quantity").and_then(|v| v.as_i64()).unwrap_or(1) as i32;
                         let unit_price =
                             item.get("unit_price").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+
+                        let variant_obj = item.get("variant");
+                        let digital = variant_obj
+                            .and_then(|v| v.get("digital"))
+                            .and_then(|d| d.as_bool().map(|b| if b { 1 } else { 0 }).or_else(|| d.as_i64()))
+                            .unwrap_or(0) as i8;
+
+                        let downloads = variant_obj
+                            .and_then(|v| v.get("download_limit"))
+                            .and_then(|l| l.as_i64())
+                            .map(|l| l as i32)
+                            .unwrap_or(-1);
+
                         sqlx::query(
-                            "INSERT INTO cartanza_order_items (id, orders_id, products_id, variants_id, quantity, unit_price, final_price, original_price, product, variant, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
+                            "INSERT INTO cartanza_order_items (id, orders_id, products_id, variants_id, quantity, unit_price, final_price, original_price, product, variant, digital, downloads, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
                         )
                         .bind(&item_id)
                         .bind(&new_id)
@@ -403,6 +416,8 @@ pub async fn handle_checkout_post(
                         .bind(unit_price)
                         .bind(item.get("product").map(|v| v.to_string()))
                         .bind(item.get("variant").map(|v| v.to_string()))
+                        .bind(digital)
+                        .bind(downloads)
                         .execute(&mut *tx)
                         .await?;
                     }

@@ -6,7 +6,7 @@ use crate::models::*;
 use crate::render_template;
 use crate::services::collection_service::CollectionService;
 use axum::{
-    extract::{Path, State},
+    extract::{Path, State, Query},
     http::{HeaderMap, StatusCode},
     response::{Html, IntoResponse},
 };
@@ -72,13 +72,20 @@ impl CollectionForm {
     }
 }
 
+#[derive(serde::Deserialize, Default)]
+pub struct CollectionFilters {
+    pub search: Option<String>,
+}
+
 pub async fn list_collections(
     State(state): State<Arc<AppState>>,
+    Query(filters): Query<CollectionFilters>,
     headers: HeaderMap,
 ) -> impl IntoResponse {
     let collection_service = CollectionService::new(state.db.clone());
     
-    let collections = match collection_service.get_collections(100).await {
+    let search = filters.search.as_deref().unwrap_or("").trim();
+    let collections = match collection_service.get_collections(100, if search.is_empty() { None } else { Some(search) }).await {
         Ok(c) => c,
         Err(e) => {
             eprintln!("DEBUG: list_collections error: {}", e);
@@ -91,6 +98,7 @@ pub async fn list_collections(
     let data = json!({
         "collections": collections,
         "collection_count": collection_count,
+        "search": search,
     });
 
     let is_htmx = headers.contains_key("hx-request");
@@ -292,4 +300,40 @@ pub async fn delete_collection(
         ).into_response(),
     }
 }
+
+#[derive(serde::Deserialize)]
+pub struct BulkCollectionActionRequest {
+    pub ids: Vec<String>,
+}
+
+pub async fn bulk_publish_collections(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Json(payload): axum::extract::Json<BulkCollectionActionRequest>,
+) -> impl IntoResponse {
+    let service = CollectionService::new(state.db.clone());
+
+    match service.bulk_publish_collections(&payload.ids).await {
+        Ok(_) => StatusCode::OK.into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to bulk publish collections: {}", e),
+        ).into_response(),
+    }
+}
+
+pub async fn bulk_unpublish_collections(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Json(payload): axum::extract::Json<BulkCollectionActionRequest>,
+) -> impl IntoResponse {
+    let service = CollectionService::new(state.db.clone());
+
+    match service.bulk_unpublish_collections(&payload.ids).await {
+        Ok(_) => StatusCode::OK.into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to bulk unpublish collections: {}", e),
+        ).into_response(),
+    }
+}
+
 

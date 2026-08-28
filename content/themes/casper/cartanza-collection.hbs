@@ -27,7 +27,22 @@ into the {body} tag of the default.hbs template --}}
                 </h2>
             </div>
             <div class="cartanza-collection-card-description">
-                {{{description}}}
+                {{{truncate description 80}}}
+            </div>
+            <div class="cartanza-collection-card-price" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                <span class="money" style="font-weight: 700; font-size: 1.6rem; color: var(--ghost-accent-color, #15171a);">
+                    {{formatPrice variants.[0].price @root.site.commerce_currency}}
+                </span>
+                <div style="display: flex; gap: 6px;">
+                    {{#if event}}
+                        <span class="badge" style="background-color: var(--color-wash, #e5eff5); color: var(--color-darkgrey, #15171a); padding: 2px 8px; border-radius: 4px; font-size: 1.1rem; font-weight: 600; text-transform: uppercase;">Event</span>
+                    {{/if}}
+                    {{#with variants.[0]}}
+                        {{#unless (or (gt inventory_quantity 0) (eq inventory_policy "allow"))}}
+                            <span class="badge sold-out" style="background-color: #f05230; color: white; padding: 2px 8px; border-radius: 4px; font-size: 1.1rem; font-weight: 600; text-transform: uppercase;">Sold Out</span>
+                        {{/unless}}
+                    {{/with}}
+                </div>
             </div>
         </div>
         {{/link}}

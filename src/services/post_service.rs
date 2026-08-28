@@ -1912,4 +1912,34 @@ impl PostService {
     pub async fn delete_page(&self, id: &str) -> Result<(), sqlx::Error> {
         self.delete_post_with_type(id, "page").await
     }
+
+    pub async fn publish_post_or_page(&self, id: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE posts SET status = 'published', published_at = NOW() WHERE id = ?")
+            .bind(id)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn unpublish_post_or_page(&self, id: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE posts SET status = 'draft', published_at = NULL WHERE id = ?")
+            .bind(id)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn bulk_publish_posts_or_pages(&self, ids: &[String]) -> Result<(), sqlx::Error> {
+        for id in ids {
+            self.publish_post_or_page(id).await?;
+        }
+        Ok(())
+    }
+
+    pub async fn bulk_unpublish_posts_or_pages(&self, ids: &[String]) -> Result<(), sqlx::Error> {
+        for id in ids {
+            self.unpublish_post_or_page(id).await?;
+        }
+        Ok(())
+    }
 }

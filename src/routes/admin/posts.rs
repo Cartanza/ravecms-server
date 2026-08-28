@@ -9,7 +9,7 @@ use crate::services::lexical_renderer::{LexicalRenderer, RenderOptions};
 use crate::services::post_service::{OrderBy, PostService};
 use axum::{
     extract::{Path, Query, State},
-    http::HeaderMap,
+    http::{HeaderMap, StatusCode},
     response::{Html, IntoResponse},
 };
 use serde::Deserialize;
@@ -610,5 +610,40 @@ pub async fn copy_post(
             eprintln!("Error duplicating post: {:?}", e);
             (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "Error duplicating post").into_response()
         }
+    }
+}
+
+#[derive(serde::Deserialize)]
+pub struct BulkPostActionRequest {
+    pub ids: Vec<String>,
+}
+
+pub async fn bulk_publish_posts_or_pages(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Json(payload): axum::extract::Json<BulkPostActionRequest>,
+) -> impl IntoResponse {
+    let service = PostService::new(state.db.clone());
+
+    match service.bulk_publish_posts_or_pages(&payload.ids).await {
+        Ok(_) => StatusCode::OK.into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to bulk publish: {}", e),
+        ).into_response(),
+    }
+}
+
+pub async fn bulk_unpublish_posts_or_pages(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Json(payload): axum::extract::Json<BulkPostActionRequest>,
+) -> impl IntoResponse {
+    let service = PostService::new(state.db.clone());
+
+    match service.bulk_unpublish_posts_or_pages(&payload.ids).await {
+        Ok(_) => StatusCode::OK.into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to bulk unpublish: {}", e),
+        ).into_response(),
     }
 }

@@ -19,7 +19,7 @@ pub async fn collections(
 ) -> impl IntoResponse {
     let collections: Vec<CartanzaCollection> = sqlx::query_as!(
         CartanzaCollection,
-        "SELECT id, title, description, slug, published_at, created_at, image_alt, image_height, image_src, image_width FROM cartanza_collections"
+        "SELECT id, title, description, slug, published_at, created_at, image_alt, image_height, image_src, image_width FROM cartanza_collections WHERE published_at IS NOT NULL"
     )
     .fetch_all(&state.db)
     .await

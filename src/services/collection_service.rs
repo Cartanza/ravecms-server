@@ -72,15 +72,22 @@ impl CollectionService {
         Self { db }
     }
 
-    pub async fn get_collections(&self, limit: i32) -> Result<Vec<AdminCollection>, sqlx::Error> {
+    pub async fn get_collections(&self, limit: i32, search: Option<&str>) -> Result<Vec<AdminCollection>, sqlx::Error> {
+        let search_pattern = format!("%{}%", search.unwrap_or(""));
+        let has_search = search.is_some() && !search.unwrap().is_empty();
+
         sqlx::query_as!(
             AdminCollection,
             r#"
             SELECT id as "id!", title as "title!", description, slug, image_src as "image_src!", created_at as "created_at!", published_at
             FROM cartanza_collections
+            WHERE ? = false OR (title LIKE ? OR slug LIKE ?)
             ORDER BY created_at DESC
             LIMIT ?
             "#,
+            has_search,
+            search_pattern,
+            search_pattern,
             limit
         )
         .fetch_all(&self.db)
@@ -287,6 +294,36 @@ impl CollectionService {
             .bind(id)
             .execute(&self.db)
             .await?;
+        Ok(())
+    }
+
+    pub async fn publish_collection(&self, id: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE cartanza_collections SET published_at = NOW() WHERE id = ?")
+            .bind(id)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn unpublish_collection(&self, id: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE cartanza_collections SET published_at = NULL WHERE id = ?")
+            .bind(id)
+            .execute(&self.db)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn bulk_publish_collections(&self, ids: &[String]) -> Result<(), sqlx::Error> {
+        for id in ids {
+            self.publish_collection(id).await?;
+        }
+        Ok(())
+    }
+
+    pub async fn bulk_unpublish_collections(&self, ids: &[String]) -> Result<(), sqlx::Error> {
+        for id in ids {
+            self.unpublish_collection(id).await?;
+        }
         Ok(())
     }
 }

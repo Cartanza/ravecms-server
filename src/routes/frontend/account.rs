@@ -616,6 +616,18 @@ pub async fn order_detail(
                 }
             }
 
+            let is_digital = item.get("digital").and_then(|v| v.as_bool()).unwrap_or(false)
+                || item.get("digital").and_then(|v| v.as_i64()).map(|v| v != 0).unwrap_or(false);
+
+            if is_digital {
+                let order_token = row.token.clone().unwrap_or_default();
+                let item_id = item.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let site_url = std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
+                if let Some(obj) = item.as_object_mut() {
+                    obj.insert("download_url".to_string(), json!(format!("{}/checkout/download/{}/{}", site_url, order_token, item_id)));
+                }
+            }
+
             // Add SKU from variant if present
             let sku = variant
                 .get("sku")

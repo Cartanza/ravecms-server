@@ -112,14 +112,7 @@ pub fn ghost_head_helper<'reg, 'rc>(
         ));
 
         if let Some(img) = image {
-            let mut img_url = img.replace("__GHOST_URL__", site_url);
-            if !img_url.starts_with("http") {
-                if img_url.starts_with('/') {
-                    img_url = format!("{}{}", site_url, img_url);
-                } else {
-                    img_url = format!("{}/{}", site_url, img_url);
-                }
-            }
+            let img_url = resolve_image_url(img, site_url);
             head.push(format!(
                 r#"<meta property="og:image" content="{}">"#,
                 img_url
@@ -176,14 +169,7 @@ pub fn ghost_head_helper<'reg, 'rc>(
         });
 
         if let Some(img) = image {
-            let mut img_url = img.replace("__GHOST_URL__", site_url);
-            if !img_url.starts_with("http") {
-                if img_url.starts_with('/') {
-                    img_url = format!("{}{}", site_url, img_url);
-                } else {
-                    img_url = format!("{}/{}", site_url, img_url);
-                }
-            }
+            let img_url = resolve_image_url(img, site_url);
             if let Some(obj) = schema.as_object_mut() {
                 obj.insert(
                     "image".to_string(),
@@ -216,12 +202,13 @@ pub fn ghost_head_helper<'reg, 'rc>(
         // 5. Scripts & Styles
         if let Some(icon) = site_obj.get("icon").and_then(|v| v.as_str()) {
             if !icon.is_empty() {
-                head.push(format!(r#"<link rel="icon" href="{}">"#, icon));
+                let icon_url = resolve_image_url(icon, site_url);
+                head.push(format!(r#"<link rel="icon" href="{}">"#, icon_url));
             }
         }
 
         // Standard Ghost head assets
-        head.push(r#"<script async src="https://js.stripe.com/v3/"></script>"#.to_string());
+        head.push(r#"<script defer src="https://js.stripe.com/v3/"></script>"#.to_string());
         head.push(
             format!(r#"<link href="{}/webmentions/receive/" rel="webmention">"#, site_url)
         );
@@ -426,6 +413,18 @@ pub fn ghost_head_helper<'reg, 'rc>(
     let result = head.join("\n    ");
     out.write(&result)?;
     Ok(())
+}
+
+fn resolve_image_url(url: &str, site_url: &str) -> String {
+    let base_url = site_url.trim_end_matches('/');
+    let clean_url = url.replace("__GHOST_URL__", base_url);
+    if let Some(pos) = clean_url.find("/content/images/") {
+        format!("{}{}", base_url, &clean_url[pos..])
+    } else if !clean_url.starts_with("http://") && !clean_url.starts_with("https://") {
+        format!("{}/{}", base_url, clean_url.trim_start_matches('/'))
+    } else {
+        clean_url
+    }
 }
 
 #[cfg(test)]

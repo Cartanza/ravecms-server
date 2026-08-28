@@ -95,18 +95,17 @@ pub fn img_url_helper<'reg, 'rc>(
     }
     if absolute_requested {
         // Enforce absolute
-        if final_url.starts_with("/") {
-            // It's relative, make it absolute
-            final_url = format!("{}{}", base_url, final_url);
-        } else if !final_url.starts_with("http") {
-            // It's some other path, implies relative?
-            // Should probably ensure slash
-            final_url = format!("{}/{}", base_url, final_url);
+        if let Some(pos) = final_url.find("/content/images/") {
+            final_url = format!("{}{}", base_url, &final_url[pos..]);
+        } else if !final_url.starts_with("http://") && !final_url.starts_with("https://") {
+            final_url = format!("{}/{}", base_url, final_url.trim_start_matches('/'));
         }
     } else {
         // Enforce relative (default behavior for internal images in output)
-        // If it starts with the base_url, strip it.
-        if final_url.starts_with(base_url) {
+        // If it contains /content/images/, extract relative path from /content/images/
+        if let Some(pos) = final_url.find("/content/images/") {
+            final_url = final_url[pos..].to_string();
+        } else if final_url.starts_with(base_url) {
             final_url = final_url[base_url.len()..].to_string();
             if final_url.is_empty() {
                 final_url = "/".to_string();

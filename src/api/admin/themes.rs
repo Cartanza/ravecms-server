@@ -46,6 +46,7 @@ pub fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/themes", get(browse_themes))
         .route("/themes/upload", post(upload_theme))
+        .route("/themes/images/upload", post(upload_theme_image))
         .route("/themes/structure", get(scan_directory))
         .route("/themes/files/{*path}", get(read_file))
         .route("/themes/files/", post(write_file))
@@ -83,6 +84,32 @@ async fn read_file(
     let active_theme = state.settings.get_string("active_theme").await.unwrap_or(None).unwrap_or_else(|| "source".to_string());
     let storage = ThemeStorage::new();
     
+    // Check if the path ends with an image extension to serve raw bytes
+    let ext = path.split('.').last().unwrap_or("").to_lowercase();
+    let image_extensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "ico"];
+    if image_extensions.contains(&ext.as_str()) {
+        match storage.read_raw_file(&active_theme, &path).await {
+            Ok(bytes) => {
+                let content_type = match ext.as_str() {
+                    "png" => "image/png",
+                    "jpg" | "jpeg" => "image/jpeg",
+                    "gif" => "image/gif",
+                    "svg" => "image/svg+xml",
+                    "webp" => "image/webp",
+                    "ico" => "image/x-icon",
+                    _ => "application/octet-stream",
+                };
+                return (
+                    [
+                        (header::CONTENT_TYPE, content_type),
+                    ],
+                    bytes,
+                ).into_response();
+            }
+            Err(e) => return (StatusCode::NOT_FOUND, Json(json!({ "errors": [{"message": format!("{}", e)}] }))).into_response(),
+        }
+    }
+
     match storage.read_file(&active_theme, &path).await {
         Ok(content_str) => {
             let size_val: u64 = content_str.len() as u64;
@@ -219,5 +246,65 @@ async fn download_theme(Path(name): Path<String>) -> impl IntoResponse {
             ).into_response()
         },
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("{}", e)}] }))).into_response(),
+    }
+}
+
+async fn upload_theme_image(
+    State(state): State<Arc<AppState>>,
+    mut multipart: Multipart,
+) -> impl IntoResponse {
+    let mut target_dir = String::new();
+    let mut file_name = String::new();
+    let mut file_data = Vec::new();
+
+    while let Some(field) = multipart.next_field().await.unwrap_or(None) {
+        let name = field.name().unwrap_or("").to_string();
+        if name == "directory" {
+            target_dir = field.text().await.unwrap_or_default();
+        } else if name == "file" {
+            file_name = field.file_name().unwrap_or("").to_string();
+            file_data = field.bytes().await.unwrap_or_default().to_vec();
+        }
+    }
+
+    if file_data.is_empty() || file_name.is_empty() {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "No file uploaded"}] }))).into_response();
+    }
+
+    // Security check: prevent path traversal
+    if target_dir.contains("..") {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Invalid directory path"}] }))).into_response();
+    }
+
+    if target_dir == "content/images" {
+        // Save using standard image storage (with resizing and YYYY/MM path layout)
+        match state.image_storage.save_with_processing(&file_name, &file_data, 2000).await {
+            Ok(save_result) => {
+                Json(json!({
+                    "url": save_result.url,
+                    "path": format!("content/images/{}", save_result.relative_path),
+                })).into_response()
+            }
+            Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("{}", e)}] }))).into_response(),
+        }
+    } else if target_dir.starts_with("content/images") {
+        // Directly upload to target_dir
+        let disk_path = std::path::PathBuf::from(".").join(&target_dir);
+        if let Err(e) = tokio::fs::create_dir_all(&disk_path).await {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("Failed to create directories: {}", e)}] }))).into_response();
+        }
+        
+        let file_path = disk_path.join(&file_name);
+        if let Err(e) = tokio::fs::write(&file_path, &file_data).await {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("Failed to write file: {}", e)}] }))).into_response();
+        }
+
+        let url = format!("{}/{}/{}", state.image_storage.get_site_url(), target_dir, file_name);
+        Json(json!({
+            "url": url,
+            "path": format!("{}/{}", target_dir, file_name),
+        })).into_response()
+    } else {
+        (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Uploads only supported inside content/images"}] }))).into_response()
     }
 }

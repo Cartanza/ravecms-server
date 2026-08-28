@@ -1524,7 +1524,13 @@ async fn get_order_with_relations(state: &Arc<AppState>, order_id: &str) -> Opti
                 .and_then(|s| s.as_str())
                 .map(|s| s.to_string()),
             digital: item.digital != 0,
-            download_url: None, // Logic for this usually depends on settings
+            download_url: if item.digital != 0 {
+                let site_url = std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
+                let order_token = order.token.clone();
+                Some(format!("{}/checkout/download/{}/{}", site_url, order_token, item.id))
+            } else {
+                None
+            },
         }
     }).collect();
 

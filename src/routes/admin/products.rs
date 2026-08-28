@@ -233,6 +233,22 @@ async fn fetch_product_edit_data(state: &AppState, id: &str) -> serde_json::Valu
      Html(rendered).into_response()
  }
 
+ pub async fn make_image_featured(
+     State(state): State<Arc<AppState>>,
+     Path((id, image_id)): Path<(String, String)>,
+ ) -> impl IntoResponse {
+     let service = AdminProductService::new(state.db.clone());
+     
+     if let Err(e) = service.make_image_featured(&id, &image_id).await {
+         tracing::error!("Failed to make image featured: {:?}", e);
+         return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to make image featured: {}", e)).into_response();
+     }
+     
+     let data = fetch_product_edit_data(&state, &id).await;
+     let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+     Html(rendered).into_response()
+ }
+
  pub async fn add_variant_image(
      State(state): State<Arc<AppState>>,
      Path((id, variant_id)): Path<(String, String)>,
@@ -418,5 +434,138 @@ pub async fn unpublish_product(
         ).into_response(),
     }
 }
+
+#[derive(Deserialize)]
+pub struct BulkActionRequest {
+    pub ids: Vec<String>,
+}
+
+pub async fn bulk_publish_products(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Json(payload): axum::extract::Json<BulkActionRequest>,
+) -> impl IntoResponse {
+    let service = AdminProductService::new(state.db.clone());
+
+    match service.bulk_publish_products(&payload.ids).await {
+        Ok(_) => StatusCode::OK.into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to bulk publish products: {}", e),
+        ).into_response(),
+    }
+}
+
+pub async fn bulk_unpublish_products(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Json(payload): axum::extract::Json<BulkActionRequest>,
+) -> impl IntoResponse {
+    let service = AdminProductService::new(state.db.clone());
+
+    match service.bulk_unpublish_products(&payload.ids).await {
+        Ok(_) => StatusCode::OK.into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Failed to bulk unpublish products: {}", e),
+        ).into_response(),
+    }
+}
+
+
+pub async fn new_product(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> impl IntoResponse {
+    let service = AdminProductService::new(state.db.clone());
+    let product_types = service.get_product_types().await.unwrap_or_default();
+    let product_vendors = service.get_product_vendors().await.unwrap_or_default();
+
+    let data = json!({
+        "product": {
+            "id": "new",
+            "slug": "",
+            "title": "",
+            "description": "",
+            "gift_card": 0,
+            "event": 0,
+            "seotitle": "",
+            "seodescription": "",
+            "template": "",
+            "product_types_id": "default",
+            "product_vendors_id": "default",
+            "option_1_id": serde_json::Value::Null,
+            "option_2_id": serde_json::Value::Null,
+            "option_3_id": serde_json::Value::Null,
+            "created_at": chrono::Utc::now().naive_utc(),
+            "published_at": serde_json::Value::Null,
+        },
+        "product_types": product_types,
+        "product_vendors": product_vendors,
+        "variants": vec![json!({
+            "id": "new_variant_1",
+            "products_id": "new",
+            "option_1_values_id": serde_json::Value::Null,
+            "option_2_values_id": serde_json::Value::Null,
+            "option_3_values_id": serde_json::Value::Null,
+            "price": 0,
+            "compare_at_price": serde_json::Value::Null,
+            "inventory_quantity": 0,
+            "sku": "",
+            "weight": 0,
+            "weight_unit": "g",
+            "taxable": 1,
+            "requires_shipping": 1,
+            "digital": 0,
+            "barcode": serde_json::Value::Null,
+            "created_at": chrono::Utc::now().naive_utc(),
+            "starts_at": serde_json::Value::Null,
+            "ends_at": serde_json::Value::Null,
+            "location": serde_json::Value::Null,
+            "cost_per_item": serde_json::Value::Null,
+            "image_src": serde_json::Value::Null,
+            "image_alt": serde_json::Value::Null,
+            "image_height": serde_json::Value::Null,
+            "image_width": serde_json::Value::Null,
+            "name": "Default"
+        })],
+        "variant_count": 1,
+        "images": serde_json::Value::Array(vec![]),
+        "image_count": 0,
+        "options": serde_json::Value::Array(vec![]),
+        "option_values": serde_json::Value::Array(vec![]),
+        "product_tags": serde_json::Value::Array(vec![]),
+    });
+
+    let is_htmx = headers.contains_key("hx-request");
+    let template = if is_htmx {
+        "admin/templates/commerce/products/edit"
+    } else {
+        "admin/templates/commerce/products/edit_index"
+    };
+
+    let rendered = render_template(&state, template, data, None, None, None).await;
+    Html(rendered)
+}
+
+pub async fn create_product(
+    State(state): State<Arc<AppState>>,
+    axum::extract::Json(form): axum::extract::Json<ProductJsonData>,
+) -> impl IntoResponse {
+    let service = AdminProductService::new(state.db.clone());
+
+    match service.create_product_from_json(form).await {
+        Ok(new_id) => {
+            let data = fetch_product_edit_data(&state, &new_id).await;
+            let rendered = render_template(&state, "admin/templates/commerce/products/edit", data, None, None, None).await;
+            let mut response = Html(rendered).into_response();
+            response.headers_mut().insert("HX-Trigger", "productCreated".parse().unwrap());
+            response
+        }
+        Err(e) => {
+            tracing::error!("Failed to create product: {}", e);
+            (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to create product: {}", e)).into_response()
+        }
+    }
+}
+
 
 

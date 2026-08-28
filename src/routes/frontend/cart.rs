@@ -532,12 +532,16 @@ pub async fn add_to_cart(
             if let Some((item_id, item_qty)) = existing {
                 let new_qty = item_qty + quantity;
                 if is_order {
+                    let digital = v.digital;
+                    let download_limit = v.download_limit.unwrap_or(-1);
                     sqlx::query(
-                        "UPDATE cartanza_order_items SET quantity = ?, product = ?, variant = ? WHERE id = ?"
+                        "UPDATE cartanza_order_items SET quantity = ?, product = ?, variant = ?, digital = ?, downloads = ? WHERE id = ?"
                     )
                     .bind(new_qty)
                     .bind(&product_json_str)
                     .bind(&variant_json_str)
+                    .bind(digital)
+                    .bind(download_limit)
                     .bind(&item_id)
                     .execute(&mut *tx)
                     .await?;
@@ -555,8 +559,10 @@ pub async fn add_to_cart(
             } else {
                 let item_id = generate_id();
                 if is_order {
+                    let digital = v.digital;
+                    let download_limit = v.download_limit.unwrap_or(-1);
                     sqlx::query(
-                        "INSERT INTO cartanza_order_items (id, orders_id, products_id, variants_id, quantity, unit_price, final_price, original_price, product, variant, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
+                        "INSERT INTO cartanza_order_items (id, orders_id, products_id, variants_id, quantity, unit_price, final_price, original_price, product, variant, digital, downloads, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
                     )
                     .bind(&item_id)
                     .bind(&cart_id)
@@ -568,6 +574,8 @@ pub async fn add_to_cart(
                     .bind(v.price)
                     .bind(&product_json_str)
                     .bind(&variant_json_str)
+                    .bind(digital)
+                    .bind(download_limit)
                     .execute(&mut *tx)
                     .await?;
                 } else {

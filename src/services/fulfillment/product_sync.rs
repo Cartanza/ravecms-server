@@ -302,10 +302,22 @@ pub async fn sync_pod_product(
 
     // 5. Handle Images
     sqlx::query!("DELETE FROM cartanza_product_images WHERE products_id = ?", product_id).execute(&mut *tx).await?;
+    let mut position_counter = 1;
     for img in &pod_product.images {
         let img_id = generate_object_id();
-        let position = img.position.parse::<i32>().ok();
         let featured: i8 = if img.is_default { 1 } else { 0 };
+        let position = if img.is_default {
+            Some(0)
+        } else {
+            let parsed = img.position.parse::<i32>().ok().map(|p| if p <= 0 { p + 1 } else { p });
+            if let Some(pos) = parsed {
+                Some(pos)
+            } else {
+                let pos = position_counter;
+                position_counter += 1;
+                Some(pos)
+            }
+        };
         sqlx::query!(
             "INSERT INTO cartanza_product_images (id, products_id, src, position, featured, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
             img_id, product_id, img.src, position, featured

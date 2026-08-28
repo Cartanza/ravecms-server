@@ -206,6 +206,7 @@ pub async fn checkout_clear(
 pub async fn download(
     State(state): State<Arc<AppState>>,
     Path((cart_guid, item_id)): Path<(String, String)>,
+    request: Request,
 ) -> Response {
     if cart_guid.is_empty() {
         return (StatusCode::BAD_REQUEST, "Cart/Order ID is required").into_response();
@@ -237,26 +238,61 @@ pub async fn download(
                 .and_then(|v| v.as_i64())
                 .unwrap_or(0);
 
-            if digital == 1 && downloads > 0 {
-                let _ = sqlx::query!(
-                    "UPDATE cartanza_order_items SET downloads = downloads - 1 WHERE id = ?",
-                    item_id
-                )
-                .execute(&state.db)
-                .await;
+            if digital == 1 && (downloads > 0 || downloads == -1) {
+                let download_url = item_val
+                    .get("variant")
+                    .and_then(|v| v.get("download_url"))
+                    .and_then(|u| u.as_str())
+                    .map(|s| s.to_string());
 
-                let filename = format!("digital-product-{}.txt", item_id);
-                let content =
-                    "This is the content of your digital product. Thank you for your purchase!";
+                if let Some(url) = download_url {
+                    if url.starts_with("http://") || url.starts_with("https://") {
+                        if downloads > 0 {
+                            let _ = sqlx::query!(
+                                "UPDATE cartanza_order_items SET downloads = downloads - 1 WHERE id = ?",
+                                item_id
+                            )
+                            .execute(&state.db)
+                            .await;
+                        }
+                        return Redirect::temporary(&url).into_response();
+                    } else {
+                        let file_path = std::path::PathBuf::from(&url);
+                        if file_path.exists() && file_path.is_file() {
+                            let file_name = file_path.file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("download");
 
-                return Response::builder()
-                    .header("Content-Type", "text/plain")
-                    .header(
-                        "Content-Disposition",
-                        format!("attachment; filename=\"{}\"", filename),
-                    )
-                    .body(axum::body::Body::from(content))
-                    .unwrap();
+                            let service = tower_http::services::ServeFile::new(&file_path);
+                            match tower::ServiceExt::oneshot(service, request).await {
+                                Ok(res) => {
+                                    let mut response = res.into_response();
+                                    response.headers_mut().insert(
+                                        axum::http::header::CONTENT_DISPOSITION,
+                                        format!("attachment; filename=\"{}\"", file_name).parse().unwrap(),
+                                    );
+                                    
+                                    if downloads > 0 {
+                                        let _ = sqlx::query!(
+                                            "UPDATE cartanza_order_items SET downloads = downloads - 1 WHERE id = ?",
+                                            item_id
+                                        )
+                                        .execute(&state.db)
+                                        .await;
+                                    }
+                                    return response;
+                                }
+                                Err(e) => {
+                                    return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to read file: {}", e)).into_response();
+                                }
+                            }
+                        } else {
+                            return (StatusCode::NOT_FOUND, "Digital file not found on server").into_response();
+                        }
+                    }
+                } else {
+                    return (StatusCode::NOT_FOUND, "Download URL not configured for variant").into_response();
+                }
             } else {
                 return (
                     StatusCode::FORBIDDEN,

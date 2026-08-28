@@ -233,6 +233,8 @@ pub struct PrintifyVariant {
     pub is_enabled: bool,
     pub is_available: bool,
     pub options: Vec<i64>, // indices into the options/values structure
+    #[serde(default)]
+    pub is_default: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]

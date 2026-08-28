@@ -41,6 +41,7 @@ pub mod product_image_url;
 pub mod starts_with;
 pub mod t;
 pub mod url;
+pub mod truncate;
 
 pub use and::and_helper;
 pub use asset::asset_helper;
@@ -83,6 +84,7 @@ pub use starts_with::starts_with_helper;
 pub use t::t_helper;
 pub use to_json::to_json_helper;
 pub use url::url_helper;
+pub use truncate::truncate_helper;
 
 pub fn get_site_url() -> String {
     std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string())
