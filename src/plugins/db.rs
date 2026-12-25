@@ -1,5 +1,9 @@
 use anyhow::{Context, Result};
-use sqlparser::ast::{SetExpr, Statement, TableFactor};
+use sqlparser::ast::{
+    AlterTableOperation, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint,
+    JoinOperator, Query, SelectItem, SetExpr, Statement, TableConstraint, TableFactor,
+    TableWithJoins,
+};
 use sqlparser::dialect::MySqlDialect;
 use sqlparser::parser::Parser;
 use sqlx::mysql::{MySqlPool, MySqlRow};
@@ -9,44 +13,48 @@ use sqlx::{Column, Row, TypeInfo, ValueRef};
 // SQL namespace enforcement
 // ---------------------------------------------------------------------------
 
+fn plugin_table_prefix(plugin_name: &str) -> String {
+    format!("plugin_{}_", plugin_name.replace('-', "_").to_lowercase())
+}
+
 /// Validate that all table references in `sql` are within the plugin's
 /// allowed namespace (`plugin_{plugin_name}_*`).
 ///
-/// This is structural enforcement performed on the SQL AST — not a string
-/// check — so obfuscation tricks cannot bypass it.
-///
-/// DDL statements (CREATE / ALTER / DROP TABLE) are always rejected at
-/// runtime: plugins must use migration files for schema changes.
+/// Enforced structurally on the SQL AST using a strict statement allowlist
+/// and full AST relation traversal (`visit_relations`).
 pub fn validate_plugin_query(plugin_name: &str, sql: &str) -> Result<()> {
     let dialect = MySqlDialect {};
     let statements = Parser::parse_sql(&dialect, sql)
         .with_context(|| format!("Failed to parse SQL from plugin '{}'", plugin_name))?;
 
-    let prefix = format!("plugin_{}_", plugin_name.replace('-', "_"));
+    if statements.is_empty() {
+        anyhow::bail!("Plugin '{}' submitted an empty SQL query", plugin_name);
+    }
+
+    let prefix = plugin_table_prefix(plugin_name);
 
     for stmt in &statements {
-        // Reject all DDL unconditionally
+        // Strict statement allowlist: only standard DML/SELECT queries are permitted at runtime.
         match stmt {
-            Statement::CreateTable(_)
-            | Statement::AlterTable { .. }
-            | Statement::Drop { .. }
-            | Statement::CreateIndex(_)
-            | Statement::CreateView { .. }
-            | Statement::CreateSchema { .. } => {
+            Statement::Query(_)
+            | Statement::Insert(_)
+            | Statement::Update { .. }
+            | Statement::Delete(_) => {}
+            _ => {
                 anyhow::bail!(
-                    "Plugin '{}' attempted DDL at runtime. \
-                     Use migration files for schema changes.",
+                    "Plugin '{}' attempted a disallowed SQL/DDL statement at runtime. \
+                     Only SELECT, INSERT, UPDATE, and DELETE on plugin tables are permitted.",
                     plugin_name
                 );
             }
-            _ => {}
         }
 
-        // Collect all table names referenced in DML and validate namespace
-        for table_name in extract_table_names(stmt) {
-            // Strip backtick quoting if present
+        // Collect all table names referenced anywhere in the AST (including UNIONs, CTEs, WHERE/HAVING/JOIN subqueries)
+        let table_names = extract_table_names(stmt);
+        for table_name in table_names {
             let name = table_name.trim_matches('`').to_lowercase();
-            if !name.starts_with(&prefix) {
+            // Reject schema-qualified table references (e.g., mysql.user, information_schema.tables)
+            if name.contains('.') || !name.starts_with(&prefix) {
                 anyhow::bail!(
                     "Plugin '{}' attempted to access table '{}'. \
                      Plugins may only access tables prefixed with '{}'.",
@@ -68,6 +76,12 @@ pub fn validate_ghost_query(plugin_name: &str, sql: &str, allowed_tables: &[&str
     let statements = Parser::parse_sql(&dialect, sql)
         .with_context(|| format!("Failed to parse ravecms-query SQL from plugin '{}'", plugin_name))?;
 
+    if statements.is_empty() {
+        anyhow::bail!("Plugin '{}' submitted an empty ravecms-query SQL", plugin_name);
+    }
+
+    let plugin_prefix = plugin_table_prefix(plugin_name);
+
     for stmt in &statements {
         // Only SELECT is permitted on Ghost tables
         match stmt {
@@ -83,8 +97,14 @@ pub fn validate_ghost_query(plugin_name: &str, sql: &str, allowed_tables: &[&str
 
         for table_name in extract_table_names(stmt) {
             let name = table_name.trim_matches('`').to_lowercase();
+            if name.contains('.') {
+                anyhow::bail!(
+                    "Plugin '{}' attempted schema-qualified table access '{}' in ravecms-query.",
+                    plugin_name,
+                    name
+                );
+            }
             // Allow plugin's own tables too (SELECT across both is valid)
-            let plugin_prefix = format!("plugin_{}_", plugin_name);
             if name.starts_with(&plugin_prefix) {
                 continue;
             }
@@ -102,8 +122,11 @@ pub fn validate_ghost_query(plugin_name: &str, sql: &str, allowed_tables: &[&str
     Ok(())
 }
 
-/// Walk a parsed SQL statement and collect all referenced table names.
-fn extract_table_names(stmt: &Statement) -> Vec<String> {
+/// Recursively walk a parsed SQL AST and collect every referenced table/relation name
+/// across SELECT, UNION/INTERSECT/EXCEPT, CTEs, JOINs (including ON conditions),
+/// WHERE/HAVING/EXISTS/IN/nested expression subqueries, UPDATE/DELETE clauses,
+/// and DDL statements (including foreign key constraints).
+pub(crate) fn extract_table_names(stmt: &Statement) -> Vec<String> {
     let mut names = Vec::new();
     collect_from_statement(stmt, &mut names);
     names
@@ -117,55 +140,168 @@ fn collect_from_statement(stmt: &Statement, out: &mut Vec<String>) {
             if let Some(src) = &insert.source {
                 collect_from_query(src, out);
             }
-        }
-        Statement::Update { table, from, .. } => {
-            out.push(table.relation.to_string());
-            // `from` is Option<TableWithJoins> (a single join clause, not a Vec)
-            if let Some(from_table) = from {
-                collect_from_table_factor(&from_table.relation, out);
-                for join in &from_table.joins {
-                    collect_from_table_factor(&join.relation, out);
+            if let Some(on_insert) = &insert.on {
+                if let sqlparser::ast::OnInsert::DuplicateKeyUpdate(assignments) = on_insert {
+                    for a in assignments {
+                        collect_from_expr(&a.value, out);
+                    }
                 }
+            }
+        }
+        Statement::Update {
+            table,
+            assignments,
+            from,
+            selection,
+            ..
+        } => {
+            collect_from_table_with_joins(table, out);
+            for a in assignments {
+                collect_from_expr(&a.value, out);
+            }
+            if let Some(from_table) = from {
+                collect_from_table_with_joins(from_table, out);
+            }
+            if let Some(sel) = selection {
+                collect_from_expr(sel, out);
             }
         }
         Statement::Delete(del) => {
             for t in &del.tables {
                 out.push(t.to_string());
             }
-            // del.from is a FromTable enum wrapping Vec<TableWithJoins>
             let tables = match &del.from {
                 sqlparser::ast::FromTable::WithFromKeyword(v) => v,
                 sqlparser::ast::FromTable::WithoutKeyword(v) => v,
             };
-            for t in tables {
-                collect_from_table_factor(&t.relation, out);
+            for twj in tables {
+                collect_from_table_with_joins(twj, out);
             }
+            if let Some(using) = &del.using {
+                for twj in using {
+                    collect_from_table_with_joins(twj, out);
+                }
+            }
+            if let Some(sel) = &del.selection {
+                collect_from_expr(sel, out);
+            }
+        }
+        Statement::CreateTable(ct) => {
+            out.push(ct.name.to_string());
+            if let Some(like_tbl) = &ct.like {
+                out.push(like_tbl.to_string());
+            }
+            if let Some(q) = &ct.query {
+                collect_from_query(q, out);
+            }
+            for constraint in &ct.constraints {
+                if let TableConstraint::ForeignKey { foreign_table, .. } = constraint {
+                    out.push(foreign_table.to_string());
+                }
+            }
+        }
+        Statement::AlterTable { name, operations, .. } => {
+            out.push(name.to_string());
+            for op in operations {
+                if let AlterTableOperation::AddConstraint(TableConstraint::ForeignKey {
+                    foreign_table,
+                    ..
+                }) = op
+                {
+                    out.push(foreign_table.to_string());
+                }
+            }
+        }
+        Statement::Drop { names, .. } => {
+            for n in names {
+                out.push(n.to_string());
+            }
+        }
+        Statement::CreateIndex(ci) => {
+            out.push(ci.table_name.to_string());
         }
         _ => {}
     }
 }
 
-fn collect_from_query(q: &sqlparser::ast::Query, out: &mut Vec<String>) {
-    if let SetExpr::Select(sel) = q.body.as_ref() {
-        for item in &sel.from {
-            collect_from_table_factor(&item.relation, out);
-            for join in &item.joins {
-                collect_from_table_factor(&join.relation, out);
-            }
-        }
-        // Subqueries in SELECT list
-        for item in &sel.projection {
-            if let sqlparser::ast::SelectItem::UnnamedExpr(e)
-            | sqlparser::ast::SelectItem::ExprWithAlias { expr: e, .. } = item
-            {
-                collect_from_expr(e, out);
-            }
-        }
-    }
-    // Subqueries in WITH clauses
+fn collect_from_query(q: &Query, out: &mut Vec<String>) {
     if let Some(with) = &q.with {
         for cte in &with.cte_tables {
             collect_from_query(&cte.query, out);
+        }
+    }
+    collect_from_set_expr(q.body.as_ref(), out);
+    if let Some(order_by) = &q.order_by {
+        for expr in &order_by.exprs {
+            collect_from_expr(&expr.expr, out);
+        }
+    }
+}
+
+fn collect_from_set_expr(body: &SetExpr, out: &mut Vec<String>) {
+    match body {
+        SetExpr::Select(sel) => {
+            for twj in &sel.from {
+                collect_from_table_with_joins(twj, out);
+            }
+            for item in &sel.projection {
+                match item {
+                    SelectItem::UnnamedExpr(e) | SelectItem::ExprWithAlias { expr: e, .. } => {
+                        collect_from_expr(e, out);
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(selection) = &sel.selection {
+                collect_from_expr(selection, out);
+            }
+            if let Some(having) = &sel.having {
+                collect_from_expr(having, out);
+            }
+            if let sqlparser::ast::GroupByExpr::Expressions(exprs, _) = &sel.group_by {
+                for e in exprs {
+                    collect_from_expr(e, out);
+                }
+            }
+        }
+        SetExpr::Query(q) => collect_from_query(q, out),
+        SetExpr::SetOperation { left, right, .. } => {
+            collect_from_set_expr(left, out);
+            collect_from_set_expr(right, out);
+        }
+        SetExpr::Values(values) => {
+            for row in &values.rows {
+                for expr in row {
+                    collect_from_expr(expr, out);
+                }
+            }
+        }
+        SetExpr::Insert(stmt) | SetExpr::Update(stmt) => collect_from_statement(stmt, out),
+        SetExpr::Table(t) => {
+            if let Some(name) = &t.table_name {
+                out.push(name.clone());
+            }
+        }
+    }
+}
+
+fn collect_from_table_with_joins(twj: &TableWithJoins, out: &mut Vec<String>) {
+    collect_from_table_factor(&twj.relation, out);
+    for join in &twj.joins {
+        collect_from_table_factor(&join.relation, out);
+        let constraint = match &join.join_operator {
+            JoinOperator::Inner(c)
+            | JoinOperator::LeftOuter(c)
+            | JoinOperator::RightOuter(c)
+            | JoinOperator::FullOuter(c)
+            | JoinOperator::LeftSemi(c)
+            | JoinOperator::RightSemi(c)
+            | JoinOperator::LeftAnti(c)
+            | JoinOperator::RightAnti(c) => Some(c),
+            _ => None,
+        };
+        if let Some(JoinConstraint::On(expr)) = constraint {
+            collect_from_expr(expr, out);
         }
     }
 }
@@ -179,18 +315,92 @@ fn collect_from_table_factor(tf: &TableFactor, out: &mut Vec<String>) {
             collect_from_query(subquery, out);
         }
         TableFactor::NestedJoin { table_with_joins, .. } => {
-            collect_from_table_factor(&table_with_joins.relation, out);
-            for j in &table_with_joins.joins {
-                collect_from_table_factor(&j.relation, out);
-            }
+            collect_from_table_with_joins(table_with_joins, out);
         }
         _ => {}
     }
 }
 
-fn collect_from_expr(expr: &sqlparser::ast::Expr, out: &mut Vec<String>) {
-    if let sqlparser::ast::Expr::Subquery(q) = expr {
-        collect_from_query(q, out);
+fn collect_from_expr(expr: &Expr, out: &mut Vec<String>) {
+    match expr {
+        Expr::Subquery(q) => collect_from_query(q, out),
+        Expr::Exists { subquery, .. } => collect_from_query(subquery, out),
+        Expr::InSubquery { expr, subquery, .. } => {
+            collect_from_expr(expr, out);
+            collect_from_query(subquery, out);
+        }
+        Expr::BinaryOp { left, right, .. } => {
+            collect_from_expr(left, out);
+            collect_from_expr(right, out);
+        }
+        Expr::UnaryOp { expr, .. }
+        | Expr::Nested(expr)
+        | Expr::IsNull(expr)
+        | Expr::IsNotNull(expr)
+        | Expr::IsTrue(expr)
+        | Expr::IsFalse(expr)
+        | Expr::IsNotTrue(expr)
+        | Expr::IsNotFalse(expr)
+        | Expr::Cast { expr, .. }
+        | Expr::Extract { expr, .. } => collect_from_expr(expr, out),
+        Expr::AnyOp { left, right, .. } | Expr::AllOp { left, right, .. } => {
+            collect_from_expr(left, out);
+            collect_from_expr(right, out);
+        }
+        Expr::Between { expr, low, high, .. } => {
+            collect_from_expr(expr, out);
+            collect_from_expr(low, out);
+            collect_from_expr(high, out);
+        }
+        Expr::InList { expr, list, .. } => {
+            collect_from_expr(expr, out);
+            for item in list {
+                collect_from_expr(item, out);
+            }
+        }
+        Expr::Like { expr, pattern, .. } | Expr::ILike { expr, pattern, .. } => {
+            collect_from_expr(expr, out);
+            collect_from_expr(pattern, out);
+        }
+        Expr::Case {
+            operand,
+            conditions,
+            results,
+            else_result,
+        } => {
+            if let Some(op) = operand {
+                collect_from_expr(op, out);
+            }
+            for c in conditions {
+                collect_from_expr(c, out);
+            }
+            for r in results {
+                collect_from_expr(r, out);
+            }
+            if let Some(el) = else_result {
+                collect_from_expr(el, out);
+            }
+        }
+        Expr::Function(func) => {
+            if let FunctionArguments::List(arg_list) = &func.args {
+                for arg in &arg_list.args {
+                    let arg_expr = match arg {
+                        FunctionArg::Named { arg, .. }
+                        | FunctionArg::ExprNamed { arg, .. }
+                        | FunctionArg::Unnamed(arg) => arg,
+                    };
+                    if let FunctionArgExpr::Expr(e) = arg_expr {
+                        collect_from_expr(e, out);
+                    }
+                }
+            }
+        }
+        Expr::Tuple(exprs) => {
+            for e in exprs {
+                collect_from_expr(e, out);
+            }
+        }
+        _ => {}
     }
 }
 

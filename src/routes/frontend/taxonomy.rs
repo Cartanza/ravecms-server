@@ -154,14 +154,8 @@ async fn handle_taxonomy(
             .map(|row: MySqlRow| Tag::from_row(&row).unwrap_or_default());
 
             if let Some(t) = tag {
-                if slug == "cartanza" {
-                    println!("DEBUG cartanza: Tag found: {:?}", t);
-                }
                 json!(t)
             } else {
-                if slug == "cartanza" {
-                    println!("DEBUG cartanza: Tag NOT found for slug '{}'", slug);
-                }
                 return crate::routes::render_error(
                     &state,
                     StatusCode::NOT_FOUND,
@@ -210,7 +204,7 @@ async fn handle_taxonomy(
             p.updated_at, p.updated_by, p.published_at, p.published_by,
             p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot,
             p.custom_template, p.canonical_url, p.newsletter_id,
-            p.show_title_and_feature_image, p.lexical,
+            p.show_title_and_feature_image, CAST(NULL AS CHAR) as lexical,
             pm.og_image, pm.og_title, pm.og_description,
             pm.twitter_image, pm.twitter_title, pm.twitter_description,
             pm.meta_title, pm.meta_description, pm.email_subject,
@@ -243,7 +237,7 @@ async fn handle_taxonomy(
              INNER JOIN posts_tags pt2 ON t2.id = pt2.tag_id
              WHERE pt2.post_id = p.id
              ORDER BY pt2.sort_order ASC) as tags_json,
-            p.plaintext
+            LEFT(p.plaintext, 505) as plaintext
             FROM posts p
             LEFT JOIN posts_meta pm ON p.id = pm.post_id
             INNER JOIN posts_tags pt ON p.id = pt.post_id
@@ -261,7 +255,7 @@ async fn handle_taxonomy(
             p.updated_at, p.updated_by, p.published_at, p.published_by,
             p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot,
             p.custom_template, p.canonical_url, p.newsletter_id,
-            p.show_title_and_feature_image, p.plaintext, p.lexical,
+            p.show_title_and_feature_image, LEFT(p.plaintext, 505) as plaintext, CAST(NULL AS CHAR) as lexical,
             pm.og_image, pm.og_title, pm.og_description,
             pm.twitter_image, pm.twitter_title, pm.twitter_description,
             pm.meta_title, pm.meta_description, pm.email_subject,
@@ -305,55 +299,36 @@ async fn handle_taxonomy(
         ),
     };
 
-    println!("DEBUG: Taxonomy slug: {}, type: {:?}", slug, taxonomy_type);
-
-    let raw_posts: Vec<PostEntryRaw> = sqlx::query_as(&posts_query)
-        .bind(&slug)
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_else(|e| {
-            println!("DEBUG: Query error in handle_taxonomy: {}", e);
-            Vec::new()
-        });
-
-    println!("DEBUG: Raw posts found: {}", raw_posts.len());
-
-    let posts: Vec<PostEntry> = raw_posts
-        .into_iter()
-        .map(|raw| {
-            let title = raw.title.clone().unwrap_or_else(|| "No title".to_string());
-            let authors: Vec<Author> = match serde_json::from_value(raw.authors_json.clone()) {
-                Ok(a) => a,
-                Err(e) => {
-                    println!("DEBUG: Error deserializing authors for post {}: {}", title, e);
-                    Vec::new()
-                }
-            };
-            println!("DEBUG: Processing post: {}", title);
-            PostEntry::from_raw(raw, authors)
-        })
-        .collect();
-
-    // Pagination data
-    // Count total
     let count_query = match taxonomy_type {
         TaxonomyType::Tag => "SELECT COUNT(*) FROM posts p JOIN posts_tags pt ON p.id = pt.post_id JOIN tags t ON pt.tag_id = t.id WHERE t.slug = ? AND p.status = 'published' AND p.type = 'post'",
         TaxonomyType::Author => "SELECT COUNT(*) FROM posts p JOIN posts_authors pa ON p.id = pa.post_id JOIN users u ON pa.author_id = u.id WHERE u.slug = ? AND p.status = 'published' AND p.type = 'post'",
     };
 
-    let total: i64 = sqlx::query_scalar(count_query)
-        .bind(&slug)
-        .fetch_one(&state.db)
-        .await
-        .unwrap_or(0);
+    let (raw_posts_res, total_res) = tokio::join!(
+        sqlx::query_as::<_, PostEntryRaw>(&posts_query)
+            .bind(&slug)
+            .bind(limit)
+            .bind(offset)
+            .fetch_all(&state.db),
+        sqlx::query_scalar::<_, i64>(count_query)
+            .bind(&slug)
+            .fetch_one(&state.db)
+    );
 
-    if slug == "cartanza" {
-        println!("DEBUG cartanza: Total posts count for tag '{}': {}", slug, total);
-    }
+    let raw_posts = raw_posts_res.unwrap_or_else(|e| {
+        tracing::error!("Query error in handle_taxonomy: {}", e);
+        Vec::new()
+    });
+    let total: i64 = total_res.unwrap_or(0);
 
-    println!("DEBUG: Total posts count for tag/author: {}", total);
+    let posts: Vec<PostEntry> = raw_posts
+        .into_iter()
+        .map(|raw| {
+            let authors: Vec<Author> =
+                serde_json::from_value(raw.authors_json.clone()).unwrap_or_default();
+            PostEntry::from_raw(raw, authors)
+        })
+        .collect();
 
     let pages = (total as f64 / limit as f64).ceil() as u32;
     // todo: prev/next, limit, total, page

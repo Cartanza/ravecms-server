@@ -12,6 +12,9 @@ use crate::services::settings_cache::SettingsCache;
 /// Per-request resource limits.
 /// These are enforced structurally by Wasmtime's `ResourceLimiter`.
 pub const PLUGIN_MEMORY_LIMIT_BYTES: usize = 128 * 1024 * 1024; // 128 MB
+pub const PLUGIN_TABLE_LIMIT_ELEMENTS: usize = 10_000;
+/// Maximum epoch ticks before a plugin invocation is interrupted (50 * 100ms = 5s).
+pub const PLUGIN_EPOCH_DEADLINE_TICKS: u64 = 50;
 
 // ---------------------------------------------------------------------------
 // PluginStoreData — host-side context injected into every Store
@@ -28,7 +31,6 @@ pub const PLUGIN_MEMORY_LIMIT_BYTES: usize = 128 * 1024 * 1024; // 128 MB
 pub struct PluginStoreData {
     // WASI bookkeeping (required by wasmtime_wasi)
     pub wasi: wasmtime_wasi::WasiCtx,
-    pub http_ctx: wasmtime_wasi_http::WasiHttpCtx,
     pub table: wasmtime_wasi::ResourceTable,
 
     // Memory limiter
@@ -77,25 +79,34 @@ impl wasmtime::ResourceLimiter for StoreLimiter {
         desired: usize,
         _maximum: Option<usize>,
     ) -> Result<bool> {
-        if desired > PLUGIN_MEMORY_LIMIT_BYTES {
+        let delta = desired.saturating_sub(current);
+        let next_total = self.allocated.saturating_add(delta);
+        if next_total > PLUGIN_MEMORY_LIMIT_BYTES {
             tracing::warn!(
-                "Plugin memory limit exceeded: requested {} bytes (cap {})",
-                desired,
+                "Plugin memory limit exceeded: requested {} bytes cumulative (cap {})",
+                next_total,
                 PLUGIN_MEMORY_LIMIT_BYTES
             );
             return Ok(false);
         }
-        self.allocated = desired;
-        let _ = current;
+        self.allocated = next_total;
         Ok(true)
     }
 
     fn table_growing(
         &mut self,
         _current: usize,
-        _desired: usize,
+        desired: usize,
         _maximum: Option<usize>,
     ) -> Result<bool> {
+        if desired > PLUGIN_TABLE_LIMIT_ELEMENTS {
+            tracing::warn!(
+                "Plugin table limit exceeded: requested {} elements (cap {})",
+                desired,
+                PLUGIN_TABLE_LIMIT_ELEMENTS
+            );
+            return Ok(false);
+        }
         Ok(true)
     }
 }
@@ -105,20 +116,11 @@ impl wasmtime::ResourceLimiter for StoreLimiter {
 // ---------------------------------------------------------------------------
 
 impl wasmtime_wasi::WasiView for PluginStoreData {
-    fn ctx(&mut self) -> &mut wasmtime_wasi::WasiCtx {
-        &mut self.wasi
-    }
-    fn table(&mut self) -> &mut wasmtime_wasi::ResourceTable {
-        &mut self.table
-    }
-}
-
-impl wasmtime_wasi_http::WasiHttpView for PluginStoreData {
-    fn ctx(&mut self) -> &mut wasmtime_wasi_http::WasiHttpCtx {
-        &mut self.http_ctx
-    }
-    fn table(&mut self) -> &mut wasmtime_wasi::ResourceTable {
-        &mut self.table
+    fn ctx(&mut self) -> wasmtime_wasi::WasiCtxView<'_> {
+        wasmtime_wasi::WasiCtxView {
+            ctx: &mut self.wasi,
+            table: &mut self.table,
+        }
     }
 }
 
@@ -138,11 +140,9 @@ pub fn build_store(
 ) -> Result<Store<PluginStoreData>> {
     let table = wasmtime_wasi::ResourceTable::new();
     let wasi = WasiCtxBuilder::new().inherit_stderr().build();
-    let http_ctx = wasmtime_wasi_http::WasiHttpCtx::new();
 
     let data = PluginStoreData {
         wasi,
-        http_ctx,
         table,
         limits: StoreLimiter::new(),
         db,
@@ -155,6 +155,7 @@ pub fn build_store(
 
     let mut store = Store::new(engine, data);
     store.limiter(|state| &mut state.limits);
+    store.set_epoch_deadline(PLUGIN_EPOCH_DEADLINE_TICKS);
 
     Ok(store)
 }

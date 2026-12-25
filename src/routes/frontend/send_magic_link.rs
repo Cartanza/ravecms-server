@@ -90,18 +90,22 @@ pub async fn send_magic_link(
         return (StatusCode::BAD_REQUEST, "Invalid integrity token format").into_response();
     }
 
-    // 4. Validate integrity token
-    let secret = state
+    // 4. Validate integrity token (fail closed if secret is missing or token is invalid)
+    let secret = match state
         .settings
         .get_string("theme_session_secret")
         .await
         .ok()
         .flatten()
-        .unwrap_or_default();
+    {
+        Some(s) if s.len() >= 32 => s,
+        _ => {
+            tracing::error!("theme_session_secret is missing or too short; refusing magic link send");
+            return (StatusCode::INTERNAL_SERVER_ERROR, "Server configuration error").into_response();
+        }
+    };
     if !auth_service::validate_integrity_token(&payload.integrity_token, &secret) {
-        // In a real scenario, we might want to log this or return a specific error
-        // but for now let's proceed or return 401.
-        // Ghost code might not always enforce it if config says so, but we should be safe.
+        return (StatusCode::UNAUTHORIZED, "Invalid integrity token").into_response();
     }
 
     // Brute force protection (max 5 attempts, 1s initial delay)
@@ -129,9 +133,7 @@ pub async fn send_magic_link(
 
     match member {
         Ok(Some(m)) => {
-            // Success in finding member (send email): reset brute force for this email
-            state.brute_force_service.reset(&brute_key).await;
-            // 3. Send magic link
+            // 3. Send magic link (do not reset brute-force counter here so valid emails remain rate-limited)
             let site_title = state
                 .settings
                 .get_string("title")
@@ -171,8 +173,23 @@ pub async fn send_magic_link(
             StatusCode::CREATED.into_response()
         }
         Ok(None) => {
-            // Member doesn't exist - for "signup" and "subscribe", create new member
+            // Member doesn't exist - for "signup" and "subscribe", verify signup access policy
             if payload.email_type == "signup" || payload.email_type == "subscribe" {
+                let signup_access = state
+                    .settings
+                    .get_string("members_signup_access")
+                    .await
+                    .ok()
+                    .flatten()
+                    .unwrap_or_else(|| "none".to_string());
+                if signup_access != "all" {
+                    return (
+                        StatusCode::FORBIDDEN,
+                        Json(json!({ "errors": [{"message": "Signups are not enabled for this site."}] })),
+                    )
+                        .into_response();
+                }
+
                 let id = crate::models::generate_object_id();
                 let uuid = Uuid::new_v4().to_string();
                 let transient_id = Uuid::new_v4().to_string();

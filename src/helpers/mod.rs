@@ -86,10 +86,18 @@ pub use to_json::to_json_helper;
 pub use url::url_helper;
 pub use truncate::truncate_helper;
 
-pub fn get_site_url() -> String {
+static SITE_URL_CACHE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
     std::env::var("GHOST_URL").unwrap_or_else(|_| "http://localhost:3000".to_string())
+});
+
+static IS_DEV_CACHE: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+    std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string()) == "development"
+});
+
+pub fn get_site_url() -> String {
+    SITE_URL_CACHE.clone()
 }
 
 pub fn is_dev() -> bool {
-    std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string()) == "development"
+    *IS_DEV_CACHE
 }

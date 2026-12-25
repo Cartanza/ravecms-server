@@ -2,7 +2,7 @@ use axum::{
     http::{StatusCode, Method, HeaderMap},
     response::{Response, IntoResponse},
     middleware::Next,
-    extract::{Request, State},
+    extract::{OriginalUri, Request, State},
 };
 use tower_sessions::Session;
 use crate::models::{AppState, ApiKey};
@@ -38,10 +38,13 @@ pub async fn auth_admin_api(
     State(state): State<Arc<AppState>>,
     session: Session,
     headers: HeaderMap,
+    OriginalUri(original_uri): OriginalUri,
     mut req: Request,
     next: Next,
 ) -> Response {
-    let path = req.uri().path().to_string();
+    // Use OriginalUri because Axum's `Router::nest("/ghost", ...)` and
+    // `Router::nest("/ghost/api/admin", ...)` strip the prefix from `req.uri()`.
+    let path = original_uri.path().to_string();
     let method = req.method().clone();
 
     // 0. Ensure CSRF token exists in session
@@ -82,11 +85,26 @@ pub async fn auth_admin_api(
                 .flatten();
 
             if let Some(user) = user {
-                // RBAC: Check permissions
-                if let Some((object_type, action_type)) = get_required_permission(&req) {
-                    if !state.permission_service.has_permission(&user_id, object_type, action_type).await {
-                        tracing::warn!("Permission Denied for user {} on {}:{}", user_id, object_type, action_type);
-                        return StatusCode::FORBIDDEN.into_response();
+                // Reject inactive/locked staff accounts
+                if user.status != "active" {
+                    let _ = session.remove::<String>("user_id").await;
+                    tracing::warn!("Inactive user {} attempted admin access (status={})", user_id, user.status);
+                    return StatusCode::FORBIDDEN.into_response();
+                }
+
+                // RBAC: Check permissions (fail-closed for unmapped routes)
+                if !is_self_service_staff_route(&method, &path) {
+                    match get_required_permission(&method, &path) {
+                        Some((object_type, action_type)) => {
+                            if !state.permission_service.has_permission(&user_id, object_type, action_type).await {
+                                tracing::warn!("Permission Denied for user {} on {}:{}", user_id, object_type, action_type);
+                                return StatusCode::FORBIDDEN.into_response();
+                            }
+                        }
+                        None => {
+                            tracing::warn!("RBAC fail-closed: unmapped route {} {}", method, path);
+                            return StatusCode::FORBIDDEN.into_response();
+                        }
                     }
                 }
 
@@ -130,8 +148,21 @@ pub async fn auth_admin_api(
                             &DecodingKey::from_secret(&secret_bytes), 
                             &validation
                         ) {
-                            Ok(_) => {
-                                if !is_request_allowed_for_integration(&req) {
+                            Ok(token_data) => {
+                                // Enforce max 5-minute Admin API JWT lifetime (exp - iat <= 300s)
+                                // and reject unexpected aud values if present
+                                let claims = &token_data.claims;
+                                if claims.exp.saturating_sub(claims.iat) > 300 {
+                                    tracing::warn!("Rejected Admin API JWT with excessive lifetime");
+                                    return StatusCode::UNAUTHORIZED.into_response();
+                                }
+                                if let Some(ref aud) = claims.aud {
+                                    if aud != "/admin/" && aud != "/v3/admin/" && aud != "/v4/admin/" && aud != "/v5/admin/" {
+                                        tracing::warn!("Rejected Admin API JWT with unexpected aud '{}'", aud);
+                                        return StatusCode::UNAUTHORIZED.into_response();
+                                    }
+                                }
+                                if !is_request_allowed_for_integration(&method, &path) {
                                     return StatusCode::NOT_IMPLEMENTED.into_response(); // 501
                                 }
 
@@ -161,80 +192,123 @@ pub async fn auth_admin_api(
 }
 
 
-fn get_required_permission(req: &Request) -> Option<(&'static str, &'static str)> {
-    let method = req.method();
-    let path = req.uri().path();
-    let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    
-    // Find index of "admin" to find the entity
-    let admin_idx = segments.iter().position(|&s| s == "admin")?;
-    let entity = segments.get(admin_idx + 1)?;
-
-    let object_type = match *entity {
-        "db" => "db",
-        "site" => "setting", 
-        "explore" => "explore",
-        "posts" => "post",
-        "pages" => "post", 
-        "tags" => "tag",
-        "users" => "user",
-        "offers" => "offer",
-        "tiers" => "product",
-        "members" => "member",
-        "newsletters" => "newsletter",
-        "settings" => "setting",
-        "roles" => "role",
-        "invites" => "invite",
-        "webhooks" => "webhook",
-        "integrations" => "integration",
-        "api_keys" => "api_key",
-        "actions" => "action",
-        "labels" => "label",
-        "images" => "post", // Images are usually related to posts or settings
-        "files" => "post",
-        "media" => "post",
-        "oembed" => "post",
-        "config" => "setting",
-        _ => return None,
-    };
-
-    let action_type = match *method {
-        Method::GET => {
-            // Check if there's an ID after the entity (e.g., /posts/123)
-            if segments.len() > admin_idx + 2 {
-                let sub_segment = segments[admin_idx+2];
-                // If it's a known non-ID action like 'browse', use browse
-                if sub_segment == "browse" || sub_segment == "export" {
-                    "browse"
-                } else {
-                    "read"
-                }
-            } else {
-                "browse"
-            }
-        }
-        Method::POST => "add",
-        Method::PUT | Method::PATCH => "edit",
-        Method::DELETE => "destroy",
-        _ => return None,
-    };
-
-    Some((object_type, action_type))
+fn is_self_service_staff_route(method: &Method, raw_path: &str) -> bool {
+    let path = raw_path.trim_end_matches('/');
+    // Routes accessible to any active authenticated staff member (dashboard, own account, own session)
+    matches!(
+        (method, path),
+        (&Method::GET, "/ghost")
+            | (&Method::GET, "/ghost/dashboard")
+            | (&Method::GET, "/ghost/site")
+            | (&Method::GET, "/ghost/account")
+            | (&Method::GET, "/ghost/api/admin/site")
+            | (&Method::GET, "/ghost/api/admin/session")
+            | (&Method::DELETE, "/ghost/api/admin/session")
+            | (&Method::GET, "/ghost/api/admin/users/me")
+            | (&Method::PUT, "/ghost/api/admin/users/password")
+    )
 }
 
-fn is_request_allowed_for_integration(req: &Request) -> bool {
-    // Current logic uses a whitelist of allowed entities/methods for Integrations.
-    // For now, let's keep it restrictive as it was, or just check if it has A required permission.
-    
-    let method = req.method();
-    let path = req.uri().path();
+fn get_required_permission(method: &Method, path: &str) -> Option<(&'static str, &'static str)> {
     let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    
+
+    // 1. Admin JSON API routes: /ghost/api/admin/<entity>/...
+    if let Some(admin_idx) = segments.iter().position(|&s| s == "admin") {
+        let entity = segments.get(admin_idx + 1)?;
+
+        let object_type = match *entity {
+            "db" => "db",
+            "site" | "config" => "setting",
+            "explore" => "explore",
+            "posts" | "pages" | "images" | "files" | "media" | "oembed" | "snippets" => "post",
+            "tags" => "tag",
+            "users" => "user",
+            "offers" => "offer",
+            "tiers" => "product",
+            "members" => "member",
+            "newsletters" => "newsletter",
+            "settings" | "custom_theme_settings" | "plugins" | "authentication"
+            | "fulfillment" | "cartanzasettings" | "cartanzafulfillment"
+            | "cartanzaservices" | "cartanzaorders" | "cartanzacustomers"
+            | "cartanzaproducts" | "cartanzacollections" | "cartanzadiscounts"
+            | "cartanzaaffiliates" | "cartanzaaffiliatepayouts" | "cartanzaforms"
+            | "types" | "vendors" | "stats" | "currencies" => "setting",
+            "themes" => "theme",
+            "roles" => "role",
+            "invites" => "invite",
+            "webhooks" => "webhook",
+            "integrations" => "integration",
+            "api_keys" | "keys" => "api_key",
+            "actions" => "action",
+            "labels" => "label",
+            _ => return None,
+        };
+
+        let action_type = match *method {
+            Method::GET => {
+                if segments.len() > admin_idx + 2 {
+                    let sub_segment = segments[admin_idx + 2];
+                    if sub_segment == "browse" || sub_segment == "export" {
+                        "browse"
+                    } else {
+                        "read"
+                    }
+                } else {
+                    "browse"
+                }
+            }
+            Method::POST => "add",
+            Method::PUT | Method::PATCH => "edit",
+            Method::DELETE => "destroy",
+            _ => return None,
+        };
+
+        // For settings-mapped administrative endpoints, Ghost's permission table uses
+        // `setting:browse` / `setting:read` / `setting:edit` (not `setting:add` / `setting:destroy`).
+        let action_type = if object_type == "setting" && matches!(action_type, "add" | "destroy") {
+            "edit"
+        } else {
+            action_type
+        };
+
+        return Some((object_type, action_type));
+    }
+
+    // 2. Admin UI routes: /ghost/<section>/...
+    if segments.first().copied() == Some("ghost") {
+        let section = *segments.get(1)?;
+        let object_type = match section {
+            "posts" | "post" | "pages" | "page" => "post",
+            "tags" | "tag" => "tag",
+            "members" => "member",
+            "newsletters" => "newsletter",
+            "settings" | "forms" | "commerce" | "plugins" => "setting",
+            _ => return None,
+        };
+
+        let action_type = match *method {
+            Method::GET => "browse",
+            Method::POST | Method::PUT | Method::PATCH => "edit",
+            Method::DELETE => {
+                if object_type == "setting" { "edit" } else { "destroy" }
+            }
+            _ => return None,
+        };
+
+        return Some((object_type, action_type));
+    }
+
+    None
+}
+
+fn is_request_allowed_for_integration(method: &Method, path: &str) -> bool {
+    let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+
     let entity = match segments.iter().position(|&s| s == "admin").and_then(|i| segments.get(i + 1)) {
         Some(e) => *e,
         None => return false,
     };
-    
+
     match entity {
         "site" => matches!(method, &Method::GET),
         "posts" => matches!(method, &Method::GET | &Method::PUT | &Method::DELETE | &Method::POST),
@@ -260,7 +334,52 @@ fn is_request_allowed_for_integration(req: &Request) -> bool {
         "db" => matches!(method, &Method::POST),
         "settings" => matches!(method, &Method::GET),
         "oembed" => matches!(method, &Method::GET),
-        _ => false 
+        _ => false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_self_service_staff_routes() {
+        assert!(is_self_service_staff_route(&Method::GET, "/ghost"));
+        assert!(is_self_service_staff_route(&Method::GET, "/ghost/"));
+        assert!(is_self_service_staff_route(&Method::GET, "/ghost/dashboard"));
+        assert!(is_self_service_staff_route(&Method::GET, "/ghost/site"));
+        assert!(is_self_service_staff_route(&Method::GET, "/ghost/account"));
+        assert!(is_self_service_staff_route(&Method::GET, "/ghost/api/admin/users/me/"));
+        assert!(is_self_service_staff_route(&Method::PUT, "/ghost/api/admin/users/password"));
+        assert!(!is_self_service_staff_route(&Method::GET, "/ghost/settings"));
+    }
+
+    #[test]
+    fn test_rbac_route_mapping() {
+        assert_eq!(
+            get_required_permission(&Method::GET, "/ghost/posts"),
+            Some(("post", "browse"))
+        );
+        assert_eq!(
+            get_required_permission(&Method::POST, "/ghost/commerce/products/new"),
+            Some(("setting", "edit"))
+        );
+        assert_eq!(
+            get_required_permission(&Method::GET, "/ghost/api/admin/stats/member_count"),
+            Some(("setting", "read"))
+        );
+        assert_eq!(
+            get_required_permission(&Method::GET, "/ghost/api/admin/currencies"),
+            Some(("setting", "browse"))
+        );
+        assert_eq!(
+            get_required_permission(&Method::POST, "/ghost/api/admin/posts"),
+            Some(("post", "add"))
+        );
+        assert_eq!(
+            get_required_permission(&Method::GET, "/ghost/unknown_route"),
+            None
+        );
     }
 }
 

@@ -103,9 +103,10 @@ async fn login(
     match user {
         Ok(Some(u)) => {
             let password_hash = u.password.as_deref().unwrap_or("");
-            if verify(&payload.password, password_hash).unwrap_or(false) {
-                // Success: reset brute force
+            if u.status == "active" && verify(&payload.password, password_hash).unwrap_or(false) {
+                // Success: reset brute force and cycle session ID to prevent session fixation
                 state.brute_force_service.reset(&brute_key).await;
+                let _ = session.cycle_id().await;
 
                 if let Err(e) = session.insert("user_id", &u.id).await {
                     tracing::error!("Failed to insert user_id into session: {:?}", e);

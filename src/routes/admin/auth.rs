@@ -80,10 +80,11 @@ pub async fn post_signin(
 
     match user_result {
         Ok(Some(user)) => {
-            // 3. Verify password
+            // 3. Verify active status & password
             let password_hash = user.password.as_deref().unwrap_or("");
-            if verify(&form.password, password_hash).unwrap_or(false) {
-                // 4. Success -> Regenerate session and set user_id
+            if user.status == "active" && verify(&form.password, password_hash).unwrap_or(false) {
+                // 4. Success -> Reset brute-force counter, regenerate session and set user_id
+                state.brute_force_service.reset(&form.identification).await;
                 let _ = session.cycle_id().await;
                 session.insert("user_id", user.id).await.unwrap();
                 Redirect::to("/ghost").into_response()

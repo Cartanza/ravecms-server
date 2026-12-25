@@ -113,9 +113,21 @@ pub fn navigation_helper<'reg, 'rc>(
                     rc.pop_block();
                 } else {
                     let current_class = if is_current { " nav-current" } else { "" };
+                    let lower_url = url_str.trim().to_lowercase();
+                    let safe_url = if lower_url.starts_with("javascript:")
+                        || lower_url.starts_with("vbscript:")
+                        || lower_url.starts_with("data:")
+                    {
+                        "#".to_string()
+                    } else {
+                        handlebars::html_escape(&url_str)
+                    };
                     out.write(&format!(
                         "    <li class=\"nav-{}{}\"><a href=\"{}\">{}</a></li>\n",
-                        slug, current_class, url_str, label_str
+                        handlebars::html_escape(&slug),
+                        current_class,
+                        safe_url,
+                        handlebars::html_escape(label_str)
                     ))?;
                 }
             }
@@ -240,19 +252,31 @@ pub fn admin_navigation_helper<'reg, 'rc>(
         .and_then(|v| v.value().as_str())
         .unwrap_or("./admin/config/navigation.json");
 
-    let path = Path::new(nav_path);
-    if !path.exists() {
-        return Ok(());
-    }
+    static DEFAULT_ADMIN_NAV_CACHE: std::sync::OnceLock<Option<serde_json::Value>> =
+        std::sync::OnceLock::new();
 
     let fs_start = std::time::Instant::now();
-    let content = fs::read_to_string(path)
-        .map_err(|e| handlebars::RenderError::from(RenderErrorReason::NestedError(Box::new(e))))?;
-    let fs_time = fs_start.elapsed();
-
     let parse_start = std::time::Instant::now();
-    let nav_data: serde_json::Value = serde_json::from_str(&content)
-        .map_err(|e| handlebars::RenderError::from(RenderErrorReason::NestedError(Box::new(e))))?;
+    let nav_data: serde_json::Value = if nav_path == "./admin/config/navigation.json" && !crate::helpers::is_dev() {
+        match DEFAULT_ADMIN_NAV_CACHE.get_or_init(|| {
+            let p = Path::new("./admin/config/navigation.json");
+            let content = fs::read_to_string(p).ok()?;
+            serde_json::from_str(&content).ok()
+        }) {
+            Some(v) => v.clone(),
+            None => return Ok(()),
+        }
+    } else {
+        let path = Path::new(nav_path);
+        if !path.exists() {
+            return Ok(());
+        }
+        let content = fs::read_to_string(path)
+            .map_err(|e| handlebars::RenderError::from(RenderErrorReason::NestedError(Box::new(e))))?;
+        serde_json::from_str(&content)
+            .map_err(|e| handlebars::RenderError::from(RenderErrorReason::NestedError(Box::new(e))))?
+    };
+    let fs_time = fs_start.elapsed();
     let parse_time = parse_start.elapsed();
 
     let nav_list = nav_data

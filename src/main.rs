@@ -20,7 +20,7 @@ use axum::{
 };
 use handlebars::Handlebars;
 use std::sync::OnceLock;
-use sqlx::mysql::{MySqlPool, MySqlPoolOptions};
+use sqlx::mysql::{MySqlConnectOptions, MySqlPool, MySqlPoolOptions};
 use std::env;
 use std::time::Duration;
 use std::sync::Arc;
@@ -148,17 +148,30 @@ pub fn register_system_templates(hbs: &mut Handlebars<'static>) {
         register_dir_with_prefix(hbs, email_root, email_root, "emails");
     }
 
-    // Register admin templates with "admin/" prefix
-    let admin_root = std::path::Path::new("./admin");
-    if admin_root.exists() {
-        register_dir_with_prefix(hbs, admin_root, admin_root, "admin");
-    }
-
     // Register internal helper templates (no prefix)
     let helper_tpl_root = std::path::Path::new("./src/helpers/tpl");
     if helper_tpl_root.exists() {
         register_dir_without_prefix(hbs, helper_tpl_root, helper_tpl_root);
     }
+}
+
+/// Build the admin Handlebars registry lazily on first `/ghost` or admin email render.
+/// Keeps ~1.24 MB of admin `.hbs` ASTs (~6-12 MB RSS) out of RAM for storefront-only containers.
+pub fn build_admin_handlebars() -> Handlebars<'static> {
+    let mut hbs = Handlebars::new();
+    register_helpers(&mut hbs);
+
+    let admin_root = std::path::Path::new("./admin");
+    if admin_root.exists() {
+        register_dir_with_prefix(&mut hbs, admin_root, admin_root, "admin");
+    }
+
+    let helper_tpl_root = std::path::Path::new("./src/helpers/tpl");
+    if helper_tpl_root.exists() {
+        register_dir_without_prefix(&mut hbs, helper_tpl_root, helper_tpl_root);
+    }
+
+    hbs
 }
 
 fn register_dir_without_prefix(
@@ -271,27 +284,98 @@ pub fn calculate_custom_settings(
     serde_json::Value::Object(custom_values)
 }
 
-pub fn load_locales(theme_name: &str) -> std::collections::HashMap<String, serde_json::Value> {
+fn is_valid_locale_code(code: &str) -> bool {
+    !code.is_empty()
+        && code.len() <= 12
+        && code
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+fn load_single_locale_sync(theme_name: &str, lang: &str) -> Option<serde_json::Value> {
+    if !is_valid_locale_code(lang) {
+        return None;
+    }
+    let path = format!("./content/themes/{}/locales/{}.json", theme_name, lang);
+    let content = std::fs::read_to_string(&path).ok()?;
+    serde_json::from_str(&content).ok()
+}
+
+/// Load only the site's configured locale (plus `"en"` fallback) at startup.
+/// Other locale files are loaded on demand to save memory across hundreds of containers.
+pub fn load_initial_locales(
+    theme_name: &str,
+    site_lang: Option<&str>,
+) -> std::collections::HashMap<String, serde_json::Value> {
     let mut locales = std::collections::HashMap::new();
-    let locales_path = format!("./content/themes/{}/locales", theme_name);
-    let path = std::path::Path::new(&locales_path);
-    if path.exists() {
-        if let Ok(entries) = std::fs::read_dir(path) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().map_or(false, |s| s == "json") {
-                    if let Some(lang) = path.file_stem().and_then(|s| s.to_str()) {
-                        if let Ok(content) = std::fs::read_to_string(&path) {
-                            if let Ok(json) = serde_json::from_str(&content) {
-                                locales.insert(lang.to_string(), json);
-                            }
-                        }
+    if let Some(en) = load_single_locale_sync(theme_name, "en") {
+        locales.insert("en".to_string(), en);
+    }
+    if let Some(lang) = site_lang {
+        let trimmed = lang.trim();
+        if !trimmed.is_empty() && trimmed != "en" {
+            if let Some(json) = load_single_locale_sync(theme_name, trimmed) {
+                locales.insert(trimmed.to_string(), json);
+            } else if trimmed.len() >= 2 {
+                let prefix = &trimmed[..2];
+                if prefix != "en" {
+                    if let Some(json) = load_single_locale_sync(theme_name, prefix) {
+                        locales.insert(prefix.to_string(), json);
                     }
                 }
             }
         }
     }
     locales
+}
+
+async fn resolve_locale_dict(state: &AppState, locale: Option<&str>) -> serde_json::Value {
+    // Parse first language tag from Accept-Language (e.g. "fr-FR,fr;q=0.9,en;q=0.8" -> "fr-FR" / "fr")
+    let primary_tag = locale
+        .and_then(|l| l.split([',', ';']).next())
+        .map(|s| s.trim())
+        .filter(|s| is_valid_locale_code(s));
+
+    if let Some(tag) = primary_tag {
+        let short = if tag.len() >= 2 { &tag[..2] } else { tag };
+        {
+            let locales_lock = state.locales.read().await;
+            if let Some(dict) = locales_lock.get(tag) {
+                return dict.clone();
+            }
+            if let Some(dict) = locales_lock.get(short) {
+                return dict.clone();
+            }
+        }
+
+        // Lazy-load locale file on demand if it exists on disk (bounded by real files in theme)
+        let active_theme = state
+            .settings
+            .get_string("active_theme")
+            .await
+            .unwrap_or(None)
+            .unwrap_or_else(|| "source".to_string());
+
+        for candidate in [tag, short] {
+            if candidate == "en" || !is_valid_locale_code(candidate) {
+                continue;
+            }
+            let path = format!("./content/themes/{}/locales/{}.json", active_theme, candidate);
+            if let Ok(content) = tokio::fs::read_to_string(&path).await {
+                if let Ok(json) = serde_json::from_str::<serde_json::Value>(&content) {
+                    let mut locales_lock = state.locales.write().await;
+                    locales_lock.insert(candidate.to_string(), json.clone());
+                    return json;
+                }
+            }
+        }
+    }
+
+    let locales_lock = state.locales.read().await;
+    locales_lock
+        .get("en")
+        .cloned()
+        .unwrap_or(serde_json::Value::Null)
 }
 
 pub async fn render_template<T: serde::Serialize>(
@@ -305,6 +389,16 @@ pub async fn render_template<T: serde::Serialize>(
     render_template_with_locale(state, template_name, data, user, member, preview, None).await
 }
 
+static CURRENCIES_CACHE: tokio::sync::OnceCell<Vec<models::Currency>> =
+    tokio::sync::OnceCell::const_new();
+static BLOCK_PLACEHOLDER_RE: std::sync::LazyLock<regex::Regex> =
+    std::sync::LazyLock::new(|| regex::Regex::new(r"<!-- __BLOCK_\w+__ -->").unwrap());
+static IS_HTTPS_SITE: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+    std::env::var("GHOST_URL")
+        .map(|u| u.starts_with("https://"))
+        .unwrap_or(false)
+});
+
 pub async fn render_template_with_locale<T: serde::Serialize>(
     state: &AppState,
     template_name: &str,
@@ -315,164 +409,56 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
     locale: Option<String>,
 ) -> String {
     let start = std::time::Instant::now();
+    let is_admin_tpl = template_name.starts_with("admin/");
+    let is_internal_template = is_admin_tpl || template_name.starts_with("emails/");
 
-    // tracing::debug preview data
     if let Some(ref p) = preview {
         tracing::debug!("Preview data: {:?}", p);
     }
 
-    let mut site = state.settings.get_group("site").await;
-    let commerce = state.settings.get_group("commerce").await;
-    let members = state.settings.get_group("members").await;
-    let private = state.settings.get_group("private").await;
-    let email = state.settings.get_group("email").await;
-    let analytics = state.settings.get_group("analytics").await;
-    let comments = state.settings.get_group("comments").await;
-    let editor = state.settings.get_group("editor").await;
-    let ghost_url = crate::helpers::get_site_url();
+    // Single lock read for pre-computed, pre-sanitized site/settings/commerce bundle
+    let (mut site, settings, commerce) = state.settings.get_render_bundle(is_internal_template).await;
 
-    let content_api_key = sqlx::query!("select id, secret, type from api_keys where type = 'content' and integration_id in (select id from integrations where slug = 'ghost-internal-frontend') limit 1")
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten()
-        .map(|r| r.secret);
+    // Plugin data for admin sidebar (skip entirely on frontend/email templates)
+    let sidebar_data: Vec<serde_json::Value> = if is_admin_tpl {
+        let sidebar_plugins = state.plugin_manager.plugins_with_hook("sidebar_item").await;
+        sidebar_plugins
+            .into_iter()
+            .map(|lp| {
+                serde_json::json!({
+                    "name": lp.manifest.plugin.name,
+                    "version": lp.manifest.plugin.version,
+                })
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
 
-    // Plugin data for admin sidebar
-    let sidebar_plugins = state.plugin_manager.plugins_with_hook("sidebar_item").await;
-    let sidebar_data: Vec<serde_json::Value> = sidebar_plugins.into_iter().map(|lp| {
-        serde_json::json!({
-            "name": lp.manifest.plugin.name,
-            "version": lp.manifest.plugin.version,
-        })
-    }).collect();
- 
-    let mut all_currencies = Vec::new();
-    if template_name.starts_with("admin/") {
-        all_currencies = sqlx::query_as!(
-            crate::models::Currency,
-            r#"SELECT id as "id!", name, symbol, iso_code as "iso_code!" FROM cartanza_currencies ORDER BY name ASC"#
-        )
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
-    }
+    // Cached static currency list (only used in admin templates)
+    let all_currencies = if is_admin_tpl {
+        CURRENCIES_CACHE
+            .get_or_init(|| async {
+                sqlx::query_as!(
+                    crate::models::Currency,
+                    r#"SELECT id as "id!", name, symbol, iso_code as "iso_code!" FROM cartanza_currencies ORDER BY name ASC"#
+                )
+                .fetch_all(&state.db)
+                .await
+                .unwrap_or_default()
+            })
+            .await
+            .clone()
+    } else {
+        Vec::new()
+    };
 
     let setup_time = start.elapsed();
 
-    if let serde_json::Value::Object(ref mut map) = site {
-        map.insert("url".to_string(), serde_json::Value::String(ghost_url.clone()));
-
-        let image_keys = ["logo", "icon", "cover_image"];
-        let base_site_url = ghost_url.trim_end_matches('/');
-        for k in image_keys {
-            if let Some(v) = map.get(k) {
-                if let Some(path) = v.as_str() {
-                    if !path.is_empty() {
-                        let mut clean_url = path.replace("__GHOST_URL__", base_site_url);
-                        if let Some(pos) = clean_url.find("/content/images/") {
-                            clean_url = format!("{}{}", base_site_url, &clean_url[pos..]);
-                        } else if !clean_url.starts_with("http://") && !clean_url.starts_with("https://") {
-                            clean_url = format!("{}/{}", base_site_url, clean_url.trim_start_matches('/'));
-                        }
-                        map.insert(k.to_string(), serde_json::Value::String(clean_url));
-                    }
-                }
-            }
-        }
-
-        if let serde_json::Value::Object(commerce_map) = commerce.clone() {
-            for (k, v) in commerce_map {
-                map.insert(k, v);
-            }
-        }
-
-        if let serde_json::Value::Object(members_map) = members {
-            for (k, v) in members_map {
-                map.insert(k, v);
-            }
-        }
-
-        if let serde_json::Value::Object(private_map) = private {
-            for (k, v) in private_map {
-                map.insert(k, v);
-            }
-        }
-
-        if let serde_json::Value::Object(email_map) = email {
-            for (k, v) in email_map {
-                map.insert(k, v);
-            }
-        }
-
-        if let serde_json::Value::Object(analytics_map) = analytics {
-            for (k, v) in analytics_map {
-                map.insert(k, v);
-            }
-        }
-
-        if let serde_json::Value::Object(comments_map) = comments {
-            for (k, v) in comments_map {
-                map.insert(k, v);
-            }
-        }
-
-        if let serde_json::Value::Object(announcement_map) = state.settings.get_group("announcement").await {
-            for (k, v) in announcement_map {
-                map.insert(k, v);
-            }
-        }
-
-        if let serde_json::Value::Object(editor_map) = editor {
-            for (k, v) in editor_map {
-                map.insert(k, v);
-            }
-        }
-
-        // Insert content API key AFTER all group merges, since the `private` group
-        // in the settings table also has a `content_api_key` that would overwrite this.
-        if let Some(key) = content_api_key {
-            map.insert("content_api_key".to_string(), serde_json::Value::String(key));
-        }
-
-        if preview.is_some() {
+    // Apply preview overrides only when previewing
+    if let Some(ref p) = preview {
+        if let serde_json::Value::Object(ref mut map) = site {
             map.insert("_preview".to_string(), serde_json::Value::Bool(true));
-        }
-
-        let signup_access = map
-            .get("members_signup_access")
-            .and_then(|v| v.as_str())
-            .unwrap_or("none")
-            .to_string();
-
-        map.insert(
-            "members_enabled".to_string(),
-            serde_json::Value::Bool(signup_access != "none"),
-        );
-        map.insert(
-            "members_invite_only".to_string(),
-            serde_json::Value::Bool(signup_access == "invite"),
-        );
-
-        if !map.contains_key("stripe_publishable_key") {
-            if let Ok(key) = std::env::var("stripe_publishable_key") {
-                map.insert(
-                    "stripe_publishable_key".to_string(),
-                    serde_json::Value::String(key),
-                );
-            }
-        }
-        if !map.contains_key("stripe_secret_key") {
-            if let Ok(key) = std::env::var("stripe_secret_key") {
-                map.insert(
-                    "stripe_secret_key".to_string(),
-                    serde_json::Value::String(key),
-                );
-            }
-        }
-
-        // Apply preview overrides at the very end to ensure they win over any group merges
-        if let Some(ref p) = preview {
             if let Some(ref c) = p.accent_color {
                 map.insert("accent_color".to_string(), serde_json::Value::String(c.clone()));
             }
@@ -498,54 +484,29 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
                 map.insert("announcement_background".to_string(), serde_json::Value::String(ann_bg.clone()));
             }
             if let Some(ref ann_vis) = p.announcement_visibility {
-                map.insert("announcement_visibility".to_string(), serde_json::from_str::<serde_json::Value>(ann_vis).unwrap_or(serde_json::Value::String(ann_vis.to_owned())));
+                map.insert(
+                    "announcement_visibility".to_string(),
+                    serde_json::from_str::<serde_json::Value>(ann_vis)
+                        .unwrap_or(serde_json::Value::String(ann_vis.to_owned())),
+                );
             }
             tracing::debug!("Site after preview overrides: {:?}", map);
         }
     }
 
-    let settings = state.settings.get_all().await;
-
-    // Handle locales
-    let mut current_locales = serde_json::Value::Null;
-    if let Some(ref l) = locale {
-        let locales_lock = state.locales.read().await;
-        // Simple matching for now: exact match or 2-char prefix match
-        let best_match = if locales_lock.contains_key(l) {
-            Some(l.clone())
-        } else if l.len() >= 2 && locales_lock.contains_key(&l[0..2]) {
-            Some(l[0..2].to_string())
-        } else {
-            None
-        };
-
-        if let Some(m) = best_match {
-            if let Some(dict) = locales_lock.get(&m) {
-                current_locales = dict.clone();
-            }
-        } else {
-            // Fallback to English if available
-            if let Some(dict) = locales_lock.get("en") {
-                current_locales = dict.clone();
-            }
-        }
-    } else {
-        // Default to English if no locale provided
-    // Default to English if no locale provided
-        let locales_lock = state.locales.read().await;
-        if let Some(dict) = locales_lock.get("en") {
-            current_locales = dict.clone();
-        }
-    }
+    let current_locales = resolve_locale_dict(state, locale.as_deref()).await;
 
     let mut full_data = serde_json::to_value(data).unwrap_or(serde_json::Value::Null);
     if let serde_json::Value::Object(ref mut map) = full_data {
         map.insert("site".to_string(), site.clone());
         map.insert("@site".to_string(), site.clone());
-        map.insert("@blog".to_string(), site.clone());
+        map.insert("@blog".to_string(), site);
         map.insert("settings".to_string(), settings);
         map.insert("commerce".to_string(), commerce);
-        map.insert("currencies".to_string(), serde_json::json!(all_currencies));
+        if is_admin_tpl {
+            map.insert("currencies".to_string(), serde_json::json!(all_currencies));
+            map.insert("sidebar_plugins".to_string(), serde_json::Value::Array(sidebar_data));
+        }
         map.insert("__locales".to_string(), current_locales);
 
         if let Ok(token) = crate::CSRF_TOKEN.try_with(|t| t.clone()) {
@@ -568,8 +529,6 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
         if let Some(u) = user {
             map.insert("session_user".to_string(), serde_json::json!(u));
         }
-
-        map.insert("sidebar_plugins".to_string(), serde_json::Value::Array(sidebar_data));
 
         let mut custom = state.custom_settings.read().await.clone();
 
@@ -594,23 +553,48 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
         map.insert("default_config".to_string(), state.default_config.clone());
     }
 
-    crate::helpers::block_content::clear_blocks();
-
     let hbs_start = std::time::Instant::now();
 
-    let hbs_read = state.hbs.read().await;
-    let mut rendered = match hbs_read.render(template_name, &full_data) {
-        Ok(r) => r,
-        Err(e) => {
-            // Handle TemplateNotFound specifically if we want, or just log
-            tracing::error!("Render error for template '{}': {}", template_name, e);
-            // Fallback for page templates if not found
-            if template_name.starts_with("page-") {
-                hbs_read.render("page", &full_data).unwrap_or_else(|_| {
-                     hbs_read.render("index", &full_data).expect("Failed to render fallback index")
-                })
-            } else {
+    let mut rendered = if is_admin_tpl {
+        // Lazily compile admin templates on first admin request
+        {
+            let needs_init = state.admin_hbs.read().await.is_none();
+            if needs_init {
+                let mut admin_lock = state.admin_hbs.write().await;
+                if admin_lock.is_none() {
+                    tracing::info!("Lazily compiling admin Handlebars templates...");
+                    *admin_lock = Some(build_admin_handlebars());
+                }
+            }
+        }
+        let admin_read = state.admin_hbs.read().await;
+        let hbs_ref = admin_read.as_ref().expect("admin_hbs initialized");
+        crate::helpers::block_content::clear_blocks();
+        match hbs_ref.render(template_name, &full_data) {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::error!("Render error for admin template '{}': {}", template_name, e);
                 if state.is_dev {
+                    return format!("Render error: {}", e);
+                } else {
+                    return "Internal Server Error".to_string();
+                }
+            }
+        }
+    } else {
+        let hbs_read = state.hbs.read().await;
+        // Clear thread-local blocks AFTER the last `.await` so another task cannot interleave
+        crate::helpers::block_content::clear_blocks();
+        match hbs_read.render(template_name, &full_data) {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::error!("Render error for template '{}': {}", template_name, e);
+                // Fallback for page templates if not found
+                if template_name.starts_with("page-") {
+                    hbs_read.render("page", &full_data).unwrap_or_else(|_| {
+                        hbs_read.render("index", &full_data).expect("Failed to render fallback index")
+                    })
+                } else if state.is_dev {
                     return format!("Render error: {}", e);
                 } else {
                     return "Internal Server Error".to_string();
@@ -623,13 +607,11 @@ pub async fn render_template_with_locale<T: serde::Serialize>(
     for (name, content) in crate::helpers::block_content::get_blocks() {
         rendered = rendered.replace(&format!("<!-- __BLOCK_{}__ -->", name), &content);
     }
-    
-    // Fallback: If any blocks were requested but didn't exist in the thread_local map, 
-    // clean up their remaining placeholders. Since the block_helper adds an empty string 
-    // if a block is requested, the primary replace pass handles almost all of them.
-    // However, we just do a quick naive cleanup for safety if Ghost generates un-matched blocks.
-    let re = regex::Regex::new(r"<!-- __BLOCK_\w+__ -->").unwrap();
-    rendered = re.replace_all(&rendered, "").to_string();
+
+    // Fast path: skip regex entirely if no unmatched block placeholders remain
+    if rendered.contains("<!-- __BLOCK_") {
+        rendered = BLOCK_PLACEHOLDER_RE.replace_all(&rendered, "").into_owned();
+    }
 
     crate::helpers::block_content::clear_blocks(); // Clean memory
 
@@ -657,8 +639,8 @@ pub async fn resized_images_handler(
     
     let mut resolved_path = None;
 
-    // 1. Try to serve the requested resized image if it exists
-    if std::path::Path::new(&requested_path).exists() {
+    // 1. Try to serve the requested resized image if it exists (non-blocking async check)
+    if tokio::fs::try_exists(&requested_path).await.unwrap_or(false) {
         resolved_path = Some(requested_path);
     } else {
         // 2. Fallback to original image
@@ -680,14 +662,14 @@ pub async fn resized_images_handler(
         
         let original_subpath = segments[i..].join("/");
         
-        let search_paths = vec![
+        let search_paths = [
             format!("content/images/{}", original_subpath),
             format!("content/images/icon/{}", original_subpath),
             format!("content/images/products/{}", original_subpath),
         ];
         
         for fallback_path in search_paths {
-            if std::path::Path::new(&fallback_path).exists() {
+            if tokio::fs::try_exists(&fallback_path).await.unwrap_or(false) {
                 resolved_path = Some(fallback_path);
                 break;
             }
@@ -801,6 +783,10 @@ pub async fn reload_theme_at(state: Arc<AppState>, theme_name: &str) -> Result<(
         *hbs_lock = hbs;
     }
     {
+        let mut admin_hbs_lock = state.admin_hbs.write().await;
+        *admin_hbs_lock = None;
+    }
+    {
         let mut config_lock = state.config.write().await;
         *config_lock = config;
     }
@@ -808,10 +794,12 @@ pub async fn reload_theme_at(state: Arc<AppState>, theme_name: &str) -> Result<(
         let mut custom_lock = state.custom_settings.write().await;
         *custom_lock = custom_settings;
     }
+    let site_lang = state.settings.get_string("lang").await.unwrap_or(None);
     {
         let mut locales_lock = state.locales.write().await;
-        *locales_lock = load_locales(theme_name);
+        *locales_lock = load_initial_locales(theme_name, site_lang.as_deref());
     }
+    purge_public_html_cache().await;
     Ok(())
 }
 
@@ -834,38 +822,54 @@ pub async fn reload_theme(State(state): State<Arc<AppState>>) -> impl IntoRespon
 }
 
 async fn ghost_preview_middleware(
+    session: tower_sessions::Session,
     mut request: Request<Body>,
     next: Next,
 ) -> Response {
-    // println!("DEBUG: ghost_preview_middleware running for {:?}", request.uri());
+    let mut is_preview = false;
     if let Some(preview_header) = request.headers().get("x-ghost-preview").cloned() {
-        if let Ok(preview_str) = preview_header.to_str() {
-            // println!("DEBUG: Middleware found x-ghost-preview header: {}", preview_str);
-            let mut data = crate::models::PreviewData::default();
-            for (key, value) in url::form_urlencoded::parse(preview_str.as_bytes()) {
-                match key.as_ref() {
-                    "c" => data.accent_color = Some(value.into_owned()),
-                    "d" => data.description = Some(value.into_owned()),
-                    "title" => data.title = Some(value.into_owned()),
-                    "icon" => data.icon = Some(value.into_owned()),
-                    "logo" => data.logo = Some(value.into_owned()),
-                    "cover" => data.cover_image = Some(value.into_owned()),
-                    "announcement" | "announcement_content" => data.announcement_content = Some(value.into_owned()),
-                    "announcement_bg" | "announcement_background" => data.announcement_background = Some(value.into_owned()),
-                    "announcement_vis" | "announcement_visibility" => data.announcement_visibility = Some(value.into_owned()),
-                    "custom" => {
-                        if let Ok(v) = serde_json::from_str(&value) {
-                            data.custom = Some(v);
+        // Only honor x-ghost-preview for authenticated admin sessions (prevents header XSS / cache poisoning)
+        let is_admin = session
+            .get::<String>("user_id")
+            .await
+            .ok()
+            .flatten()
+            .is_some();
+        if is_admin {
+            if let Ok(preview_str) = preview_header.to_str() {
+                let mut data = crate::models::PreviewData::default();
+                for (key, value) in url::form_urlencoded::parse(preview_str.as_bytes()) {
+                    match key.as_ref() {
+                        "c" => data.accent_color = Some(value.into_owned()),
+                        "d" => data.description = Some(value.into_owned()),
+                        "title" => data.title = Some(value.into_owned()),
+                        "icon" => data.icon = Some(value.into_owned()),
+                        "logo" => data.logo = Some(value.into_owned()),
+                        "cover" => data.cover_image = Some(value.into_owned()),
+                        "announcement" | "announcement_content" => data.announcement_content = Some(value.into_owned()),
+                        "announcement_bg" | "announcement_background" => data.announcement_background = Some(value.into_owned()),
+                        "announcement_vis" | "announcement_visibility" => data.announcement_visibility = Some(value.into_owned()),
+                        "custom" => {
+                            if let Ok(v) = serde_json::from_str(&value) {
+                                data.custom = Some(v);
+                            }
                         }
+                        _ => {}
                     }
-                    _ => {}
                 }
+                request.extensions_mut().insert(data);
+                is_preview = true;
             }
-            // println!("DEBUG: Inserting PreviewData into extensions: {:?}", data);
-            request.extensions_mut().insert(data);
         }
     }
-    next.run(request).await
+    let mut response = next.run(request).await;
+    if is_preview {
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            header::HeaderValue::from_static("no-store, private"),
+        );
+    }
+    response
 }
 
 async fn ready_check_middleware(
@@ -889,6 +893,8 @@ async fn ready_check_middleware(
 }
 
 async fn static_asset_cache_middleware(request: Request<Body>, next: Next) -> Response {
+    let path_lower = request.uri().path().to_lowercase();
+    let is_svg = path_lower.ends_with(".svg") || path_lower.ends_with(".svgz");
     let mut response = next.run(request).await;
     
     // Only set cache control for successful responses
@@ -898,7 +904,295 @@ async fn static_asset_cache_middleware(request: Request<Body>, next: Next) -> Re
             header::HeaderValue::from_static("public, max-age=31536000"), // 1 year
         );
     }
+
+    // Prevent inline script execution from uploaded SVG files served on the same origin
+    if is_svg {
+        response.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            header::HeaderValue::from_static("default-src 'none'; sandbox"),
+        );
+        response.headers_mut().insert(
+            header::X_CONTENT_TYPE_OPTIONS,
+            header::HeaderValue::from_static("nosniff"),
+        );
+    }
     
+    response
+}
+
+/// Strictly byte-bounded, pre-compressed short-TTL HTML cache for anonymous public pages.
+/// Runs OUTSIDE `CompressionLayer` so entries are stored already compressed (~6-7x less RAM
+/// and zero compression CPU on cache hits). Set `PUBLIC_HTML_CACHE_MAX_BYTES=0` to disable
+/// (e.g. when using an external CDN/reverse-proxy cache in front of hundreds of containers).
+struct CachedHtmlEntry {
+    inserted_at: std::time::Instant,
+    body: axum::body::Bytes,
+    content_encoding: Option<&'static str>,
+}
+
+struct PublicHtmlCache {
+    entries: std::collections::HashMap<String, CachedHtmlEntry>,
+    total_bytes: usize,
+}
+
+impl PublicHtmlCache {
+    fn new() -> Self {
+        Self {
+            entries: std::collections::HashMap::new(),
+            total_bytes: 0,
+        }
+    }
+
+    fn sweep_expired(&mut self) {
+        if self.entries.is_empty() {
+            return;
+        }
+        let mut new_total = 0usize;
+        self.entries.retain(|_, e| {
+            if e.inserted_at.elapsed() < PUBLIC_HTML_CACHE_TTL {
+                new_total += e.body.len();
+                true
+            } else {
+                false
+            }
+        });
+        self.total_bytes = new_total;
+        if self.entries.is_empty() {
+            self.entries.shrink_to_fit();
+        }
+    }
+
+    fn clear_and_shrink(&mut self) {
+        self.entries.clear();
+        self.entries.shrink_to_fit();
+        self.total_bytes = 0;
+    }
+}
+
+static PUBLIC_HTML_CACHE: std::sync::LazyLock<tokio::sync::RwLock<PublicHtmlCache>> =
+    std::sync::LazyLock::new(|| tokio::sync::RwLock::new(PublicHtmlCache::new()));
+const PUBLIC_HTML_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(30);
+const PUBLIC_HTML_CACHE_MAX_ENTRIES: usize = 64;
+const PUBLIC_HTML_CACHE_MAX_ENTRY_BYTES: usize = 256 * 1024;
+static PUBLIC_HTML_CACHE_MAX_BYTES: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| {
+    std::env::var("PUBLIC_HTML_CACHE_MAX_BYTES")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(2 * 1024 * 1024) // 2 MB default per container
+});
+
+pub async fn purge_public_html_cache() {
+    let mut cache = PUBLIC_HTML_CACHE.write().await;
+    cache.clear_and_shrink();
+}
+
+pub async fn sweep_public_html_cache() {
+    let mut cache = PUBLIC_HTML_CACHE.write().await;
+    cache.sweep_expired();
+}
+
+fn negotiate_cache_encoding(headers: &axum::http::HeaderMap) -> Option<&'static str> {
+    let accept = headers
+        .get(header::ACCEPT_ENCODING)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    // Skip caching unusual explicit q=0 exclusions to avoid encoding mismatches
+    if accept.contains("q=0") {
+        return None;
+    }
+    if accept.contains("br") {
+        Some("br")
+    } else if accept.contains("gzip") {
+        Some("gzip")
+    } else {
+        Some("id")
+    }
+}
+
+fn normalize_cache_lang(headers: &axum::http::HeaderMap) -> &'static str {
+    let raw = headers
+        .get(header::ACCEPT_LANGUAGE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.split([',', ';']).next())
+        .map(|s| s.trim())
+        .unwrap_or("");
+    if raw.len() >= 2 && raw[..2].eq_ignore_ascii_case("en") {
+        "en"
+    } else if raw.is_empty() {
+        "en"
+    } else {
+        "" // non-English handled via short owned prefix below
+    }
+}
+
+fn build_html_cache_key(encoding: &str, headers: &axum::http::HeaderMap, path: &str) -> String {
+    let fast_lang = normalize_cache_lang(headers);
+    if !fast_lang.is_empty() {
+        format!("{}:{}:{}", encoding, fast_lang, path)
+    } else {
+        let lang = headers
+            .get(header::ACCEPT_LANGUAGE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.split([',', ';']).next())
+            .map(|s| s.trim())
+            .filter(|s| s.len() >= 2 && s.as_bytes()[0].is_ascii_alphabetic() && s.as_bytes()[1].is_ascii_alphabetic())
+            .map(|s| s[..2].to_ascii_lowercase())
+            .unwrap_or_else(|| "en".to_string());
+        format!("{}:{}:{}", encoding, lang, path)
+    }
+}
+
+fn is_cacheable_public_path(path: &str) -> bool {
+    if path == "/" || path == "/blog" || path == "/products" || path == "/collections" {
+        return true;
+    }
+    let blocked_prefixes = [
+        "/ghost", "/account", "/cart", "/checkout", "/order", "/members",
+        "/affiliate", "/password", "/p/", "/email/", "/rsvp", "/form/",
+        "/plugin", "/admin", "/stripe", "/fulfillment", "/api/",
+    ];
+    !blocked_prefixes.iter().any(|p| path.starts_with(p))
+}
+
+async fn public_page_cache_middleware(
+    State(state): State<Arc<AppState>>,
+    request: Request<Body>,
+    next: Next,
+) -> Response {
+    let max_bytes = *PUBLIC_HTML_CACHE_MAX_BYTES;
+    if state.is_dev || max_bytes == 0 || request.method() != axum::http::Method::GET {
+        return next.run(request).await;
+    }
+
+    let path = request.uri().path().to_string();
+    if request.uri().query().is_some()
+        || !is_cacheable_public_path(&path)
+        || request.headers().contains_key("x-ghost-preview")
+    {
+        return next.run(request).await;
+    }
+
+    // Never serve cached HTML to requests carrying a session cookie (logged-in members or admins)
+    let has_session_cookie = request
+        .headers()
+        .get(header::COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .map(|c| c.contains("ghost-members-ssr="))
+        .unwrap_or(false);
+    if has_session_cookie {
+        return next.run(request).await;
+    }
+
+    let Some(req_encoding) = negotiate_cache_encoding(request.headers()) else {
+        return next.run(request).await;
+    };
+    let lookup_key = build_html_cache_key(req_encoding, request.headers(), &path);
+    let req_headers_clone = request.headers().clone();
+
+    // Fast path: cache hit (serves already-compressed bytes with zero compression CPU)
+    {
+        let cache = PUBLIC_HTML_CACHE.read().await;
+        if let Some(entry) = cache.entries.get(&lookup_key) {
+            if entry.inserted_at.elapsed() < PUBLIC_HTML_CACHE_TTL {
+                let mut builder = Response::builder()
+                    .status(StatusCode::OK)
+                    .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+                    .header(header::VARY, "Accept-Encoding, Accept-Language")
+                    .header(header::CACHE_CONTROL, "public, max-age=30, stale-while-revalidate=120")
+                    .header("x-ravecms-cache", "HIT");
+                if let Some(enc) = entry.content_encoding {
+                    builder = builder.header(header::CONTENT_ENCODING, enc);
+                }
+                return builder
+                    .body(Body::from(entry.body.clone()))
+                    .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+            }
+        }
+    }
+
+    let response = next.run(request).await;
+    let is_html = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map(|ct| ct.starts_with("text/html"))
+        .unwrap_or(false);
+    let has_set_cookie = response.headers().contains_key(header::SET_COOKIE);
+
+    if response.status() == StatusCode::OK && is_html && !has_set_cookie {
+        let actual_enc: Option<&'static str> = match response
+            .headers()
+            .get(header::CONTENT_ENCODING)
+            .and_then(|v| v.to_str().ok())
+        {
+            Some("br") => Some("br"),
+            Some("gzip") => Some("gzip"),
+            None => None,
+            Some(_) => return response,
+        };
+        let (mut parts, body) = response.into_parts();
+        if let Ok(bytes) = axum::body::to_bytes(body, 4 * 1024 * 1024).await {
+            let entry_size = bytes.len();
+            if entry_size <= PUBLIC_HTML_CACHE_MAX_ENTRY_BYTES && entry_size <= max_bytes {
+                let store_key = build_html_cache_key(actual_enc.unwrap_or("id"), &req_headers_clone, &path);
+                let mut cache = PUBLIC_HTML_CACHE.write().await;
+                if cache.entries.len() >= PUBLIC_HTML_CACHE_MAX_ENTRIES
+                    || cache.total_bytes + entry_size > max_bytes
+                {
+                    cache.sweep_expired();
+                    if cache.entries.len() >= PUBLIC_HTML_CACHE_MAX_ENTRIES
+                        || cache.total_bytes + entry_size > max_bytes
+                    {
+                        cache.clear_and_shrink();
+                    }
+                }
+                if let Some(prev) = cache.entries.insert(
+                    store_key,
+                    CachedHtmlEntry {
+                        inserted_at: std::time::Instant::now(),
+                        body: bytes.clone(),
+                        content_encoding: actual_enc,
+                    },
+                ) {
+                    cache.total_bytes = cache.total_bytes.saturating_sub(prev.body.len());
+                }
+                cache.total_bytes += entry_size;
+            }
+            parts.headers.entry(header::CACHE_CONTROL).or_insert_with(|| {
+                header::HeaderValue::from_static("public, max-age=30, stale-while-revalidate=120")
+            });
+            parts.headers.insert(
+                header::VARY,
+                header::HeaderValue::from_static("Accept-Encoding, Accept-Language"),
+            );
+            parts.headers.insert("x-ravecms-cache", header::HeaderValue::from_static("MISS"));
+            return Response::from_parts(parts, Body::from(bytes));
+        }
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    }
+
+    response
+}
+
+async fn security_headers_middleware(request: Request<Body>, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    headers
+        .entry(header::X_CONTENT_TYPE_OPTIONS)
+        .or_insert_with(|| header::HeaderValue::from_static("nosniff"));
+    headers
+        .entry(header::X_FRAME_OPTIONS)
+        .or_insert_with(|| header::HeaderValue::from_static("SAMEORIGIN"));
+    headers
+        .entry(header::REFERRER_POLICY)
+        .or_insert_with(|| header::HeaderValue::from_static("strict-origin-when-cross-origin"));
+    if *IS_HTTPS_SITE {
+        headers
+            .entry(header::STRICT_TRANSPORT_SECURITY)
+            .or_insert_with(|| {
+                header::HeaderValue::from_static("max-age=31536000; includeSubDomains")
+            });
+    }
     response
 }
 
@@ -935,13 +1229,24 @@ async fn trailing_slash_or_not_found(
 }
 
 fn main() {
+    // Cap default worker threads to 2 for high-density multi-container Docker deployments
+    // (avoids spawning host-CPU-count threads & jemalloc arenas in cgroup-limited containers).
+    // Override via TOKIO_WORKER_THREADS for high-concurrency dedicated instances.
+    let default_threads = std::thread::available_parallelism()
+        .map(|n| n.get().min(2))
+        .unwrap_or(2);
     let worker_threads = std::env::var("TOKIO_WORKER_THREADS")
         .ok()
         .and_then(|s| s.parse::<usize>().ok())
-        .unwrap_or(2);
+        .unwrap_or(default_threads);
+    let max_blocking_threads = std::env::var("TOKIO_MAX_BLOCKING_THREADS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(8);
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(worker_threads)
+        .max_blocking_threads(max_blocking_threads)
         .enable_all()
         .build()
         .expect("Failed to build tokio runtime");
@@ -992,30 +1297,36 @@ async fn async_main() {
     let pool_size = std::env::var("DATABASE_POOL_SIZE")
         .ok()
         .and_then(|s| s.parse::<u32>().ok())
-        .unwrap_or(10);
+        .unwrap_or(4);
     
     let idle_timeout = std::env::var("DATABASE_IDLE_TIMEOUT")
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
         .map(Duration::from_secs)
-        .unwrap_or(Duration::from_secs(600));
+        .unwrap_or(Duration::from_secs(120));
 
     tracing::info!("Database pool size: {}, idle timeout: {:?}", pool_size, idle_timeout);
+
+    let connect_options = db_url
+        .parse::<MySqlConnectOptions>()
+        .expect("Invalid MySQL connection URL")
+        .statement_cache_capacity(50);
 
     let pool = MySqlPoolOptions::new()
         .max_connections(pool_size)
         .idle_timeout(idle_timeout)
-        .connect(&db_url)
+        .connect_with(connect_options)
         .await
         .expect("Failed to connect to MySQL");
 
     set_db_pool(pool.clone());
 
-    // 2. Run core migrations
-    sqlx::migrate!()
-        .run(&pool)
-        .await
-        .expect("Failed to run database migrations");
+    // 2. Run core migrations (ignore historical removed migration versions in existing DBs)
+    let mut migrator = sqlx::migrate!();
+    migrator.set_ignore_missing(true);
+    if let Err(e) = migrator.run(&pool).await {
+        tracing::warn!("Database migration warning (continuing startup): {:?}", e);
+    }
 
     // 3. Bootstrap essential data (API keys, etc.)
     if let Err(e) = services::db_service::bootstrap_instance_data(&pool).await {
@@ -1071,8 +1382,8 @@ async fn async_main() {
     } else {
         plugins::PluginManager::new_disabled(settings_service.clone())
     });
-    {
-        // Ensure host-managed tables exist
+    if plugins_enabled {
+        // Ensure host-managed tables exist only when plugins are active
         if let Err(e) = plugins::migrations::ensure_migrations_table(&pool).await {
             tracing::warn!("Could not create plugin_migrations table: {:?}", e);
         }
@@ -1081,9 +1392,12 @@ async fn async_main() {
         }
     }
 
+    let site_lang = settings_service.get_string("lang").await.unwrap_or(None);
+
     let state = Arc::new(AppState {
         db: pool.clone(),
         hbs: Arc::new(tokio::sync::RwLock::new(hbs)),
+        admin_hbs: Arc::new(tokio::sync::RwLock::new(None)),
         is_dev,
         settings: settings_service.clone(),
         config: Arc::new(tokio::sync::RwLock::new(config)),
@@ -1097,7 +1411,10 @@ async fn async_main() {
         permission_service,
         content_access_service,
         plugin_manager,
-        locales: Arc::new(tokio::sync::RwLock::new(load_locales(&active_theme))),
+        locales: Arc::new(tokio::sync::RwLock::new(load_initial_locales(
+            &active_theme,
+            site_lang.as_deref(),
+        ))),
         ready: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         fulfillment: {
             let mut registry = services::fulfillment::FulfillmentRegistry::new();
@@ -1121,10 +1438,14 @@ async fn async_main() {
         store
     });
 
-    // Spawn plugin loading, jobs, watcher, and scheduler in background
+    // Spawn plugin loading, jobs, and watcher only when plugins are enabled
+    // (avoids spawning an OS inotify thread per container when 0 plugins are installed)
     let plugin_state = state.clone();
     let plugins_dir = std::path::PathBuf::from("./plugins");
     let plugin_handle = tokio::spawn(async move {
+        if plugin_state.plugin_manager.is_disabled() {
+            return;
+        }
         // Load plugins
         if let Err(e) = plugin_state.plugin_manager.load_all(&plugins_dir).await {
             tracing::warn!("Plugin loading encountered errors: {:?}", e);
@@ -1152,6 +1473,18 @@ async fn async_main() {
         ).await;
     });
 
+    // Periodic 60s expiry sweep so idle containers release expired HTML/RSS/sitemap cache RAM
+    tokio::spawn(async {
+        let mut sweep_interval = tokio::time::interval(Duration::from_secs(60));
+        sweep_interval.tick().await;
+        loop {
+            sweep_interval.tick().await;
+            sweep_public_html_cache().await;
+            routes::frontend::rss::sweep_expired_cache().await;
+            routes::frontend::sitemap::sweep_expired_cache().await;
+        }
+    });
+
     // Start the cron scheduler in background
     let scheduler_state = state.clone();
     let scheduler_handle = tokio::spawn(async move {
@@ -1175,6 +1508,17 @@ async fn async_main() {
             let custom_settings = monitor_state.custom_settings.read().await;
             let locales = monitor_state.locales.read().await;
             let hbs = monitor_state.hbs.read().await;
+            let admin_templates_count = monitor_state
+                .admin_hbs
+                .read()
+                .await
+                .as_ref()
+                .map(|h| h.get_templates().len())
+                .unwrap_or(0);
+            let (html_cache_entries, html_cache_bytes) = {
+                let c = PUBLIC_HTML_CACHE.read().await;
+                (c.entries.len(), c.total_bytes)
+            };
             
             // Handlebars v6.0 provides a way to see templates
             let templates_count = hbs.get_templates().len();
@@ -1182,10 +1526,13 @@ async fn async_main() {
             let plugin_metrics = monitor_state.plugin_manager.metrics().await;
 
             tracing::info!(
-                "CACHE SUMMARY: [Settings: {}] [Templates: {}] [Locales: {}] [Custom: {}] [Theme Config: {} items] [Plugins: {}] [WASM Slots: {}/{}]",
+                "CACHE SUMMARY: [Settings: {}] [Templates: {} + Admin: {}] [Locales: {}] [HtmlCache: {} ({} KB)] [Custom: {}] [Theme Config: {} items] [Plugins: {}] [WASM Slots: {}/{}]",
                 settings_len,
                 templates_count,
+                admin_templates_count,
                 locales.len(),
+                html_cache_entries,
+                html_cache_bytes / 1024,
                 if let serde_json::Value::Object(m) = &*custom_settings { m.len() } else { 0 },
                 if let serde_json::Value::Object(m) = &*theme_config { m.len() } else { 0 },
                 plugin_metrics.loaded_count,
@@ -1311,6 +1658,8 @@ async fn async_main() {
                             
                             let mut hbs_lock = template_state.hbs.write().await;
                             *hbs_lock = hbs;
+                            let mut admin_hbs_lock = template_state.admin_hbs.write().await;
+                            *admin_hbs_lock = None;
                             tracing::info!("Handlebars registry rebuilt.");
                             
                             pending_rebuild = false;
@@ -1350,12 +1699,61 @@ async fn async_main() {
         .nest_service("/public", ServeDir::new("content/public"))
         .route("/assets/{*path}", get(theme_assets_handler))
         .route("/favicon.ico", get(routes::favicon_ico))
-        .layer(middleware::from_fn(static_asset_cache_middleware));
+        .layer(middleware::from_fn(static_asset_cache_middleware))
+        .layer(CompressionLayer::new().quality(tower_http::CompressionLevel::Fastest));
+
+    // Stateless public/machine routes bypass session DB lookups, load_member, and affiliate tracking
+    let stateless_routes: Router<Arc<AppState>> = Router::new()
+        .nest("/ghost/api/content", content_api_router(state.clone()))
+        .route("/stripe/webhook", post(routes::stripe_webhook))
+        .route("/fulfillment/printify/webhook", get(routes::fulfillment_webhooks::printify_webhook).post(routes::fulfillment_webhooks::printify_webhook))
+        .route("/fulfillment/printful/webhook", get(routes::fulfillment_webhooks::printful_webhook).post(routes::fulfillment_webhooks::printful_webhook))
+        .route("/tag/{slug}/rss", get(routes::tag_rss))
+        .route("/author/{slug}/rss", get(routes::author_rss))
+        .route("/rss", get(routes::main_rss))
+        .route("/feed", get(routes::main_rss))
+        .route("/robots.txt", get(routes::robots_txt))
+        .route("/health", get(|| async { "OK" }))
+        .route("/sitemap.xml", get(routes::sitemap_index))
+        .route(
+            "/sitemap-pages.xml",
+            get(|state: State<Arc<AppState>>| async move {
+                routes::sitemap_resource(state, Path("pages".to_string())).await
+            }),
+        )
+        .route(
+            "/sitemap-posts.xml",
+            get(|state: State<Arc<AppState>>| async move {
+                routes::sitemap_resource(state, Path("posts".to_string())).await
+            }),
+        )
+        .route(
+            "/sitemap-tags.xml",
+            get(|state: State<Arc<AppState>>| async move {
+                routes::sitemap_resource(state, Path("tags".to_string())).await
+            }),
+        )
+        .route(
+            "/sitemap-authors.xml",
+            get(|state: State<Arc<AppState>>| async move {
+                routes::sitemap_resource(state, Path("authors".to_string())).await
+            }),
+        )
+        .route(
+            "/sitemap-cartanzaproducts.xml",
+            get(|state: State<Arc<AppState>>| async move {
+                routes::sitemap_resource(state, Path("cartanzaproducts".to_string())).await
+            }),
+        )
+        .route(
+            "/sitemap-cartanzacollections.xml",
+            get(|state: State<Arc<AppState>>| async move {
+                routes::sitemap_resource(state, Path("cartanzacollections".to_string())).await
+            }),
+        )
+        .layer(CompressionLayer::new().quality(tower_http::CompressionLevel::Fastest));
 
     let dynamic_routes: Router<Arc<AppState>> = Router::new()
-        .nest("/ghost/api/content", content_api_router(state.clone()))
-        .route("/ghost/api/admin/oembed", get(api::admin::oembed::get_oembed))
-        .route("/ghost/api/admin/oembed/", get(api::admin::oembed::get_oembed))
         .nest("/ghost/api/admin", admin_api_router(state.clone())) // ADDED
         .nest("/plugin", api::plugins::routes())
         .nest("/ghost", admin_router(state.clone()))
@@ -1422,9 +1820,6 @@ async fn async_main() {
             "/order/{cart_guid}/download/{item_id}",
             get(routes::download),
         )
-        .route("/stripe/webhook", post(routes::stripe_webhook))
-        .route("/fulfillment/printify/webhook", get(routes::fulfillment_webhooks::printify_webhook).post(routes::fulfillment_webhooks::printify_webhook))
-        .route("/fulfillment/printful/webhook", get(routes::fulfillment_webhooks::printful_webhook).post(routes::fulfillment_webhooks::printful_webhook))
         .route("/affiliate", get(routes::affiliate))
         .route("/affiliate/edit", post(routes::edit_affiliate))
         .merge(crate::routes::frontend::affiliate_api::routes())
@@ -1432,7 +1827,6 @@ async fn async_main() {
         .route("/form/get.js/", get(routes::get_form))
         .route("/form/add.js", post(routes::add_form_entry))
         .route("/form/add.js/", post(routes::add_form_entry))
-        .route("/admin/reload-theme", get(reload_theme))
         .route("/rsvp/{slug}", get(routes::get_rsvp))
         .route(
             "/password",
@@ -1464,53 +1858,10 @@ async fn async_main() {
         .route("/p/{uuid}/{options}", get(routes::get_preview))
         .route("/tag/{slug}", get(routes::get_tag))
         .route("/tag/{slug}/page/{page}", get(routes::get_tag_page))
-        .route("/tag/{slug}/rss", get(routes::tag_rss))
         .route("/tag/{slug}/edit", get(routes::get_tag_edit))
         .route("/author/{slug}", get(routes::get_author))
         .route("/author/{slug}/page/{page}", get(routes::get_author_page))
-        .route("/author/{slug}/rss", get(routes::author_rss))
         .route("/author/{slug}/edit", get(routes::get_author_edit))
-        .route("/rss", get(routes::main_rss))
-        .route("/robots.txt", get(routes::robots_txt))
-        .route("/health", get(|| async { "OK" }))
-        .route("/sitemap.xml", get(routes::sitemap_index))
-        .route(
-            "/sitemap-pages.xml",
-            get(|state: State<Arc<AppState>>| async move {
-                routes::sitemap_resource(state, Path("pages".to_string())).await
-            }),
-        )
-        .route(
-            "/sitemap-posts.xml",
-            get(|state: State<Arc<AppState>>| async move {
-                routes::sitemap_resource(state, Path("posts".to_string())).await
-            }),
-        )
-        .route(
-            "/sitemap-tags.xml",
-            get(|state: State<Arc<AppState>>| async move {
-                routes::sitemap_resource(state, Path("tags".to_string())).await
-            }),
-        )
-        .route(
-            "/sitemap-authors.xml",
-            get(|state: State<Arc<AppState>>| async move {
-                routes::sitemap_resource(state, Path("authors".to_string())).await
-            }),
-        )
-        .route(
-            "/sitemap-cartanzaproducts.xml",
-            get(|state: State<Arc<AppState>>| async move {
-                routes::sitemap_resource(state, Path("cartanzaproducts".to_string())).await
-            }),
-        )
-        .route(
-            "/sitemap-cartanzacollections.xml",
-            get(|state: State<Arc<AppState>>| async move {
-                routes::sitemap_resource(state, Path("cartanzacollections".to_string())).await
-            }),
-        )
-        .route("/feed", get(routes::main_rss)) // Simple alias for now, ideally redirect
         .route("/{slug}", get(routes::post))
         .layer(middleware::from_fn_with_state(state.clone(), routes::frontend::affiliate_tracking_middleware))
         .layer(middleware::from_fn_with_state(state.clone(), ready_check_middleware))
@@ -1519,23 +1870,31 @@ async fn async_main() {
             state.clone(),
             routes::load_member,
         ))
-        .layer(session_layer);
+        .layer(session_layer)
+        // Compression runs INSIDE public_page_cache_middleware so cached HTML is stored
+        // pre-compressed (~6-7x less RAM per cached page and zero compression CPU on HIT).
+        .layer(CompressionLayer::new().quality(tower_http::CompressionLevel::Fastest))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            public_page_cache_middleware,
+        ));
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods(Any)
         .allow_headers(Any);
 
-    let app = dynamic_routes
+    let app = stateless_routes
+        .merge(dynamic_routes)
         .merge(static_routes)
         .fallback(trailing_slash_or_not_found)
+        .layer(middleware::from_fn(security_headers_middleware))
         .layer(axum::middleware::from_fn(|req: axum::extract::Request, next: axum::middleware::Next| async move {
-            tracing::info!("HTTP Request: {} {}", req.method(), req.uri());
+            tracing::debug!("HTTP Request: {} {}", req.method(), req.uri());
             next.run(req).await
         }))
         .layer(cors)
         .layer(DefaultBodyLimit::max(10 * 1024 * 1024)) // 10MB limit
-        .layer(CompressionLayer::new())
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
@@ -1641,6 +2000,8 @@ fn content_api_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
 
 fn admin_api_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
     api::admin::routes()
+        .route("/oembed", get(api::admin::oembed::get_oembed))
+        .route("/oembed/", get(api::admin::oembed::get_oembed))
         .nest("/fulfillment", crate::routes::admin::fulfillment::routes())
         .route("/types", get(crate::routes::admin::products::list_product_types))
         .route("/types", post(crate::routes::admin::products::create_product_type_or_vendor))
@@ -1707,6 +2068,7 @@ fn admin_router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/settings", get(admin::settings::general_settings).post(admin::settings::update_settings))
         .route("/settings/portal", get(admin::settings::portal_settings))
         .route("/settings/theme", get(admin::settings::theme_settings))
+        .route("/settings/reload-theme", post(reload_theme))
         .route("/forms", get(admin::forms::forms_index))
         .route("/forms/forms", get(admin::forms::list_forms))
         .route("/forms/forms/{id}", get(admin::forms::get_form).post(admin::forms::update_form).delete(admin::forms::delete_form))

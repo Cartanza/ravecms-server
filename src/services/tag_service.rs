@@ -178,7 +178,10 @@ impl TagService {
                     Some(&"updated_at") => "updated_at",
                     _ => "name",
                 };
-                let direction = parts.get(1).map(|s| *s).unwrap_or("asc");
+                let direction = match parts.get(1).map(|s| s.to_lowercase()).as_deref() {
+                    Some("desc") => "DESC",
+                    _ => "ASC",
+                };
                 format!("{} {}", column, direction)
             }
             None => "name ASC".to_string(),

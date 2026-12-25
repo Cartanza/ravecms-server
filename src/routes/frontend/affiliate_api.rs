@@ -16,9 +16,10 @@ use uuid::Uuid;
 use chrono::Utc;
 
 pub fn routes() -> Router<Arc<AppState>> {
+    // Only click tracking is public; affiliate conversions must only be recorded
+    // server-side from verified payment webhooks or authenticated admin endpoints.
     Router::new()
         .route("/cartanzaaffiliates/add_click", post(add_click))
-        .route("/cartanzaaffiliates/add_conversion", post(add_conversion))
 }
 
 fn generate_id() -> String {

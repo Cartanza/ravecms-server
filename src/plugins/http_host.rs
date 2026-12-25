@@ -1,11 +1,47 @@
 use anyhow::{Context, Result};
 use reqwest::Client;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+const MAX_RESPONSE_BYTES: usize = 5 * 1024 * 1024; // 5 MB
 
 /// Response struct returned to the WASM plugin.
 pub struct HttpResponse {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: String,
+}
+
+fn is_blocked_ipv4(ip: Ipv4Addr) -> bool {
+    ip.is_private()
+        || ip.is_loopback()
+        || ip.is_link_local()
+        || ip.is_broadcast()
+        || ip.is_documentation()
+        || ip.is_unspecified()
+        || ip.is_multicast()
+        // Shared Address Space (CGNAT) 100.64.0.0/10
+        || (ip.octets()[0] == 100 && (ip.octets()[1] & 0b1100_0000) == 64)
+}
+
+fn is_blocked_ipv6(ip: Ipv6Addr) -> bool {
+    if let Some(v4) = ip.to_ipv4_mapped() {
+        return is_blocked_ipv4(v4);
+    }
+    let segs = ip.segments();
+    ip.is_loopback()
+        || ip.is_unspecified()
+        || ip.is_multicast()
+        // Unique Local Addresses (fc00::/7)
+        || (segs[0] & 0xfe00) == 0xfc00
+        // Link-Local (fe80::/10)
+        || (segs[0] & 0xffc0) == 0xfe80
+}
+
+fn is_blocked_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => is_blocked_ipv4(v4),
+        IpAddr::V6(v6) => is_blocked_ipv6(v6),
+    }
 }
 
 /// Perform an outbound HTTP request on behalf of a plugin.
@@ -22,18 +58,50 @@ pub async fn http_fetch(
     body: Option<String>,
 ) -> Result<HttpResponse> {
     let parsed_url = url::Url::parse(url_str).context("invalid URL")?;
-    
-    // Security: Block metadata service IPs and loopback
-    if let Some(host) = parsed_url.host_str() {
-        let host_lower = host.to_lowercase();
-        if host_lower == "169.254.169.254" 
-            || host_lower == "metadata.google.internal" 
-            || host_lower == "instance-data"
-            || host_lower == "localhost"
-            || host_lower == "127.0.0.1"
-            || host_lower == "::1"
-        {
-             anyhow::bail!("Access to metadata service or loopback is blocked");
+
+    // Restrict to HTTP(S) schemes
+    if !matches!(parsed_url.scheme(), "http" | "https") {
+        anyhow::bail!("Only http and https schemes are permitted");
+    }
+
+    let host = parsed_url
+        .host_str()
+        .context("URL must contain a host")?;
+    let host_clean = host.trim_matches(|c| c == '[' || c == ']').to_lowercase();
+
+    if host_clean == "localhost"
+        || host_clean == "metadata.google.internal"
+        || host_clean == "instance-data"
+        || host_clean.ends_with(".local")
+        || host_clean.ends_with(".internal")
+    {
+        anyhow::bail!("Access to internal or metadata host '{}' is blocked", host_clean);
+    }
+
+    // If host is an IP literal, validate immediately
+    if let Ok(ip) = host_clean.parse::<IpAddr>() {
+        if is_blocked_ip(ip) {
+            anyhow::bail!("Access to private, loopback, or link-local IP '{}' is blocked", ip);
+        }
+    } else {
+        // Resolve DNS and validate all returned IP addresses before connecting
+        let port = parsed_url.port_or_known_default().unwrap_or(80);
+        let addrs = tokio::net::lookup_host((host_clean.as_str(), port))
+            .await
+            .with_context(|| format!("DNS lookup failed for '{}'", host_clean))?;
+        let mut resolved_any = false;
+        for addr in addrs {
+            resolved_any = true;
+            if is_blocked_ip(addr.ip()) {
+                anyhow::bail!(
+                    "Host '{}' resolved to blocked IP '{}'",
+                    host_clean,
+                    addr.ip()
+                );
+            }
+        }
+        if !resolved_any {
+            anyhow::bail!("Host '{}' did not resolve to any IP address", host_clean);
         }
     }
 
@@ -50,7 +118,7 @@ pub async fn http_fetch(
         req = req.body(b);
     }
 
-    let resp = req.send().await.with_context(|| format!("http_fetch to {}", url_str))?;
+    let mut resp = req.send().await.with_context(|| format!("http_fetch to {}", url_str))?;
 
     let status = resp.status().as_u16();
 
@@ -65,7 +133,15 @@ pub async fn http_fetch(
         })
         .collect();
 
-    let resp_body = resp.text().await.context("reading http_fetch response body")?;
+    // Stream response body with an explicit byte cap to prevent OOM
+    let mut buf = Vec::new();
+    while let Some(chunk) = resp.chunk().await.context("reading http_fetch response chunk")? {
+        if buf.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
+            anyhow::bail!("http_fetch response exceeded {} byte limit", MAX_RESPONSE_BYTES);
+        }
+        buf.extend_from_slice(&chunk);
+    }
+    let resp_body = String::from_utf8_lossy(&buf).into_owned();
 
     Ok(HttpResponse {
         status,

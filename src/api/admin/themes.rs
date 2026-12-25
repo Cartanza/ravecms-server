@@ -232,6 +232,12 @@ async fn destroy_theme(
 }
 
 async fn download_theme(Path(name): Path<String>) -> impl IntoResponse {
+    if name.is_empty()
+        || name.len() > 100
+        || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Invalid theme name"}] }))).into_response();
+    }
     let storage = ThemeStorage::new();
     match storage.zip(&name).await {
         Ok(zip_bytes) => {
@@ -271,14 +277,48 @@ async fn upload_theme_image(
         return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "No file uploaded"}] }))).into_response();
     }
 
-    // Security check: prevent path traversal
-    if target_dir.contains("..") {
+    // Security check: prevent path traversal in target_dir
+    let target_rel = std::path::Path::new(&target_dir);
+    if target_dir.contains('\0')
+        || target_rel.is_absolute()
+        || target_rel.components().any(|c| {
+            matches!(
+                c,
+                std::path::Component::ParentDir
+                    | std::path::Component::RootDir
+                    | std::path::Component::Prefix(_)
+            )
+        })
+    {
         return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Invalid directory path"}] }))).into_response();
+    }
+
+    // Extract safe basename and enforce allowed raster image extensions (prevent traversal & stored XSS)
+    let safe_file_name = match std::path::Path::new(&file_name).file_name().and_then(|s| s.to_str()) {
+        Some(n) if !n.is_empty() && !n.contains("..") && !n.contains('/') && !n.contains('\\') && !n.contains('\0') => {
+            n.to_string()
+        }
+        _ => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Invalid file name"}] }))).into_response();
+        }
+    };
+
+    let ext = std::path::Path::new(&safe_file_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_lowercase())
+        .unwrap_or_default();
+    if !matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "gif" | "webp" | "ico" | "avif") {
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Json(json!({ "errors": [{"message": "Unsupported image file extension"}] })),
+        )
+            .into_response();
     }
 
     if target_dir == "content/images" {
         // Save using standard image storage (with resizing and YYYY/MM path layout)
-        match state.image_storage.save_with_processing(&file_name, &file_data, 2000).await {
+        match state.image_storage.save_with_processing(&safe_file_name, &file_data, 2000).await {
             Ok(save_result) => {
                 Json(json!({
                     "url": save_result.url,
@@ -287,22 +327,37 @@ async fn upload_theme_image(
             }
             Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("{}", e)}] }))).into_response(),
         }
-    } else if target_dir.starts_with("content/images") {
-        // Directly upload to target_dir
-        let disk_path = std::path::PathBuf::from(".").join(&target_dir);
+    } else if target_dir.starts_with("content/images/") {
+        // Directly upload to target_dir after verifying canonical containment inside content/images
+        let images_root = std::path::PathBuf::from("./content/images");
+        if let Err(e) = tokio::fs::create_dir_all(&images_root).await {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("Failed to prepare images root: {}", e)}] }))).into_response();
+        }
+        let disk_path = std::path::PathBuf::from(".").join(target_rel);
         if let Err(e) = tokio::fs::create_dir_all(&disk_path).await {
             return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("Failed to create directories: {}", e)}] }))).into_response();
         }
-        
-        let file_path = disk_path.join(&file_name);
+        let canon_root = match std::fs::canonicalize(&images_root) {
+            Ok(p) => p,
+            Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": "Storage path error"}] }))).into_response(),
+        };
+        let canon_dir = match std::fs::canonicalize(&disk_path) {
+            Ok(p) => p,
+            Err(_) => return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Invalid directory path"}] }))).into_response(),
+        };
+        if !canon_dir.starts_with(&canon_root) {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Directory escapes content/images"}] }))).into_response();
+        }
+
+        let file_path = canon_dir.join(&safe_file_name);
         if let Err(e) = tokio::fs::write(&file_path, &file_data).await {
             return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": format!("Failed to write file: {}", e)}] }))).into_response();
         }
 
-        let url = format!("{}/{}/{}", state.image_storage.get_site_url(), target_dir, file_name);
+        let url = format!("{}/{}/{}", state.image_storage.get_site_url(), target_dir.trim_end_matches('/'), safe_file_name);
         Json(json!({
             "url": url,
-            "path": format!("{}/{}", target_dir, file_name),
+            "path": format!("{}/{}", target_dir.trim_end_matches('/'), safe_file_name),
         })).into_response()
     } else {
         (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "Uploads only supported inside content/images"}] }))).into_response()

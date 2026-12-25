@@ -79,21 +79,30 @@ impl StatsService {
     }
 
     pub async fn get_member_counts(&self) -> Result<Value, sqlx::Error> {
-        let free_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM members WHERE status = 'free'")
-            .fetch_one(&self.db)
-            .await?;
+        let rows: Vec<(String, i64)> =
+            sqlx::query_as("SELECT status, COUNT(*) FROM members GROUP BY status")
+                .fetch_all(&self.db)
+                .await?;
 
-        let paid_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM members WHERE status = 'paid'")
-            .fetch_one(&self.db)
-            .await?;
+        let mut free_count = 0i64;
+        let mut paid_count = 0i64;
+        let mut comped_count = 0i64;
+        for (status, cnt) in rows {
+            match status.as_str() {
+                "free" => free_count = cnt,
+                "paid" => paid_count = cnt,
+                "comped" => comped_count = cnt,
+                _ => {}
+            }
+        }
 
         let now = Utc::now().naive_utc().date();
         let stats = vec![
             MemberStats {
                 date: now.to_string(),
-                free: free_count.0,
-                paid: paid_count.0,
-                comped: 0,
+                free: free_count,
+                paid: paid_count,
+                comped: comped_count,
             }
         ];
 
@@ -101,60 +110,71 @@ impl StatsService {
             "stats": stats,
             "meta": {
                 "totals": {
-                    "free": free_count.0,
-                    "paid": paid_count.0,
-                    "comped": 0
+                    "free": free_count,
+                    "paid": paid_count,
+                    "comped": comped_count
                 }
             }
         }))
     }
 
     pub async fn get_customer_counts(&self) -> Result<Value, sqlx::Error> {
-        let total: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM cartanza_customers")
-            .fetch_one(&self.db)
-            .await?;
-            
-        let member_customers: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM cartanza_customers WHERE status = 'active'")
-            .fetch_one(&self.db)
-            .await?;
-            
-        let guest_customers: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM cartanza_customers WHERE status = 'guest'")
-            .fetch_one(&self.db)
-            .await?;
+        let rows: Vec<(Option<String>, i64)> =
+            sqlx::query_as("SELECT status, COUNT(*) FROM cartanza_customers GROUP BY status")
+                .fetch_all(&self.db)
+                .await?;
+
+        let mut total = 0i64;
+        let mut member_customers = 0i64;
+        let mut guest_customers = 0i64;
+        for (status, cnt) in rows {
+            total += cnt;
+            match status.as_deref() {
+                Some("active") => member_customers = cnt,
+                Some("guest") => guest_customers = cnt,
+                _ => {}
+            }
+        }
 
         Ok(json!({
-            "count": total.0,
+            "count": total,
             "meta": {
                 "totals": {
-                    "member": member_customers.0,
-                    "guest": guest_customers.0
+                    "member": member_customers,
+                    "guest": guest_customers
                 }
             }
         }))
     }
 
     pub async fn get_order_counts(&self) -> Result<Value, sqlx::Error> {
-        let created: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM cartanza_orders WHERE financial_status = 'created'")
-            .fetch_one(&self.db)
-            .await?;
+        let rows: Vec<(Option<String>, i64)> = sqlx::query_as(
+            "SELECT financial_status, COUNT(*) FROM cartanza_orders GROUP BY financial_status",
+        )
+        .fetch_all(&self.db)
+        .await?;
 
-        let succeeded: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM cartanza_orders WHERE financial_status = 'succeeded'")
-            .fetch_one(&self.db)
-            .await?;
+        let mut created = 0i64;
+        let mut succeeded = 0i64;
+        let mut failed = 0i64;
+        for (status, cnt) in rows {
+            match status.as_deref() {
+                Some("created") => created = cnt,
+                Some("succeeded") => succeeded = cnt,
+                Some("payment_failed") => failed = cnt,
+                _ => {}
+            }
+        }
 
-        let failed: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM cartanza_orders WHERE financial_status = 'payment_failed'")
-            .fetch_one(&self.db)
-            .await?;
-
-        let total = created.0 + succeeded.0 + failed.0; 
+        let total = created + succeeded + failed;
 
         Ok(json!({
             "count": total,
             "meta": {
                 "totals": {
-                    "succeeded": succeeded.0,
-                    "failed": failed.0, 
-                    "created": created.0 
+                    "succeeded": succeeded,
+                    "failed": failed,
+                    "created": created
                 }
             }
         }))

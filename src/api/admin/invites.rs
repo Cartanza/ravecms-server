@@ -143,9 +143,33 @@ async fn add_invite(
         return (axum::http::StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "errors": [{"message": "A user with that email address was already invited."}] }))).into_response();
     }
 
-    // Default role_id to Contributor if not specified
+    // Default role_id to Contributor if not specified, and block inviting the Owner role
     let role_id = match invite_data.get_role_id() {
-        Some(rid) => rid.to_string(),
+        Some(rid) => {
+            let role_name: Option<String> = sqlx::query_scalar("SELECT name FROM roles WHERE id = ?")
+                .bind(rid)
+                .fetch_optional(&state.db)
+                .await
+                .ok()
+                .flatten();
+            match role_name.as_deref() {
+                Some("Owner") => {
+                    return (
+                        axum::http::StatusCode::FORBIDDEN,
+                        Json(json!({ "errors": [{"message": "Cannot invite a user with the Owner role."}] })),
+                    )
+                        .into_response();
+                }
+                Some(_) => rid.to_string(),
+                None => {
+                    return (
+                        axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                        Json(json!({ "errors": [{"message": "Invalid role specified."}] })),
+                    )
+                        .into_response();
+                }
+            }
+        }
         None => {
             // Look up Contributor role by name
             let role = sqlx::query!("SELECT id FROM roles WHERE name = 'Contributor'")

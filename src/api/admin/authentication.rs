@@ -233,6 +233,19 @@ async fn setup(
     State(state): State<Arc<AppState>>,
     Json(payload): Json<SetupPayload>,
 ) -> impl IntoResponse {
+    // Reject setup if any user already exists
+    let existing_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
+        .fetch_one(&state.db)
+        .await
+        .unwrap_or((1,));
+    if existing_count.0 > 0 {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "errors": [{"message": "Setup has already been completed"}] })),
+        )
+            .into_response();
+    }
+
     if payload.setup.is_empty() {
         return (StatusCode::BAD_REQUEST, Json(json!({ "errors": [{"message": "No data provided"}] }))).into_response();
     }
@@ -397,6 +410,25 @@ async fn accept_invitation(
         Ok(Some(inv)) => inv,
         _ => return (StatusCode::NOT_FOUND, Json(json!({ "errors": [{"message": "Invitation not found."}] }))).into_response(),
     };
+
+    // Constant-time verification of the submitted invite token against the stored token
+    let token_matches = {
+        let ct_eq = |a: &[u8], b: &[u8]| -> bool {
+            if a.len() != b.len() {
+                return false;
+            }
+            let mut diff = 0u8;
+            for (x, y) in a.iter().zip(b.iter()) {
+                diff |= x ^ y;
+            }
+            diff == 0
+        };
+        ct_eq(invite.token.as_bytes(), data.token.as_bytes())
+            || ct_eq(invite.token.as_bytes(), decoded_url.as_bytes())
+    };
+    if !token_matches {
+        return (StatusCode::FORBIDDEN, Json(json!({ "errors": [{"message": "Invalid invitation token."}] }))).into_response();
+    }
 
     // Check expiry
     let now_ms = Utc::now().timestamp_millis();

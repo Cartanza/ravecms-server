@@ -28,19 +28,28 @@ fn generate_rss_xml(
     link: &str,
     posts: Vec<PostEntry>,
 ) -> String {
+    let escape_cdata = |s: &str| s.replace("]]>", "]]]]><![CDATA[>");
+    let escape_xml = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&apos;")
+    };
+
     let mut rss = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     rss.push_str("<rss xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" xmlns:atom=\"http://www.w3.org/2005/Atom\" version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\">\n");
     rss.push_str("<channel>\n");
 
-    rss.push_str(&format!("<title><![CDATA[{}]]></title>\n", title));
+    rss.push_str(&format!("<title><![CDATA[{}]]></title>\n", escape_cdata(title)));
     rss.push_str(&format!(
         "<description><![CDATA[{}]]></description>\n",
-        description
+        escape_cdata(description)
     ));
-    rss.push_str(&format!("<link>{}</link>\n", link));
+    rss.push_str(&format!("<link>{}</link>\n", escape_xml(link)));
     rss.push_str(&format!(
         "<atom:link href=\"{}/rss/\" rel=\"self\" type=\"application/rss+xml\" />\n",
-        site_url.trim_end_matches('/')
+        escape_xml(site_url.trim_end_matches('/'))
     )); // Approximate self link
     rss.push_str("<generator>Ghost 5.82</generator>\n");
     rss.push_str("<lastBuildDate>");
@@ -53,13 +62,13 @@ fn generate_rss_xml(
             (&post.slug, &post.title, post.published_at)
         {
             rss.push_str("<item>\n");
-            rss.push_str(&format!("<title><![CDATA[{}]]></title>\n", post_title));
+            rss.push_str(&format!("<title><![CDATA[{}]]></title>\n", escape_cdata(post_title)));
 
             // Description is usually excerpt
             if let Some(excerpt) = &post.custom_excerpt.or(post.excerpt.clone()) {
                 rss.push_str(&format!(
                     "<description><![CDATA[{}]]></description>\n",
-                    excerpt
+                    escape_cdata(excerpt)
                 ));
             } else if let Some(_html) = &post.html {
                 // Truncating HTML for description is hard without a library, maybe just use empty or simple strip
@@ -68,13 +77,13 @@ fn generate_rss_xml(
 
             rss.push_str(&format!(
                 "<link>{}/{}</link>\n",
-                site_url.trim_end_matches('/'),
-                post_slug
+                escape_xml(site_url.trim_end_matches('/')),
+                escape_xml(post_slug)
             ));
             rss.push_str(&format!(
                 "<guid isPermaLink=\"false\">{}/{}</guid>\n",
-                site_url.trim_end_matches('/'),
-                post.uuid
+                escape_xml(site_url.trim_end_matches('/')),
+                escape_xml(&post.uuid)
             )); // UUID as guid often used in Ghost
             rss.push_str(&format!(
                 "<pubDate>{}</pubDate>\n",
@@ -84,7 +93,7 @@ fn generate_rss_xml(
             if let Some(html) = &post.html {
                 rss.push_str(&format!(
                     "<content:encoded><![CDATA[{}]]></content:encoded>\n",
-                    html
+                    escape_cdata(html)
                 ));
             }
 
@@ -101,17 +110,39 @@ fn generate_rss_xml(
     rss
 }
 
+static MAIN_RSS_CACHE: std::sync::LazyLock<
+    tokio::sync::RwLock<Option<(std::time::Instant, axum::body::Bytes)>>,
+> = std::sync::LazyLock::new(|| tokio::sync::RwLock::new(None));
+const RSS_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(300);
+const RSS_CACHE_MAX_BYTES: usize = 512 * 1024;
+
+pub async fn sweep_expired_cache() {
+    let mut guard = MAIN_RSS_CACHE.write().await;
+    if let Some((ts, _)) = guard.as_ref() {
+        if ts.elapsed() >= RSS_CACHE_TTL {
+            *guard = None;
+        }
+    }
+}
+
 pub async fn main_rss(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let site_url = if let Ok(url) = std::env::var("GHOST_URL") {
-        url
-    } else {
-        state
-            .settings
-            .get_string("url")
-            .await
-            .unwrap_or(Some("http://localhost:3000".to_string()))
-            .unwrap_or("http://localhost:3000".to_string())
-    };
+    // Fast path: serve cached main RSS feed within 5-minute TTL (zero-copy Bytes clone)
+    {
+        let guard = MAIN_RSS_CACHE.read().await;
+        if let Some((ts, ref cached_xml)) = *guard {
+            if ts.elapsed() < RSS_CACHE_TTL {
+                return (
+                    [
+                        (header::CONTENT_TYPE, "application/rss+xml; charset=UTF-8"),
+                        (header::CACHE_CONTROL, "public, max-age=300, stale-while-revalidate=600"),
+                    ],
+                    cached_xml.clone(),
+                );
+            }
+        }
+    }
+
+    let site_url = crate::helpers::get_site_url();
     let site_title = state
         .settings
         .get_string("title")
@@ -127,10 +158,24 @@ pub async fn main_rss(State(state): State<Arc<AppState>>) -> impl IntoResponse {
 
     let posts = fetch_rss_posts(&state, None, None).await;
 
-    let xml = generate_rss_xml(&site_url, &site_title, &site_description, &site_url, posts);
+    let xml = axum::body::Bytes::from(generate_rss_xml(
+        &site_url,
+        &site_title,
+        &site_description,
+        &site_url,
+        posts,
+    ));
+
+    if xml.len() <= RSS_CACHE_MAX_BYTES {
+        let mut guard = MAIN_RSS_CACHE.write().await;
+        *guard = Some((std::time::Instant::now(), xml.clone()));
+    }
 
     (
-        [(header::CONTENT_TYPE, "application/rss+xml; charset=UTF-8")],
+        [
+            (header::CONTENT_TYPE, "application/rss+xml; charset=UTF-8"),
+            (header::CACHE_CONTROL, "public, max-age=300, stale-while-revalidate=600"),
+        ],
         xml,
     )
 }

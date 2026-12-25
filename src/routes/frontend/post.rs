@@ -101,22 +101,14 @@ pub async fn post(
             let current_post_id = post.id.clone();
             let current_published_at = post.published_at;
 
-            let prev_post = if let Some(published_at) = current_published_at {
-                post_service
-                    .get_prev_post(&current_post_id, published_at)
-                    .await
-                    .unwrap_or(None)
+            let (prev_post, next_post) = if let Some(published_at) = current_published_at {
+                let (prev_res, next_res) = tokio::join!(
+                    post_service.get_prev_post(&current_post_id, published_at),
+                    post_service.get_next_post(&current_post_id, published_at)
+                );
+                (prev_res.unwrap_or(None), next_res.unwrap_or(None))
             } else {
-                None
-            };
-
-            let next_post = if let Some(published_at) = current_published_at {
-                post_service
-                    .get_next_post(&current_post_id, published_at)
-                    .await
-                    .unwrap_or(None)
-            } else {
-                None
+                (None, None)
             };
 
             // 1. Determine the base context and default template

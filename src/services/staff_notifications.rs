@@ -59,6 +59,22 @@ async fn get_site_data(state: &AppState) -> SiteData {
 
 /// Find users who should receive this notification type
 async fn get_notification_recipients(state: &AppState, flag: &str) -> Vec<User> {
+    // Allowlist valid notification flag columns to prevent SQL identifier injection
+    let column = match flag {
+        "comment_notifications" => "comment_notifications",
+        "free_member_signup_notification" => "free_member_signup_notification",
+        "paid_subscription_started_notification" => "paid_subscription_started_notification",
+        "paid_subscription_canceled_notification" => "paid_subscription_canceled_notification",
+        "mention_notifications" => "mention_notifications",
+        "recommendation_notifications" => "recommendation_notifications",
+        "milestone_notifications" => "milestone_notifications",
+        "donation_notifications" => "donation_notifications",
+        _ => {
+            tracing::warn!("Rejected unknown staff notification flag '{}'", flag);
+            return Vec::new();
+        }
+    };
+
     let query = format!(
         "SELECT u.* FROM users u
          JOIN roles_users ru ON u.id = ru.user_id
@@ -66,7 +82,7 @@ async fn get_notification_recipients(state: &AppState, flag: &str) -> Vec<User> 
          WHERE r.name IN ('Owner', 'Administrator')
          AND u.status = 'active'
          AND u.{} = 1",
-        flag
+        column
     );
 
     sqlx::query_as::<_, User>(&query)

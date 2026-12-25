@@ -9,6 +9,7 @@ use std::sync::Arc;
 use tokio_cron::Scheduler;
 use tokio_cron::Job;
 use chrono::Local;
+use rand::Rng;
 use serde_json;
 
 use crate::models::AppState;
@@ -18,8 +19,32 @@ use crate::services::newsletter_service::NewsletterService;
 pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
     let mut scheduler = Scheduler::local();
 
+    // Per-container random jitter prevents thundering-herd DB spikes when running
+    // hundreds of containers against a shared MySQL cluster.
+    let mut rng = rand::thread_rng();
+    let every_5m_cron = {
+        let sec: u8 = rng.gen_range(0..60);
+        let offset: u8 = rng.gen_range(0..5);
+        let mins: String = (0..12)
+            .map(|i| (offset + i * 5).to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        format!("{} {} * * * *", sec, mins)
+    };
+    let every_5m_analytics_cron = {
+        let sec: u8 = rng.gen_range(0..60);
+        let offset: u8 = rng.gen_range(0..5);
+        let mins: String = (0..12)
+            .map(|i| (offset + i * 5).to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        format!("{} {} * * * *", sec, mins)
+    };
+    let hourly_cron = format!("{} {} * * * *", rng.gen_range(0..60), rng.gen_range(0..60));
+    let mut daily_cron = || format!("{} {} 0 * * *", rng.gen_range(0..60), rng.gen_range(0..60));
+
     let state_clean_tokens = state.clone();
-    let job1 = Job::new("0 0 0 * * *", move || {
+    let job1 = Job::new(&daily_cron(), move || {
         let s = state_clean_tokens.clone();
         async move {
             tracing::info!("Running clean-tokens job");
@@ -31,7 +56,7 @@ pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
     scheduler.add(job1);
 
     let state_clean_comped = state.clone();
-    let job2 = Job::new("0 0 0 * * *", move || {
+    let job2 = Job::new(&daily_cron(), move || {
         let s = state_clean_comped.clone();
         async move {
             tracing::info!("Running clean-expired-comped job");
@@ -43,7 +68,7 @@ pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
     scheduler.add(job2);
 
     let state_post_scheduling = state.clone();
-    let job3 = Job::new("0 */5 * * * *", move || {
+    let job3 = Job::new(&every_5m_cron, move || {
         let s = state_post_scheduling.clone();
         async move {
             tracing::debug!("Running post-scheduling job");
@@ -55,7 +80,7 @@ pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
     scheduler.add(job3);
 
     let state_mentions = state.clone();
-    let job4 = Job::new("0 0 * * * *", move || {
+    let job4 = Job::new(&hourly_cron, move || {
         let s = state_mentions.clone();
         async move {
             tracing::info!("Running mentions-email-report job");
@@ -68,7 +93,7 @@ pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
 
     // Task 9: update-check - Check for Ghost updates (daily)
     let state_update_check = state.clone();
-    let job5 = Job::new("0 0 0 * * *", move || {
+    let job5 = Job::new(&daily_cron(), move || {
         let s = state_update_check.clone();
         async move {
             tracing::info!("Running update-check job");
@@ -81,7 +106,7 @@ pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
 
     // Task 10: email-analytics-fetch-latest - Fetch email analytics from Mailgun (every 5 min)
     let state_email_analytics = state.clone();
-    let job6 = Job::new("0 */5 * * * *", move || {
+    let job6 = Job::new(&every_5m_analytics_cron, move || {
         let s = state_email_analytics.clone();
         async move {
             tracing::debug!("Running email-analytics-fetch-latest job");
@@ -94,7 +119,7 @@ pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
 
     // Task 11: email-event-reminders - Send event reminders (daily)
     let state_event_reminders = state.clone();
-    let job7 = Job::new("0 0 0 * * *", move || {
+    let job7 = Job::new(&daily_cron(), move || {
         let s = state_event_reminders.clone();
         async move {
             tracing::info!("Running email-event-reminders job");
@@ -107,7 +132,7 @@ pub fn create_scheduler(state: Arc<AppState>) -> Scheduler<Local> {
 
     // Task 12: milestone-check - Check for milestone notifications (daily with random delay)
     let state_milestones = state.clone();
-    let job8 = Job::new("0 0 0 * * *", move || {
+    let job8 = Job::new(&daily_cron(), move || {
         let s = state_milestones.clone();
         async move {
             tracing::info!("Running milestone-check job");
@@ -162,22 +187,27 @@ async fn clean_expired_comped(state: &AppState) -> Result<(), Box<dyn std::error
     let member_ids: Vec<String> = expired_rows.iter().map(|r| r.member_id.clone()).collect();
     let row_ids: Vec<String> = expired_rows.iter().map(|r| r.id.clone()).collect();
 
-    // Delete expired comped rows
-    let _deleted = sqlx::query(
-        "DELETE FROM members_products WHERE id IN (?)"
-    )
-    .bind(row_ids.join(","))
-    .execute(&state.db)
-    .await;
+    // Delete expired comped rows (properly parameterized IN clause)
+    let row_placeholders = vec!["?"; row_ids.len()].join(",");
+    let del_sql = format!("DELETE FROM members_products WHERE id IN ({})", row_placeholders);
+    let mut del_q = sqlx::query(&del_sql);
+    for id in &row_ids {
+        del_q = del_q.bind(id);
+    }
+    let _deleted = del_q.execute(&state.db).await;
 
     // Update members from 'comped' to 'free' status
     if !member_ids.is_empty() {
-        let _ = sqlx::query(
-            "UPDATE members SET status = 'free' WHERE id IN (?) AND status = 'comped'"
-        )
-        .bind(member_ids.join(","))
-        .execute(&state.db)
-        .await;
+        let mem_placeholders = vec!["?"; member_ids.len()].join(",");
+        let upd_sql = format!(
+            "UPDATE members SET status = 'free' WHERE id IN ({}) AND status = 'comped'",
+            mem_placeholders
+        );
+        let mut upd_q = sqlx::query(&upd_sql);
+        for mid in &member_ids {
+            upd_q = upd_q.bind(mid);
+        }
+        let _ = upd_q.execute(&state.db).await;
     }
 
     tracing::info!("Cleaned {} expired comped subscriptions", expired_rows.len());
@@ -208,14 +238,13 @@ async fn publish_scheduled_posts(state: Arc<AppState>) -> Result<(), Box<dyn std
     }
 
     let ids: Vec<String> = posts_to_publish.iter().map(|(id, _)| id.clone()).collect();
-    let placeholders: String = ids.iter().enumerate().map(|(_i, _)| "?".to_string()).collect::<Vec<_>>().join(",");
-    
-    let result = sqlx::query(&format!(
-        "UPDATE posts SET status = 'published' WHERE id IN ({})",
-        placeholders
-    ))
-    .execute(&state.db)
-    .await;
+    let placeholders = vec!["?"; ids.len()].join(",");
+    let upd_sql = format!("UPDATE posts SET status = 'published' WHERE id IN ({})", placeholders);
+    let mut upd_q = sqlx::query(&upd_sql);
+    for id in &ids {
+        upd_q = upd_q.bind(id);
+    }
+    let result = upd_q.execute(&state.db).await;
 
     match result {
         Ok(query_result) => {

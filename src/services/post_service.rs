@@ -233,24 +233,27 @@ pub fn parse_filter(filter: &str) -> Vec<FilterClause> {
     clauses
 }
 
-pub fn build_filter_clause(filters: &[FilterClause]) -> String {
+pub fn build_filter_clause(filters: &[FilterClause]) -> (String, Vec<String>) {
     let mut conditions = Vec::new();
-    
+    let mut binds = Vec::new();
+
     for filter in filters {
         match filter.field.as_str() {
             "id" => {
                 if filter.operator == "!=" {
-                    conditions.push(format!("p.id != '{}'", filter.value));
+                    conditions.push("p.id != ?".to_string());
                 } else {
-                    conditions.push(format!("p.id = '{}'", filter.value));
+                    conditions.push("p.id = ?".to_string());
                 }
+                binds.push(filter.value.clone());
             }
             "slug" => {
                 if filter.operator == "!=" {
-                    conditions.push(format!("p.slug != '{}'", filter.value));
+                    conditions.push("p.slug != ?".to_string());
                 } else {
-                    conditions.push(format!("p.slug = '{}'", filter.value));
+                    conditions.push("p.slug = ?".to_string());
                 }
+                binds.push(filter.value.clone());
             }
             "tags" => {
                 let tag_values: Vec<&str> = filter.value
@@ -259,33 +262,39 @@ pub fn build_filter_clause(filters: &[FilterClause]) -> String {
                     .map(|s| s.trim())
                     .filter(|s| !s.is_empty())
                     .collect();
-                
+
                 if !tag_values.is_empty() {
-                    let tag_conditions: Vec<String> = tag_values.iter().map(|t| {
-                        format!("EXISTS (SELECT 1 FROM posts_tags pt INNER JOIN tags t ON pt.tag_id = t.id WHERE pt.post_id = p.id AND t.slug = '{}')", t)
-                    }).collect();
+                    let mut tag_conditions = Vec::with_capacity(tag_values.len());
+                    for t in tag_values {
+                        tag_conditions.push(
+                            "EXISTS (SELECT 1 FROM posts_tags pt INNER JOIN tags t ON pt.tag_id = t.id WHERE pt.post_id = p.id AND t.slug = ?)".to_string(),
+                        );
+                        binds.push(t.to_string());
+                    }
                     conditions.push(format!("({})", tag_conditions.join(" AND ")));
                 }
             }
             "author" | "authors" => {
-                conditions.push(format!(
-                    "EXISTS (SELECT 1 FROM posts_authors pa INNER JOIN users u ON pa.author_id = u.id WHERE pa.post_id = p.id AND u.slug = '{}')",
-                    filter.value
-                ));
+                conditions.push(
+                    "EXISTS (SELECT 1 FROM posts_authors pa INNER JOIN users u ON pa.author_id = u.id WHERE pa.post_id = p.id AND u.slug = ?)".to_string(),
+                );
+                binds.push(filter.value.clone());
             }
             "status" => {
                 if filter.operator == "!=" {
-                    conditions.push(format!("p.status != '{}'", filter.value));
+                    conditions.push("p.status != ?".to_string());
                 } else {
-                    conditions.push(format!("p.status = '{}'", filter.value));
+                    conditions.push("p.status = ?".to_string());
                 }
+                binds.push(filter.value.clone());
             }
             "visibility" => {
                 if filter.operator == "!=" {
-                    conditions.push(format!("p.visibility != '{}'", filter.value));
+                    conditions.push("p.visibility != ?".to_string());
                 } else {
-                    conditions.push(format!("p.visibility = '{}'", filter.value));
+                    conditions.push("p.visibility = ?".to_string());
                 }
+                binds.push(filter.value.clone());
             }
             "featured" => {
                 let featured = if filter.value == "true" || filter.value == "1" { "1" } else { "0" };
@@ -297,31 +306,35 @@ pub fn build_filter_clause(filters: &[FilterClause]) -> String {
             }
             "type" => {
                 if filter.operator == "!=" {
-                    conditions.push(format!("p.type != '{}'", filter.value));
+                    conditions.push("p.type != ?".to_string());
                 } else {
-                    conditions.push(format!("p.type = '{}'", filter.value));
+                    conditions.push("p.type = ?".to_string());
                 }
+                binds.push(filter.value.clone());
             }
             "title" => {
                 if filter.value.starts_with("~") {
                     let search_term = filter.value.trim_start_matches('~').trim_matches('\'');
-                    conditions.push(format!("p.title LIKE '%{}%'", search_term.replace('\'', "''")));
+                    let escaped = search_term.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+                    conditions.push("p.title LIKE ?".to_string());
+                    binds.push(format!("%{}%", escaped));
                 } else {
                     if filter.operator == "!=" {
-                        conditions.push(format!("p.title != '{}'", filter.value.replace('\'', "''")));
+                        conditions.push("p.title != ?".to_string());
                     } else {
-                        conditions.push(format!("p.title = '{}'", filter.value.replace('\'', "''")));
+                        conditions.push("p.title = ?".to_string());
                     }
+                    binds.push(filter.value.clone());
                 }
             }
             _ => {}
         }
     }
-    
+
     if conditions.is_empty() {
-        String::new()
+        (String::new(), binds)
     } else {
-        format!(" AND {}", conditions.join(" AND "))
+        (format!(" AND {}", conditions.join(" AND ")), binds)
     }
 }
 
@@ -335,35 +348,38 @@ impl PostService {
     }
 
     pub async fn get_posts_admin(&self, limit: u32, offset: u32, filter: Option<&str>) -> Result<(Vec<Post>, u32), sqlx::Error> {
+        let (filter_clause, filter_binds) = filter
+            .map(|f| {
+                let parsed = parse_filter(f);
+                build_filter_clause(&parsed)
+            })
+            .unwrap_or_default();
+
         // Build query
-        let mut query = "SELECT p.id, p.uuid, p.title, p.slug, p.html, p.comment_id, p.feature_image, p.featured, p.type, p.status, p.locale, p.visibility, p.email_recipient_filter, p.created_at, p.created_by, p.updated_at, p.updated_by, p.published_at, p.published_by, p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot, p.custom_template, p.canonical_url, p.newsletter_id, p.show_title_and_feature_image, p.plaintext, p.lexical, pm.feature_image_alt, pm.feature_image_caption FROM posts p LEFT JOIN posts_meta pm ON p.id = pm.post_id WHERE p.type = 'post'".to_string();
+        let query = format!(
+            "SELECT p.id, p.uuid, p.title, p.slug, p.html, p.comment_id, p.feature_image, p.featured, p.type, p.status, p.locale, p.visibility, p.email_recipient_filter, p.created_at, p.created_by, p.updated_at, p.updated_by, p.published_at, p.published_by, p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot, p.custom_template, p.canonical_url, p.newsletter_id, p.show_title_and_feature_image, p.plaintext, p.lexical, pm.feature_image_alt, pm.feature_image_caption FROM posts p LEFT JOIN posts_meta pm ON p.id = pm.post_id WHERE p.type = 'post'{} ORDER BY p.created_at DESC LIMIT ? OFFSET ?",
+            filter_clause
+        );
 
-        // Handle filter
-        if let Some(f) = filter {
-            let parsed = parse_filter(f);
-            query.push_str(&build_filter_clause(&parsed));
+        let mut q = sqlx::query_as::<_, Post>(&query);
+        for b in &filter_binds {
+            q = q.bind(b);
         }
+        let posts = q.bind(limit).bind(offset).fetch_all(&self.db).await?;
 
-        query.push_str(" ORDER BY p.created_at DESC");
-        query.push_str(&format!(" LIMIT {} OFFSET {}", limit, offset));
-
-        let posts = sqlx::query_as::<_, Post>(&query)
-            .fetch_all(&self.db)
-            .await?;
-
-        let mut count_query = "SELECT COUNT(*) as count FROM posts p WHERE p.type = 'post'".to_string();
-        if let Some(f) = filter {
-            let parsed = parse_filter(f);
-            count_query.push_str(&build_filter_clause(&parsed));
-        }
+        let count_query = format!(
+            "SELECT COUNT(*) as count FROM posts p WHERE p.type = 'post'{}",
+            filter_clause
+        );
 
         #[derive(serde::Deserialize, sqlx::FromRow)]
         struct TotalCount { count: i64 }
 
-        let total_count = sqlx::query_as::<_, TotalCount>(&count_query)
-            .fetch_one(&self.db)
-            .await?
-            .count as u32;
+        let mut cq = sqlx::query_as::<_, TotalCount>(&count_query);
+        for b in &filter_binds {
+            cq = cq.bind(b);
+        }
+        let total_count = cq.fetch_one(&self.db).await?.count as u32;
 
         Ok((posts, total_count))
     }
@@ -555,7 +571,7 @@ impl PostService {
     }
 
     pub async fn get_posts_total(&self, post_type: &str, filter: Option<&str>) -> Result<u32, sqlx::Error> {
-        let filter_clause = filter
+        let (filter_clause, filter_binds) = filter
             .map(|f| {
                 let parsed = parse_filter(f);
                 build_filter_clause(&parsed)
@@ -570,8 +586,11 @@ impl PostService {
         #[derive(serde::Deserialize, sqlx::FromRow)]
         struct TotalCount { count: i64 }
 
-        let total_count = sqlx::query_as::<_, TotalCount>(&query)
-            .bind(post_type)
+        let mut q = sqlx::query_as::<_, TotalCount>(&query).bind(post_type);
+        for b in &filter_binds {
+            q = q.bind(b);
+        }
+        let total_count = q
             .fetch_one(&self.db)
             .await?
             .count as u32;
@@ -606,7 +625,7 @@ impl PostService {
             .map(|o| o.to_order_clause())
             .unwrap_or_else(|| "p.published_at DESC".to_string());
         
-        let filter_clause = filter
+        let (filter_clause, filter_binds) = filter
             .map(|f| {
                 let parsed = parse_filter(f);
                 build_filter_clause(&parsed)
@@ -622,7 +641,7 @@ impl PostService {
                 p.updated_at, p.updated_by, p.published_at, p.published_by,
                 p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot,
                 p.custom_template, p.canonical_url, p.newsletter_id,
-                p.show_title_and_feature_image, p.plaintext, p.lexical,
+                p.show_title_and_feature_image, LEFT(p.plaintext, 505) as plaintext, CAST(NULL AS CHAR) as lexical,
                 pm.og_image, pm.og_title, pm.og_description,
                 pm.twitter_image, pm.twitter_title, pm.twitter_description,
                 pm.meta_title, pm.meta_description, pm.email_subject,
@@ -669,8 +688,11 @@ impl PostService {
             order_clause
         );
 
-        let raw_posts: Vec<PostEntryRaw> = sqlx::query_as::<_, PostEntryRaw>(&query)
-            .bind(post_type)
+        let mut q = sqlx::query_as::<_, PostEntryRaw>(&query).bind(post_type);
+        for b in &filter_binds {
+            q = q.bind(b);
+        }
+        let raw_posts: Vec<PostEntryRaw> = q
             .bind(limit)
             .bind(offset)
             .fetch_all(&self.db)
@@ -689,17 +711,16 @@ impl PostService {
     }
 
     pub async fn get_post(&self, slug: &str) -> Result<Option<PostEntry>, sqlx::Error> {
-        let raw_post = sqlx::query_as!(
-            PostEntryRaw,
+        let raw_post = sqlx::query_as::<_, PostEntryRaw>(
             r#"
             SELECT
-                p.id as "id!", p.uuid as "uuid!", p.title, p.slug, p.html, p.comment_id,
-                p.feature_image, p.featured as "featured!", p.type as "type!", p.status as "status!", p.locale,
-                p.visibility as "visibility!", p.email_recipient_filter, p.created_at as "created_at!", p.created_by as "created_by!",
+                p.id, p.uuid, p.title, p.slug, p.html, p.comment_id,
+                p.feature_image, p.featured, p.type, p.status, p.locale,
+                p.visibility, p.email_recipient_filter, p.created_at, p.created_by,
                 p.updated_at, p.updated_by, p.published_at, p.published_by,
                 p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot,
                 p.custom_template, p.canonical_url, p.newsletter_id,
-                p.show_title_and_feature_image as "show_title_and_feature_image!", p.plaintext, p.lexical,
+                p.show_title_and_feature_image, LEFT(p.plaintext, 505) as plaintext, CAST(NULL AS CHAR) as lexical,
                 pm.og_image, pm.og_title, pm.og_description,
                 pm.twitter_image, pm.twitter_title, pm.twitter_description,
                 pm.meta_title, pm.meta_description, pm.email_subject,
@@ -726,7 +747,7 @@ impl PostService {
                     WHERE pa.post_id = p.id
                     ORDER BY pa.sort_order ASC),
                     JSON_ARRAY()
-                ) as "authors_json: serde_json::Value",
+                ) as authors_json,
                 COALESCE(
                     (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', t.id, 'name', t.name, 'slug', t.slug, 'visibility', t.visibility))
                      FROM tags t
@@ -734,14 +755,14 @@ impl PostService {
                      WHERE pt.post_id = p.id
                      ORDER BY pt.sort_order ASC),
                     JSON_ARRAY()
-                ) as "tags_json: serde_json::Value"
+                ) as tags_json
             FROM posts p
             LEFT JOIN posts_meta pm ON p.id = pm.post_id
             WHERE p.slug = ?
             LIMIT 1
             "#,
-            slug
         )
+        .bind(slug)
         .fetch_optional(&self.db)
         .await?;
 
@@ -1041,17 +1062,16 @@ impl PostService {
         current_post_id: &str,
         published_at: chrono::NaiveDateTime,
     ) -> Result<Option<PostEntry>, sqlx::Error> {
-        let raw = sqlx::query_as!(
-            PostEntryRaw,
+        let raw = sqlx::query_as::<_, PostEntryRaw>(
             r#"
             SELECT
-                p.id as "id!", p.uuid as "uuid!", p.title, p.slug, p.html, p.comment_id,
-                p.feature_image, p.featured as "featured!", p.type as "type!", p.status as "status!", p.locale,
-                p.visibility as "visibility!", p.email_recipient_filter, p.created_at as "created_at!", p.created_by as "created_by!",
+                p.id, p.uuid, p.title, p.slug, CAST(NULL AS CHAR) as html, p.comment_id,
+                p.feature_image, p.featured, p.type, p.status, p.locale,
+                p.visibility, p.email_recipient_filter, p.created_at, p.created_by,
                 p.updated_at, p.updated_by, p.published_at, p.published_by,
                 p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot,
                 p.custom_template, p.canonical_url, p.newsletter_id,
-                p.show_title_and_feature_image as "show_title_and_feature_image!", p.plaintext, p.lexical,
+                p.show_title_and_feature_image, LEFT(p.plaintext, 505) as plaintext, CAST(NULL AS CHAR) as lexical,
                 pm.og_image, pm.og_title, pm.og_description,
                 pm.twitter_image, pm.twitter_title, pm.twitter_description,
                 pm.meta_title, pm.meta_description, pm.email_subject,
@@ -1078,7 +1098,7 @@ impl PostService {
                     WHERE pa.post_id = p.id
                     ORDER BY pa.sort_order ASC),
                     JSON_ARRAY()
-                ) as "authors_json: serde_json::Value",
+                ) as authors_json,
                 COALESCE(
                     (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', t.id, 'name', t.name, 'slug', t.slug, 'visibility', t.visibility))
                      FROM tags t
@@ -1086,16 +1106,16 @@ impl PostService {
                      WHERE pt.post_id = p.id
                      ORDER BY pt.sort_order ASC),
                     JSON_ARRAY()
-                ) as "tags_json: serde_json::Value"
+                ) as tags_json
             FROM posts p
             LEFT JOIN posts_meta pm ON p.id = pm.post_id
             WHERE p.status = 'published' AND p.type = 'post' AND p.id != ? AND p.published_at < ?
             ORDER BY p.published_at DESC
             LIMIT 1
             "#,
-            current_post_id,
-            published_at
         )
+        .bind(current_post_id)
+        .bind(published_at)
         .fetch_optional(&self.db)
         .await?;
 
@@ -1110,17 +1130,16 @@ impl PostService {
         current_post_id: &str,
         published_at: chrono::NaiveDateTime,
     ) -> Result<Option<PostEntry>, sqlx::Error> {
-        let raw = sqlx::query_as!(
-            PostEntryRaw,
+        let raw = sqlx::query_as::<_, PostEntryRaw>(
             r#"
             SELECT
-                p.id as "id!", p.uuid as "uuid!", p.title, p.slug, p.html, p.comment_id,
-                p.feature_image, p.featured as "featured!", p.type as "type!", p.status as "status!", p.locale,
-                p.visibility as "visibility!", p.email_recipient_filter, p.created_at as "created_at!", p.created_by as "created_by!",
+                p.id, p.uuid, p.title, p.slug, CAST(NULL AS CHAR) as html, p.comment_id,
+                p.feature_image, p.featured, p.type, p.status, p.locale,
+                p.visibility, p.email_recipient_filter, p.created_at, p.created_by,
                 p.updated_at, p.updated_by, p.published_at, p.published_by,
                 p.custom_excerpt, p.codeinjection_head, p.codeinjection_foot,
                 p.custom_template, p.canonical_url, p.newsletter_id,
-                p.show_title_and_feature_image as "show_title_and_feature_image!", p.plaintext, p.lexical,
+                p.show_title_and_feature_image, LEFT(p.plaintext, 505) as plaintext, CAST(NULL AS CHAR) as lexical,
                 pm.og_image, pm.og_title, pm.og_description,
                 pm.twitter_image, pm.twitter_title, pm.twitter_description,
                 pm.meta_title, pm.meta_description, pm.email_subject,
@@ -1147,7 +1166,7 @@ impl PostService {
                     WHERE pa.post_id = p.id
                     ORDER BY pa.sort_order ASC),
                     JSON_ARRAY()
-                ) as "authors_json: serde_json::Value",
+                ) as authors_json,
                 COALESCE(
                     (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', t.id, 'name', t.name, 'slug', t.slug, 'visibility', t.visibility))
                      FROM tags t
@@ -1155,16 +1174,16 @@ impl PostService {
                      WHERE pt.post_id = p.id
                      ORDER BY pt.sort_order ASC),
                     JSON_ARRAY()
-                ) as "tags_json: serde_json::Value"
+                ) as tags_json
             FROM posts p
             LEFT JOIN posts_meta pm ON p.id = pm.post_id
             WHERE p.status = 'published' AND p.type = 'post' AND p.id != ? AND p.published_at > ?
             ORDER BY p.published_at ASC
             LIMIT 1
             "#,
-            current_post_id,
-            published_at
         )
+        .bind(current_post_id)
+        .bind(published_at)
         .fetch_optional(&self.db)
         .await?;
 

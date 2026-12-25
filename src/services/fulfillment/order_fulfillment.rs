@@ -71,6 +71,19 @@ pub async fn fulfill_order(state: &AppState, order_id: &str) -> Result<()> {
         return Ok(());
     }
 
+    // Atomically claim POD submission to prevent duplicate orders under concurrent webhooks/clicks
+    let claim = sqlx::query(
+        "UPDATE cartanza_orders SET pod_status = 'submitting', updated_at = NOW() \
+         WHERE id = ? AND pod_external_order_id IS NULL AND (pod_status IS NULL OR pod_status = '' OR pod_status = 'failed')"
+    )
+    .bind(order_id)
+    .execute(pool)
+    .await?;
+    if claim.rows_affected() == 0 {
+        tracing::info!("Order {} POD fulfillment already claimed or submitted, skipping", order_id);
+        return Ok(());
+    }
+
     // Group items by provider
     let mut provider_items: std::collections::HashMap<String, Vec<FulfillmentLineItem>> = std::collections::HashMap::new();
 

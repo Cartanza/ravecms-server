@@ -160,34 +160,43 @@ impl ImageStorage {
         data: &[u8],
         max_width: u32,
     ) -> Result<(PathBuf, PathBuf), Box<dyn std::error::Error + Send + Sync>> {
-        let _path = target_dir.join(filename);
-        
-        let img = image::load_from_memory(data)?;
-        
-        let (width, _height) = img.dimensions();
-        
-        let processed_img = if width > max_width {
-            img.resize(max_width, u32::MAX, image::imageops::FilterType::Lanczos3)
-        } else {
-            img
-        };
-
-        let extension = PathBuf::from(&filename)
+        let extension = PathBuf::from(filename)
             .extension()
             .and_then(|e| e.to_str())
             .unwrap_or("jpg")
             .to_lowercase();
 
         let format = get_image_format(&extension)?;
-        
+
         let processed_filename = filename.to_string();
         let original_filename = add_suffix_to_filename(&processed_filename, "_o");
-        
+
         let processed_path = target_dir.join(&processed_filename);
         let original_path = target_dir.join(&original_filename);
 
-        processed_img.save_with_format(&processed_path, format)?;
-        tokio::fs::write(&original_path, data).await?;
+        let data_owned = data.to_vec();
+        let processed_path_clone = processed_path.clone();
+
+        // Offload CPU-heavy image decode, resize, and encode to the blocking thread pool
+        let resize_fut = tokio::task::spawn_blocking(
+            move || -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+                let img = image::load_from_memory(&data_owned)?;
+                let (width, _height) = img.dimensions();
+                let processed_img = if width > max_width {
+                    img.resize(max_width, u32::MAX, image::imageops::FilterType::CatmullRom)
+                } else {
+                    img
+                };
+                processed_img.save_with_format(&processed_path_clone, format)?;
+                Ok(())
+            },
+        );
+
+        let write_orig_fut = tokio::fs::write(&original_path, data);
+
+        let (resize_res, orig_res) = tokio::join!(resize_fut, write_orig_fut);
+        resize_res.map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { Box::new(e) })??;
+        orig_res?;
 
         Ok((processed_path, original_path))
     }

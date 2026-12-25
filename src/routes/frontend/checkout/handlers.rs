@@ -522,6 +522,10 @@ pub async fn handle_checkout_post(
                 }
 
                 if let Some((name, price)) = selected_rate {
+                    // Reject checkout mutations on already-paid or finalized orders
+                    if order.financial_status != "created" {
+                        return Redirect::to(&format!("/order/{}", cart_guid)).into_response();
+                    }
                     let price_i32 = price as i32;
                     let total_discount = order.total_discount;
                     let taxes = get_taxes(state, &order).await;
@@ -584,6 +588,11 @@ pub async fn handle_checkout_post(
         ))
         .into_response()
     } else if step == "discount_method" {
+        if let Some(order) = get_order(state, cart_guid).await {
+            if order.financial_status != "created" {
+                return Redirect::to(&format!("/order/{}", cart_guid)).into_response();
+            }
+        }
         let mut error_param = String::new();
         if let Some(code) = payload.checkout.discount_code {
             if !code.is_empty() {

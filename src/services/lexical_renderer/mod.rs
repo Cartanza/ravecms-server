@@ -276,25 +276,22 @@ impl LexicalRenderer {
     }
 
     async fn export_list_item(&self, item: &ListItemNode, options: &RenderOptions) -> (String, String) {
-        let (_children_html, children_text) = self.export_children(&item.children, options).await;
-
-        let mut html_parts = Vec::new();
+        let mut html_parts = Vec::with_capacity(item.children.len());
+        let mut text_parts = Vec::with_capacity(item.children.len());
 
         for child in &item.children {
-            match child {
-                LexicalNode::List(l) => {
-                    let (sub_html, _) = self.export_list(l, options).await;
-                    html_parts.push(sub_html);
-                }
-                _ => {
-                    let (child_html, _) = self.export_node(child, options).await;
-                    html_parts.push(child_html);
-                }
+            let (child_html, child_text) = match child {
+                LexicalNode::List(l) => self.export_list(l, options).await,
+                _ => self.export_node(child, options).await,
+            };
+            html_parts.push(child_html);
+            if !child_text.is_empty() {
+                text_parts.push(child_text);
             }
         }
 
         let html = format!("<li>{}</li>", html_parts.join(""));
-        (html, children_text)
+        (html, text_parts.join(""))
     }
 }
 

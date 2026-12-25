@@ -41,14 +41,20 @@ pub async fn member_session_handler(
         return Redirect::to("/?success=false").into_response();
     }
 
-    // 2. Validate token
-    let secret = state
+    // 2. Validate token (fail closed if secret is missing or too short)
+    let secret = match state
         .settings
         .get_string("theme_session_secret")
         .await
         .ok()
         .flatten()
-        .unwrap_or_default();
+    {
+        Some(s) if s.len() >= 32 => s,
+        _ => {
+            tracing::error!("theme_session_secret is missing or too short; refusing magic link login");
+            return Redirect::to("/?success=false").into_response();
+        }
+    };
     let jwt_service = JwtService::new(secret);
 
     let claims = match jwt_service.validate_token(&token) {
@@ -73,7 +79,8 @@ pub async fn member_session_handler(
             // Fetch subscriptions to ensure they are available in session if needed, 
             // though load_member handles it for every request.
             m.subscriptions = Some(fetch_member_subscriptions(&state, &m.id).await);
-            // 4. Create session
+            // 4. Create session (cycle session ID to prevent session fixation)
+            let _ = session.cycle_id().await;
             if let Err(e) = session.insert("member_id", &m.id).await {
                 eprintln!("Failed to insert member_id into session: {}", e);
                 return Redirect::to("/?success=false").into_response();
@@ -82,10 +89,19 @@ pub async fn member_session_handler(
             // Log login event
             let _ = state.member_events_service.log_login_event(&m.id).await;
 
-            // 5. Handle redirection
+            // 5. Handle redirection (strict origin check to prevent open redirects)
             let mut redirect_url = if let Some(r) = params.r {
-                if r.starts_with(site_url) {
-                    r
+                if r.starts_with('/') && !r.starts_with("//") {
+                    format!("{}{}", site_url, r)
+                } else if let (Ok(parsed), Ok(site)) = (url::Url::parse(&r), url::Url::parse(site_url)) {
+                    if parsed.scheme() == site.scheme()
+                        && parsed.host_str() == site.host_str()
+                        && parsed.port_or_known_default() == site.port_or_known_default()
+                    {
+                        r
+                    } else {
+                        format!("{}/", site_url)
+                    }
                 } else {
                     format!("{}/", site_url)
                 }

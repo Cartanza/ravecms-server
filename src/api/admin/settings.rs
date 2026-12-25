@@ -44,6 +44,42 @@ struct SettingUpdateItem {
     value: Option<Value>,
 }
 
+fn is_secret_setting_key(key: &str) -> bool {
+    let k = key.to_lowercase();
+    matches!(
+        k.as_str(),
+        "stripe_secret_key"
+            | "stripe_connect_secret_key"
+            | "members_stripe_webhook_secret"
+            | "theme_session_secret"
+            | "admin_session_secret"
+            | "ghost_private_key"
+            | "members_private_key"
+            | "members_email_auth_secret"
+            | "smtp_pass"
+            | "mailgun_api_key"
+            | "openai_api_key"
+            | "printify_api_token"
+            | "printify_webhook_secret"
+            | "printful_api_token"
+            | "printful_webhook_secret"
+            | "password"
+            | "commerce_password"
+            | "db_hash"
+    ) || k.ends_with("_secret")
+        || k.ends_with("_secret_key")
+        || k.ends_with("_private_key")
+        || k.ends_with("_api_token")
+}
+
+fn redact_secret_settings(settings: &mut [Setting]) {
+    for s in settings.iter_mut() {
+        if is_secret_setting_key(&s.key) && s.value.as_deref().map_or(false, |v| !v.is_empty()) {
+            s.value = Some("••••••••".to_string());
+        }
+    }
+}
+
 async fn browse_settings(
     State(state): State<Arc<AppState>>,
     Query(query): Query<SettingsQuery>,
@@ -73,7 +109,10 @@ async fn browse_settings(
     };
 
     match settings {
-        Ok(s) => Json(json!({ "settings": s })).into_response(),
+        Ok(mut s) => {
+            redact_secret_settings(&mut s);
+            Json(json!({ "settings": s })).into_response()
+        }
         Err(e) => {
             tracing::error!("Failed to fetch settings: {:?}", e);
             (axum::http::StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "errors": [{"message": "Internal server error"}] }))).into_response()
@@ -96,7 +135,11 @@ async fn edit_settings(
             None => None,
         };
 
-        tracing::info!("Updating setting '{}' to {:?}", item.key, value_str);
+        if is_secret_setting_key(&item.key) {
+            tracing::info!("Updating secret setting '{}'", item.key);
+        } else {
+            tracing::info!("Updating setting '{}' to {:?}", item.key, value_str);
+        }
         let now = chrono::Utc::now().naive_utc();
         let result = sqlx::query!(
             "UPDATE settings SET value = ?, updated_at = ?, updated_by = '1' WHERE `key` = ?",
@@ -129,7 +172,7 @@ async fn edit_settings(
 
     // Ghost expects the full list of settings back after edit (or at least the ones in the same group)
     // For now, let's just return all settings
-    let all_settings = sqlx::query_as!(
+    let mut all_settings = sqlx::query_as!(
         Setting,
         r#"
         SELECT id, `group`, `key`, value, type, flags
@@ -140,5 +183,6 @@ async fn edit_settings(
     .await
     .unwrap_or_default();
 
+    redact_secret_settings(&mut all_settings);
     Json(json!({ "settings": all_settings }))
 }

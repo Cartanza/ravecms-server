@@ -138,38 +138,97 @@ impl ThemeStorage {
         Ok(())
     }
 
+    fn validate_theme_name(theme_name: &str) -> Result<()> {
+        if theme_name.is_empty()
+            || theme_name.len() > 100
+            || !theme_name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
+            return Err(anyhow!("Invalid theme name"));
+        }
+        Ok(())
+    }
+
     fn validate_path(&self, theme_name: &str, file_path: &str) -> Result<PathBuf> {
-        // Prevent path traversal
-        if file_path.contains("..") {
+        Self::validate_theme_name(theme_name)?;
+
+        if file_path.is_empty() || file_path.contains('\0') {
             return Err(anyhow!("Invalid path"));
         }
 
-        let full_path = if file_path.starts_with("content/images") {
-            PathBuf::from(".").join(file_path)
+        let rel = Path::new(file_path);
+        if rel.is_absolute()
+            || rel.components().any(|c| {
+                matches!(
+                    c,
+                    std::path::Component::ParentDir
+                        | std::path::Component::RootDir
+                        | std::path::Component::Prefix(_)
+                )
+            })
+        {
+            return Err(anyhow!("Invalid path"));
+        }
+
+        let (allowed_root, full_path) = if file_path == "content/images"
+            || file_path.starts_with("content/images/")
+        {
+            (PathBuf::from("./content/images"), PathBuf::from(".").join(rel))
         } else {
-            self.base_path.join(theme_name).join(file_path)
+            let theme_root = self.base_path.join(theme_name);
+            (theme_root.clone(), theme_root.join(rel))
         };
-        
+
+        // Canonicalize the root and verify containment (checking parent for files not yet created)
+        if let Ok(canon_root) = std::fs::canonicalize(&allowed_root) {
+            if full_path.exists() {
+                let canon_target = std::fs::canonicalize(&full_path)?;
+                if !canon_target.starts_with(&canon_root) {
+                    return Err(anyhow!("Path escapes allowed directory"));
+                }
+            } else if let Some(parent) = full_path.parent() {
+                if parent.exists() {
+                    let canon_parent = std::fs::canonicalize(parent)?;
+                    if !canon_parent.starts_with(&canon_root) {
+                        return Err(anyhow!("Path escapes allowed directory"));
+                    }
+                }
+            }
+        }
+
         Ok(full_path)
     }
 
     pub async fn destroy(&self, theme_name: &str) -> Result<()> {
+        Self::validate_theme_name(theme_name)?;
         let theme_path = self.base_path.join(theme_name);
         if !theme_path.exists() {
             return Err(anyhow!("Theme not found"));
         }
+        let canon_root = std::fs::canonicalize(&self.base_path)?;
+        let canon_target = std::fs::canonicalize(&theme_path)?;
+        if !canon_target.starts_with(&canon_root) || canon_target == canon_root {
+            return Err(anyhow!("Invalid theme path"));
+        }
         
-        fs::remove_dir_all(theme_path).await?;
+        fs::remove_dir_all(canon_target).await?;
         Ok(())
     }
 
     pub async fn zip(&self, theme_name: &str) -> Result<Vec<u8>> {
+        Self::validate_theme_name(theme_name)?;
         let theme_path = self.base_path.join(theme_name);
         if !theme_path.exists() {
             return Err(anyhow!("Theme not found"));
         }
+        let canon_root = std::fs::canonicalize(&self.base_path)?;
+        let canon_target = std::fs::canonicalize(&theme_path)?;
+        if !canon_target.starts_with(&canon_root) || canon_target == canon_root {
+            return Err(anyhow!("Invalid theme path"));
+        }
 
-        let theme_path_clone = theme_path.clone();
+        let theme_path_clone = canon_target;
         tokio::task::spawn_blocking(move || -> Result<Vec<u8>> {
             use std::io::{Write, Read};
             let mut buf = Vec::new();
@@ -212,23 +271,36 @@ impl ThemeStorage {
     }
 
     pub async fn extract(&self, zip_data: Vec<u8>, original_name: &str) -> Result<String> {
+        const MAX_FILES: usize = 2_000;
+        const MAX_SINGLE_FILE_BYTES: u64 = 20 * 1024 * 1024; // 20 MB
+        const MAX_TOTAL_BYTES: u64 = 100 * 1024 * 1024; // 100 MB
+
         let sanitized_name = self.sanitize_name(original_name);
+        if sanitized_name.is_empty() {
+            return Err(anyhow!("Invalid theme archive name"));
+        }
         let final_name = self.get_unique_name(&sanitized_name).await?;
         let theme_path = self.base_path.join(&final_name);
 
         fs::create_dir_all(&theme_path).await?;
 
-        tokio::task::spawn_blocking(move || -> Result<()> {
+        let extract_result = tokio::task::spawn_blocking(move || -> Result<()> {
+            use std::io::Read;
             let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_data))?;
-            
+            if archive.len() > MAX_FILES {
+                return Err(anyhow!("Theme archive exceeds maximum file count ({})", MAX_FILES));
+            }
+
+            let mut total_written: u64 = 0;
+
             for i in 0..archive.len() {
-                let mut file = archive.by_index(i)?;
+                let file = archive.by_index(i)?;
                 let outpath = match file.enclosed_name() {
                     Some(path) => theme_path.join(path),
                     None => continue,
                 };
 
-                if (*file.name()).ends_with('/') {
+                if file.is_dir() {
                     std::fs::create_dir_all(&outpath)?;
                 } else {
                     if let Some(p) = outpath.parent() {
@@ -237,11 +309,24 @@ impl ThemeStorage {
                         }
                     }
                     let mut outfile = std::fs::File::create(&outpath)?;
-                    std::io::copy(&mut file, &mut outfile)?;
+                    let mut limited = file.take(MAX_SINGLE_FILE_BYTES + 1);
+                    let written = std::io::copy(&mut limited, &mut outfile)?;
+                    if written > MAX_SINGLE_FILE_BYTES {
+                        return Err(anyhow!("Theme file exceeds maximum single-file size limit"));
+                    }
+                    total_written = total_written.saturating_add(written);
+                    if total_written > MAX_TOTAL_BYTES {
+                        return Err(anyhow!("Theme archive exceeds maximum extracted size limit"));
+                    }
                 }
             }
             Ok(())
-        }).await??;
+        }).await?;
+
+        if let Err(e) = extract_result {
+            let _ = fs::remove_dir_all(self.base_path.join(&final_name)).await;
+            return Err(e);
+        }
 
         Ok(final_name)
     }

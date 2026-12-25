@@ -184,11 +184,13 @@ pub fn ghost_head_helper<'reg, 'rc>(
         }
 
         if let Ok(schema_str) = serde_json::to_string_pretty(&schema) {
+            // Prevent </script> breakout inside JSON-LD script blocks
+            let safe_schema = schema_str.replace("</", "<\\/");
             head.push(format!(
                 r#"<script type="application/ld+json">
 {}
     </script>"#,
-                schema_str
+                safe_schema
             ));
         }
 
@@ -196,14 +198,18 @@ pub fn ghost_head_helper<'reg, 'rc>(
         head.push(r#"<meta name="generator" content="Ghost 5.96">"#.to_string());
         head.push(format!(
             r#"<link rel="alternate" type="application/rss+xml" title="{}" href="{}/rss/">"#,
-            site_title, site_url
+            handlebars::html_escape(site_title),
+            handlebars::html_escape(site_url)
         ));
 
         // 5. Scripts & Styles
         if let Some(icon) = site_obj.get("icon").and_then(|v| v.as_str()) {
             if !icon.is_empty() {
                 let icon_url = resolve_image_url(icon, site_url);
-                head.push(format!(r#"<link rel="icon" href="{}">"#, icon_url));
+                head.push(format!(
+                    r#"<link rel="icon" href="{}">"#,
+                    handlebars::html_escape(&icon_url)
+                ));
             }
         }
 
@@ -366,20 +372,26 @@ pub fn ghost_head_helper<'reg, 'rc>(
                             .get("announcement_content")
                             .and_then(|v| v.as_str())
                         {
-                            attrs.push(format!(r#"data-announcement="{}""#, ann));
+                            attrs.push(format!(
+                                r#"data-announcement="{}""#,
+                                handlebars::html_escape(ann)
+                            ));
                         }
                         if let Some(bg) = site_obj
                             .get("announcement_background")
                             .and_then(|v| v.as_str())
                         {
-                            attrs.push(format!(r#"data-announcement-background="{}""#, bg));
+                            attrs.push(format!(
+                                r#"data-announcement-background="{}""#,
+                                handlebars::html_escape(bg)
+                            ));
                         }
                         attrs.push(r#"data-preview="true""#.to_string());
                     }
 
                     head.push(format!(
                         r#"<script defer src="{}" {} crossorigin="anonymous"></script>"#,
-                        script_url,
+                        handlebars::html_escape(&script_url),
                         attrs.join(" ")
                     ));
                 }
@@ -387,10 +399,14 @@ pub fn ghost_head_helper<'reg, 'rc>(
         }
 
         if let Some(accent_color) = site_obj.get("accent_color").and_then(|v| v.as_str()) {
-            if !accent_color.is_empty() {
+            let trimmed = accent_color.trim();
+            let is_valid_hex = trimmed.starts_with('#')
+                && matches!(trimmed.len(), 4 | 5 | 7 | 9)
+                && trimmed[1..].bytes().all(|b| b.is_ascii_hexdigit());
+            if is_valid_hex {
                 head.push(format!(
                     r#"<style>:root {{--ghost-accent-color: {};}}</style>"#,
-                    accent_color
+                    trimmed
                 ));
             }
         }

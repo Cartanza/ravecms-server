@@ -193,23 +193,38 @@ pub async fn import_db(pool: &MySqlPool, import_data: Value) -> Result<(), Box<d
                 let mut tx = pool.begin().await?;
                 sqlx::query("SET FOREIGN_KEY_CHECKS = 0").execute(&mut *tx).await?;
 
+                let is_valid_ident = |s: &str| -> bool {
+                    !s.is_empty()
+                        && s.len() <= 64
+                        && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                };
+
                 for (table_name, rows) in data {
+                    if !is_valid_ident(table_name) {
+                        return Err(format!("Invalid table identifier in import: {}", table_name).into());
+                    }
                     if let Some(rows_array) = rows.as_array() {
                         for row_val in rows_array {
                             if let Some(row_obj) = row_val.as_object() {
+                                if row_obj.is_empty() {
+                                    continue;
+                                }
                                 // Generate INSERT query
                                 let mut columns = Vec::new();
                                 let mut placeholders = Vec::new();
                                 let mut values = Vec::new();
 
                                 for (col, val) in row_obj {
+                                    if !is_valid_ident(col) {
+                                        return Err(format!("Invalid column identifier in import: {}", col).into());
+                                    }
                                     columns.push(format!("`{}`", col));
                                     placeholders.push("?".to_string());
                                     values.push(val.clone());
                                 }
 
                                 let query = format!(
-                                    "INSERT INTO {} ({}) VALUES ({}) ON DUPLICATE KEY UPDATE {}",
+                                    "INSERT INTO `{}` ({}) VALUES ({}) ON DUPLICATE KEY UPDATE {}",
                                     table_name,
                                     columns.join(", "),
                                     placeholders.join(", "),

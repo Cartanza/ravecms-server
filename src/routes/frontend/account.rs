@@ -290,53 +290,60 @@ pub async fn account(
 ) -> axum::response::Response {
     if member_ext.is_none() {
         if let Some(session_id) = &params.session_id {
-            eprintln!("[account] Attempting automatic login for session_id: {}", session_id);
             if session_id.starts_with("cs_") {
-                let stripe_secret_key = get_stripe_secret_key(&state).await;
-                if !stripe_secret_key.is_empty() {
-                    match crate::services::stripe_api::get_checkout_session(&stripe_secret_key, session_id).await {
-                        Ok(checkout_session) => {
-                            let email = checkout_session["customer_details"]["email"].as_str();
-                            eprintln!("[account] Found email in Stripe session: {:?}", email);
-                            if let Some(email) = email {
-                                let mut member = None;
-                                // Retry up to 3 times to account for webhook race condition
-                                for attempt in 1..=3 {
-                                    member = sqlx::query_as::<_, Member>(
-                                        "SELECT id, uuid, email, name, status, created_at FROM members WHERE email = ?",
-                                    )
-                                    .bind(email)
-                                    .fetch_optional(&state.db)
-                                    .await
-                                    .ok()
-                                    .flatten();
+                // Only allow auto-login if this browser session initiated this exact Stripe checkout session (single-use)
+                let expected_session_id: Option<String> = session
+                    .remove("pending_stripe_checkout_session_id")
+                    .await
+                    .unwrap_or(None);
 
-                                    if member.is_some() {
-                                        break;
-                                    }
-                                    
-                                    if attempt < 3 {
-                                        eprintln!("[account] Member not found yet (attempt {}), waiting 1s...", attempt);
-                                        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-                                    }
-                                }
+                if expected_session_id.as_deref() == Some(session_id.as_str()) {
+                    let stripe_secret_key = get_stripe_secret_key(&state).await;
+                    if !stripe_secret_key.is_empty() {
+                        match crate::services::stripe_api::get_checkout_session(&stripe_secret_key, session_id).await {
+                            Ok(checkout_session) => {
+                                let is_complete = checkout_session["status"].as_str() == Some("complete");
+                                let is_paid = checkout_session["payment_status"].as_str() == Some("paid");
+                                let is_subscription = checkout_session["mode"].as_str() == Some("subscription");
 
-                                if let Some(m) = member {
-                                    eprintln!("[account] Found member {}, logging in...", m.id);
-                                    let _ = session.insert("member_id", m.id.clone()).await;
-                                    let _ = state.member_events_service.log_login_event(&m.id).await;
-                                    return Redirect::to("/account").into_response();
-                                } else {
-                                    eprintln!("[account] Member not found for email {} after 3 attempts", email);
+                                if is_complete && is_paid && is_subscription {
+                                    let email = checkout_session["customer_details"]["email"].as_str();
+                                    if let Some(email) = email {
+                                        let mut member = None;
+                                        // Retry up to 3 times to account for webhook race condition
+                                        for attempt in 1..=3 {
+                                            member = sqlx::query_as::<_, Member>(
+                                                "SELECT id, uuid, email, name, status, created_at FROM members WHERE email = ?",
+                                            )
+                                            .bind(email)
+                                            .fetch_optional(&state.db)
+                                            .await
+                                            .ok()
+                                            .flatten();
+
+                                            if member.is_some() {
+                                                break;
+                                            }
+                                            
+                                            if attempt < 3 {
+                                                tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                                            }
+                                        }
+
+                                        if let Some(m) = member {
+                                            let _ = session.cycle_id().await;
+                                            let _ = session.insert("member_id", m.id.clone()).await;
+                                            let _ = state.member_events_service.log_login_event(&m.id).await;
+                                            return Redirect::to("/account").into_response();
+                                        }
+                                    }
                                 }
                             }
-                        }
-                        Err(e) => {
-                            eprintln!("[account] Failed to retrieve Stripe session: {}", e);
+                            Err(e) => {
+                                tracing::warn!("Failed to retrieve Stripe session: {}", e);
+                            }
                         }
                     }
-                } else {
-                    eprintln!("[account] Stripe secret key is empty");
                 }
             }
         }

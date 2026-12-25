@@ -3,7 +3,7 @@ use reqwest::Client;
 use sqlx::mysql::MySqlPool;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use tokio::sync::RwLock;
 use wasmtime::{Engine, component::{Component, Linker}};
 
@@ -51,8 +51,9 @@ pub struct PluginManager {
     /// Pre-built Linker with all host functions registered. `None` when disabled.
     linker: Option<RwLock<Option<Arc<Linker<store::PluginStoreData>>>>>,
 
-    /// HTTP client for outbound plugin requests.
-    http_client: Client,
+    /// HTTP client for outbound plugin requests (initialized lazily on first plugin invocation
+    /// so containers without plugins never load the TLS root CA bundle into RAM).
+    http_client: OnceLock<Client>,
 
     /// Global memory / concurrency pool.
     pool: Arc<PluginPool>,
@@ -62,6 +63,18 @@ pub struct PluginManager {
 }
 
 impl PluginManager {
+    fn build_http_client() -> Client {
+        Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(std::time::Duration::from_secs(10))
+            .build()
+            .unwrap_or_else(|_| Client::new())
+    }
+
+    fn http_client(&self) -> Client {
+        self.http_client.get_or_init(Self::build_http_client).clone()
+    }
+
     /// Create a fully-enabled manager. Wasmtime Engine and Linker will be initialized lazily.
     pub fn new(settings: Arc<SettingsCache>) -> Result<Self> {
         Ok(Self {
@@ -69,22 +82,22 @@ impl PluginManager {
             plugins: RwLock::new(HashMap::new()),
             engine: Some(RwLock::new(None)),
             linker: Some(RwLock::new(None)),
-            http_client: Client::new(),
+            http_client: OnceLock::new(),
             pool: Arc::new(PluginPool::from_env()),
             settings,
         })
     }
 
-    /// Create a disabled no-op manager. No Wasmtime Engine is created,
-    /// saving ~15 MB of resident memory. All operations return empty results.
+    /// Create a disabled no-op manager. No Wasmtime Engine or TLS client is created,
+    /// saving ~15-20 MB of resident memory. All operations return empty results.
     pub fn new_disabled(settings: Arc<SettingsCache>) -> Self {
-        tracing::info!("Plugin system disabled via DISABLE_PLUGINS — Wasmtime Engine will NOT be initialised.");
+        tracing::info!("Plugin system disabled — Wasmtime Engine and plugin HTTP client will NOT be initialised.");
         Self {
             disabled: true,
             plugins: RwLock::new(HashMap::new()),
             engine: None,
             linker: None,
-            http_client: Client::new(),
+            http_client: OnceLock::new(),
             pool: Arc::new(PluginPool::from_env()),
             settings,
         }
@@ -112,7 +125,21 @@ impl PluginManager {
             let mut config = wasmtime::Config::new();
             config.wasm_component_model(true);
             config.async_support(true);
+            config.epoch_interruption(true);
             let engine = Arc::new(Engine::new(&config).context("creating plugin Engine")?);
+
+            // Background epoch ticker so runaway/infinite-loop WASM plugins are interrupted
+            let tick_engine = Arc::downgrade(&engine);
+            tokio::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_millis(100));
+                loop {
+                    interval.tick().await;
+                    match tick_engine.upgrade() {
+                        Some(eng) => eng.increment_epoch(),
+                        None => break,
+                    }
+                }
+            });
 
             let linker = Arc::new(
                 plugin_linker::build_linker(&engine).context("building plugin Linker")?
@@ -202,11 +229,20 @@ impl PluginManager {
             .with_context(|| format!("reading {:?}", wasm_path))?;
 
         let engine = self.get_engine().await?;
-        let component = Component::from_binary(&engine, &wasm_bytes)
-            .with_context(|| format!(
+        let engine_clone = engine.clone();
+        let plugin_name = manifest.plugin.name.clone();
+        let wasm_path_owned = wasm_path.to_path_buf();
+        let component = tokio::task::spawn_blocking(move || {
+            Component::from_binary(&engine_clone, &wasm_bytes)
+        })
+        .await
+        .context("WASM compilation task panicked")?
+        .with_context(|| {
+            format!(
                 "AOT-compiling plugin '{}' from {:?}",
-                manifest.plugin.name, wasm_path
-            ))?;
+                plugin_name, wasm_path_owned
+            )
+        })?;
 
         Ok(LoadedPlugin {
             manifest,
@@ -218,19 +254,32 @@ impl PluginManager {
     /// Hot-reload a single plugin.
     pub async fn reload_plugin(&self, name: &str, plugins_dir: &Path) -> Result<()> {
         if self.disabled { anyhow::bail!("Plugin system is disabled"); }
+        if name.is_empty()
+            || name.len() > 100
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
+            anyhow::bail!("Invalid plugin name '{}'", name);
+        }
+
         let dir = plugins_dir.join(name);
-        
-        // We could swap the Engine here if requested, but for a single plugin update
-        // we usually just swap the Component. The task asks to "swap Engine",
-        // so we'll implement a full_reload that does it.
-        
+        let canon_root = std::fs::canonicalize(plugins_dir)
+            .with_context(|| format!("canonicalizing plugins dir {:?}", plugins_dir))?;
+        let canon_dir = std::fs::canonicalize(&dir)
+            .with_context(|| format!("canonicalizing plugin dir {:?}", dir))?;
+        if !canon_dir.starts_with(&canon_root) || canon_dir == canon_root {
+            anyhow::bail!("Plugin path escapes plugins directory");
+        }
+
         let new_plugin = self
-            .compile_plugin(&dir, &dir.join("plugin.toml"), &dir.join("plugin.wasm"))
+            .compile_plugin(&canon_dir, &canon_dir.join("plugin.toml"), &canon_dir.join("plugin.wasm"))
             .await
             .with_context(|| format!("hot-reloading plugin '{}'", name))?;
 
-        self.plugins.write().await.insert(name.to_string(), Arc::new(new_plugin));
-        tracing::info!("Hot-reloaded plugin '{}' (component swap)", name);
+        let manifest_name = new_plugin.manifest.plugin.name.clone();
+        self.plugins.write().await.insert(manifest_name.clone(), Arc::new(new_plugin));
+        tracing::info!("Hot-reloaded plugin '{}' (component swap)", manifest_name);
         Ok(())
     }
 
@@ -244,7 +293,19 @@ impl PluginManager {
         let mut config = wasmtime::Config::new();
         config.wasm_component_model(true);
         config.async_support(true);
+        config.epoch_interruption(true);
         let new_engine = Arc::new(Engine::new(&config)?);
+        let tick_engine = Arc::downgrade(&new_engine);
+        tokio::spawn(async move {
+            let mut interval = tokio::time::interval(std::time::Duration::from_millis(100));
+            loop {
+                interval.tick().await;
+                match tick_engine.upgrade() {
+                    Some(eng) => eng.increment_epoch(),
+                    None => break,
+                }
+            }
+        });
         let new_linker = Arc::new(plugin_linker::build_linker(&new_engine)?);
 
         // We must recompile all plugins against the NEW engine
@@ -256,11 +317,20 @@ impl PluginManager {
             let toml_path = dir.join("plugin.toml");
             let wasm_path = dir.join("plugin.wasm");
 
-            if !toml_path.exists() || !wasm_path.exists() { continue; }
+            if !tokio::fs::try_exists(&toml_path).await.unwrap_or(false)
+                || !tokio::fs::try_exists(&wasm_path).await.unwrap_or(false)
+            {
+                continue;
+            }
 
             let manifest = PluginManifest::from_file(&toml_path)?;
             let wasm_bytes = tokio::fs::read(&wasm_path).await?;
-            let component = Component::from_binary(&new_engine, &wasm_bytes)?;
+            let eng = new_engine.clone();
+            let component = tokio::task::spawn_blocking(move || {
+                Component::from_binary(&eng, &wasm_bytes)
+            })
+            .await
+            .context("WASM compilation task panicked")??;
             
             new_plugins.insert(name, Arc::new(LoadedPlugin {
                 manifest,
@@ -341,7 +411,7 @@ impl PluginManager {
         store::build_store(
             &engine,
             db.clone(),
-            self.http_client.clone(),
+            self.http_client(),
             lp.manifest.plugin.name.clone(),
             lp.manifest.permissions.clone(),
             self.settings.clone(),

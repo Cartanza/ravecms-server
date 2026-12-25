@@ -392,9 +392,14 @@ async fn change_password(
     let data = &payload.password[0];
     let (actor_id, actor_type) = auth.actor();
 
-    // Enforce changing own password for now
+    // Enforce changing own password only (prevent horizontal/vertical password brute-force)
     if data.user_id != actor_id {
-         // tracing::warn!("User {} tried to change password for {}", actor_id, data.user_id);
+        tracing::warn!("User {} tried to change password for {}", actor_id, data.user_id);
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "errors": [{"message": "You can only change your own password"}] })),
+        )
+            .into_response();
     }
 
     // 1. Fetch user to verify old password

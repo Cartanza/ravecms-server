@@ -23,32 +23,57 @@ pub async fn browse_products(
     let limit = params.get_limit();
     let offset = params.get_offset();
 
-    let products_raw = sqlx::query!(
-        "SELECT id, title, slug, description, seotitle, seodescription FROM cartanza_products ORDER BY title ASC LIMIT ? OFFSET ?",
-        limit,
-        offset
-    )
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let (products_raw, total) = tokio::join!(
+        async {
+            sqlx::query!(
+                "SELECT id, title, slug, description, seotitle, seodescription FROM cartanza_products ORDER BY title ASC LIMIT ? OFFSET ?",
+                limit,
+                offset
+            )
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default()
+        },
+        async {
+            sqlx::query_scalar!("SELECT COUNT(*) FROM cartanza_products")
+                .fetch_one(&state.db)
+                .await
+                .unwrap_or(0) as u32
+        }
+    );
 
-    let mut products = Vec::new();
+    let mut images_by_product: std::collections::HashMap<String, Vec<ProductImage>> =
+        std::collections::HashMap::new();
+    if !products_raw.is_empty() {
+        let placeholders = vec!["?"; products_raw.len()].join(", ");
+        let sql = format!(
+            "SELECT products_id, src, alt FROM cartanza_product_images WHERE products_id IN ({}) ORDER BY position",
+            placeholders
+        );
+        #[derive(sqlx::FromRow)]
+        struct BatchImg {
+            products_id: String,
+            src: String,
+            alt: Option<String>,
+        }
+        let mut q = sqlx::query_as::<_, BatchImg>(&sql);
+        for p in &products_raw {
+            q = q.bind(&p.id);
+        }
+        for row in q.fetch_all(&state.db).await.unwrap_or_default() {
+            images_by_product
+                .entry(row.products_id)
+                .or_default()
+                .push(ProductImage {
+                    src: absolute_url(&row.src),
+                    alt: row.alt,
+                });
+        }
+    }
+
+    let mut products = Vec::with_capacity(products_raw.len());
     for p in products_raw {
-        let images = sqlx::query_as!(
-            ProductImage,
-            "SELECT src, alt FROM cartanza_product_images WHERE products_id = ? ORDER BY position",
-            p.id
-        )
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|mut i| {
-            i.src = absolute_url(&i.src);
-            i
-        })
-        .collect();
-
+        let images = images_by_product.remove(&p.id).unwrap_or_default();
         let slug = p.slug.clone();
         products.push(CartanzaProduct {
             id: p.id,
@@ -63,13 +88,6 @@ pub async fn browse_products(
             seodescription: p.seodescription,
         });
     }
-
-    let total = sqlx::query_scalar!(
-        "SELECT COUNT(*) FROM cartanza_products"
-    )
-    .fetch_one(&state.db)
-    .await
-    .unwrap_or(0) as u32;
 
     Json(build_ghost_response(
         "cartanzaproducts",

@@ -178,11 +178,17 @@ impl AdminProductService {
         sort_by: Option<&str>,
         sort_dir: Option<&str>,
     ) -> Result<Vec<AdminProduct>, sqlx::Error> {
-        let search_term = search.unwrap_or("").replace('\'', "''").replace('%', "\\%");
-        let search_clause = if search_term.is_empty() {
-            "".to_string()
+        let raw_search = search.unwrap_or("").trim();
+        let has_search = !raw_search.is_empty();
+        let like_pattern = format!(
+            "%{}%",
+            raw_search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+        );
+
+        let search_clause = if has_search {
+            "WHERE title LIKE ?"
         } else {
-            format!("WHERE title LIKE '%{}%'", search_term)
+            ""
         };
 
         let direction = match sort_dir.unwrap_or("").to_lowercase().as_str() {
@@ -210,19 +216,28 @@ impl AdminProductService {
             order_clause
         );
 
-        sqlx::query_as::<_, AdminProduct>(&query)
-            .bind(limit)
+        let mut q = sqlx::query_as::<_, AdminProduct>(&query);
+        if has_search {
+            q = q.bind(&like_pattern);
+        }
+        q.bind(limit)
             .bind(offset)
             .fetch_all(&self.db)
             .await
     }
 
     pub async fn get_products_total(&self, search: Option<&str>) -> Result<u32, sqlx::Error> {
-        let search_term = search.unwrap_or("").replace('\'', "''").replace('%', "\\%");
-        let search_clause = if search_term.is_empty() {
-            "".to_string()
+        let raw_search = search.unwrap_or("").trim();
+        let has_search = !raw_search.is_empty();
+        let like_pattern = format!(
+            "%{}%",
+            raw_search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+        );
+
+        let search_clause = if has_search {
+            "WHERE title LIKE ?"
         } else {
-            format!("WHERE title LIKE '%{}%'", search_term)
+            ""
         };
 
         let query = format!(
@@ -233,7 +248,11 @@ impl AdminProductService {
         #[derive(serde::Deserialize, sqlx::FromRow)]
         struct TotalCount { count: i64 }
 
-        let total_count = sqlx::query_as::<_, TotalCount>(&query)
+        let mut q = sqlx::query_as::<_, TotalCount>(&query);
+        if has_search {
+            q = q.bind(&like_pattern);
+        }
+        let total_count = q
             .fetch_one(&self.db)
             .await?
             .count as u32;

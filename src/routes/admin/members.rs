@@ -138,14 +138,23 @@ pub async fn impersonate_member(
         }
     };
 
-    // 2. Get JWT secret
-    let secret = state
+    // 2. Get JWT secret (fail closed if missing or too short)
+    let secret = match state
         .settings
         .get_string("theme_session_secret")
         .await
         .ok()
         .flatten()
-        .unwrap_or_default();
+    {
+        Some(s) if s.len() >= 32 => s,
+        _ => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Session secret is not configured" })),
+            )
+                .into_response();
+        }
+    };
 
     // 3. Create a 24-hour token
     let jwt_service = JwtService::new(secret);

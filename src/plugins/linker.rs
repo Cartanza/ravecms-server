@@ -22,11 +22,9 @@ const IF_SETTINGS: &str = "ravecms:plugin/settings@0.1.0";
 pub fn build_linker(engine: &Engine) -> Result<Linker<PluginStoreData>> {
     let mut linker: Linker<PluginStoreData> = Linker::new(engine);
 
-    // ── WASI ─────────────────────────────────────────────────────────────────
-    wasmtime_wasi::add_to_linker_async(&mut linker)
+    // ── WASI (core only; outbound HTTP must go through ravecms:plugin/http) ─
+    wasmtime_wasi::p2::add_to_linker_async(&mut linker)
         .context("adding WASI to plugin linker")?;
-    wasmtime_wasi_http::add_only_http_to_linker_async(&mut linker)
-        .context("adding WASI HTTP to plugin linker")?;
 
     // ── ravecms:plugin/kv ───────────────────────────────────────────────────────
     register_kv(&mut linker)?;
@@ -169,6 +167,27 @@ fn register_db(linker: &mut Linker<PluginStoreData>) -> Result<()> {
     Ok(())
 }
 
+/// Explicit allowlist of public, non-sensitive site settings readable by plugins.
+const PLUGIN_ALLOWED_SETTINGS: &[&str] = &[
+    "title",
+    "description",
+    "logo",
+    "icon",
+    "cover_image",
+    "accent_color",
+    "locale",
+    "timezone",
+    "navigation",
+    "secondary_navigation",
+    "meta_title",
+    "meta_description",
+    "facebook",
+    "twitter",
+    "active_theme",
+    "commerce_currency",
+    "members_signup_access",
+];
+
 // ---------------------------------------------------------------------------
 // Settings interface
 // ---------------------------------------------------------------------------
@@ -182,7 +201,16 @@ fn register_settings(linker: &mut Linker<super::store::PluginStoreData>) -> Resu
     // get: func(key: string) -> option<string>
     inst.func_wrap_async("get", move |store: wasmtime::StoreContextMut<'_, PluginStoreData>, (key,): (String,)| {
         let settings = store.data().settings.clone();
+        let plugin_name = store.data().plugin_name.clone();
         Box::new(async move {
+            if !PLUGIN_ALLOWED_SETTINGS.contains(&key.as_str()) {
+                tracing::warn!(
+                    plugin = %plugin_name,
+                    setting_key = %key,
+                    "Blocked plugin access to non-allowlisted setting"
+                );
+                return Ok((None,));
+            }
             let result = settings.get_string(&key).await.unwrap_or(None);
             Ok((result,))
         })

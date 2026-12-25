@@ -60,11 +60,17 @@ impl AdminOrderService {
     }
 
     pub async fn get_orders(&self, limit: u32, offset: u32, search: Option<&str>) -> Result<Vec<AdminOrder>, sqlx::Error> {
-        let search_term = search.unwrap_or("").replace('\'', "''").replace('%', "\\%");
-        let search_clause = if search_term.is_empty() {
-            "".to_string()
+        let raw_search = search.unwrap_or("").trim();
+        let has_search = !raw_search.is_empty();
+        let like_pattern = format!(
+            "%{}%",
+            raw_search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+        );
+
+        let search_clause = if has_search {
+            "WHERE o.id LIKE ? OR c.email LIKE ? OR c.first_name LIKE ? OR c.last_name LIKE ?"
         } else {
-            format!("WHERE o.id LIKE '%{}%' OR c.email LIKE '%{}%' OR c.first_name LIKE '%{}%' OR c.last_name LIKE '%{}%'", search_term, search_term, search_term, search_term)
+            ""
         };
 
         let query = format!(
@@ -82,19 +88,32 @@ impl AdminOrderService {
             search_clause
         );
 
-        sqlx::query_as::<_, AdminOrder>(&query)
-            .bind(limit)
+        let mut q = sqlx::query_as::<_, AdminOrder>(&query);
+        if has_search {
+            q = q
+                .bind(&like_pattern)
+                .bind(&like_pattern)
+                .bind(&like_pattern)
+                .bind(&like_pattern);
+        }
+        q.bind(limit)
             .bind(offset)
             .fetch_all(&self.db)
             .await
     }
 
     pub async fn get_orders_total(&self, search: Option<&str>) -> Result<u32, sqlx::Error> {
-        let search_term = search.unwrap_or("").replace('\'', "''").replace('%', "\\%");
-        let search_clause = if search_term.is_empty() {
-            "".to_string()
+        let raw_search = search.unwrap_or("").trim();
+        let has_search = !raw_search.is_empty();
+        let like_pattern = format!(
+            "%{}%",
+            raw_search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+        );
+
+        let search_clause = if has_search {
+            "WHERE o.id LIKE ? OR c.email LIKE ? OR c.first_name LIKE ? OR c.last_name LIKE ?"
         } else {
-            format!("WHERE o.id LIKE '%{}%' OR c.email LIKE '%{}%' OR c.first_name LIKE '%{}%' OR c.last_name LIKE '%{}%'", search_term, search_term, search_term, search_term)
+            ""
         };
 
         let query = format!(
@@ -105,7 +124,15 @@ impl AdminOrderService {
         #[derive(serde::Deserialize, sqlx::FromRow)]
         struct TotalCount { count: i64 }
 
-        let total_count = sqlx::query_as::<_, TotalCount>(&query)
+        let mut q = sqlx::query_as::<_, TotalCount>(&query);
+        if has_search {
+            q = q
+                .bind(&like_pattern)
+                .bind(&like_pattern)
+                .bind(&like_pattern)
+                .bind(&like_pattern);
+        }
+        let total_count = q
             .fetch_one(&self.db)
             .await?
             .count as u32;

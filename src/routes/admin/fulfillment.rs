@@ -149,12 +149,10 @@ pub async fn register_provider_webhooks(
 
     base_url = base_url.trim_end_matches('/').to_string();
     let secret_key = format!("{}_webhook_secret", provider_name);
-    let _ = sqlx::query(&format!(
-        "DELETE FROM settings WHERE `key` = '{}'",
-        secret_key
-    ))
-    .execute(&state.db)
-    .await;
+    let _ = sqlx::query("DELETE FROM settings WHERE `key` = ?")
+        .bind(&secret_key)
+        .execute(&state.db)
+        .await;
     // Reload settings cache so the webhook handler sees no secret
     let _ = state.settings.load_settings().await;
     tracing::info!("Cleared old {} — webhook handler will accept validation POST", secret_key);
@@ -165,8 +163,10 @@ pub async fn register_provider_webhooks(
             if let Some(first_result) = results.first() {
                 if let Some(secret) = first_result.split(": ").nth(1) {
                     let _ = sqlx::query(
-                        &format!("INSERT INTO settings (`group`, `key`, value, type) VALUES ('{}', '{}', ?, 'string') ON DUPLICATE KEY UPDATE value = ?", provider_name, secret_key)
+                        "INSERT INTO settings (`group`, `key`, value, type) VALUES (?, ?, ?, 'string') ON DUPLICATE KEY UPDATE value = ?"
                     )
+                    .bind(&provider_name)
+                    .bind(&secret_key)
                     .bind(secret)
                     .bind(secret)
                     .execute(&state.db)
@@ -180,8 +180,7 @@ pub async fn register_provider_webhooks(
             (axum::http::StatusCode::OK, Json(serde_json::json!({
                 "success": true,
                 "message": "Webhooks registration successful",
-                "secret": results.first().and_then(|r| r.split(": ").nth(1)),
-                "results": results
+                "registered_count": results.len()
             }))).into_response()
         }
         Err(e) => {

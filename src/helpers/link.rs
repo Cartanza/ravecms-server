@@ -35,12 +35,22 @@ pub fn link_helper<'reg, 'rc>(
     };
 
     let class_attr = if is_active && !active_class.is_empty() {
-        format!(" class=\"{}\"", active_class)
+        format!(" class=\"{}\"", handlebars::html_escape(active_class))
     } else {
         String::new()
     };
 
-    out.write(&format!("<a href=\"{}\"{}>", href, class_attr))?;
+    let lower_href = href.trim().to_lowercase();
+    let safe_href = if lower_href.starts_with("javascript:")
+        || lower_href.starts_with("vbscript:")
+        || lower_href.starts_with("data:")
+    {
+        "#".to_string()
+    } else {
+        handlebars::html_escape(href)
+    };
+
+    out.write(&format!("<a href=\"{}\"{}>", safe_href, class_attr))?;
 
     if let Some(t) = h.template() {
         t.render(r, ctx, rc, out)?;

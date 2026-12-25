@@ -56,8 +56,12 @@ pub async fn posts(
         name: "published_at".to_string(),
         direction: "desc".to_string(),
     });
-    let mut posts = post_service.get_posts(limit, offset, order, Some("status:published")).await.unwrap();
-    let total_posts = post_service.get_posts_total("post", Some("status:published")).await.unwrap_or(posts.len() as u32);
+    let (posts_res, total_res) = tokio::join!(
+        post_service.get_posts(limit, offset, order, Some("status:published")),
+        post_service.get_posts_total("post", Some("status:published"))
+    );
+    let mut posts = posts_res.unwrap_or_default();
+    let total_posts = total_res.unwrap_or(posts.len() as u32);
 
     // 2. Check access for all posts
     let member_ref = member.as_ref().map(|m| &m.0.0);

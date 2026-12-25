@@ -28,17 +28,31 @@ impl BruteForceService {
         .flatten();
 
         match record {
+            Some(r) if now > r.lifetime => {
+                // Expired lockout window: reset counter to 1
+                let _ = sqlx::query(
+                    "UPDATE brute SET firstRequest = ?, lastRequest = ?, count = 1, lifetime = ? WHERE `key` = ?"
+                )
+                .bind(now)
+                .bind(now)
+                .bind(now + 3600000)
+                .bind(key)
+                .execute(&self.db)
+                .await;
+
+                (true, 0)
+            }
             Some(r) => {
-                let count = r.count + 1;
-                // Simple exponential backoff: initial_delay * 2^(count - max_attempts) if count > max_attempts
+                let count = r.count.saturating_add(1);
+                // Bounded exponential backoff: cap exponent at 20 to prevent overflow/wraparound
                 let delay = if count > max_attempts {
-                    let exponent = (count - max_attempts) as u32;
-                    initial_delay_ms * 2_i64.pow(exponent - 1)
+                    let exponent = ((count - max_attempts) as u32).saturating_sub(1).min(20);
+                    initial_delay_ms.saturating_mul(1_i64 << exponent)
                 } else {
                     0
                 };
 
-                let time_since_last = now - r.lastRequest;
+                let time_since_last = now.saturating_sub(r.lastRequest);
                 if time_since_last < delay {
                     return (false, delay - time_since_last);
                 }

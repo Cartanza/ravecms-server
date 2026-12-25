@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::services::lexical_renderer::utils;
+use crate::services::lexical_renderer::utils::{self, escape_html};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LexicalRoot {
@@ -1167,13 +1167,26 @@ pub fn render_image(node: &ImageNode) -> String {
         figure_classes.push_str(" kg-card-hascaption");
     }
 
+    let safe_url = |raw: &str| -> String {
+        let lower = raw.trim().to_lowercase();
+        if lower.starts_with("javascript:")
+            || lower.starts_with("vbscript:")
+            || lower.starts_with("data:")
+        {
+            "#".to_string()
+        } else {
+            escape_html(raw)
+        }
+    };
+
     let mut img_attrs = format!(
         "src=\"{}\" class=\"kg-image\" alt=\"{}\" loading=\"lazy\"",
-        src, alt
+        safe_url(&src),
+        escape_html(alt)
     );
 
     if !title.is_empty() {
-        img_attrs.push_str(&format!(" title=\"{}\"", title));
+        img_attrs.push_str(&format!(" title=\"{}\"", escape_html(title)));
     }
 
     if let (Some(w), Some(h)) = (node.width, node.height) {
@@ -1183,7 +1196,7 @@ pub fn render_image(node: &ImageNode) -> String {
     let mut inner_html = format!("<img {}>", img_attrs);
     if let Some(href) = &node.href {
         if !href.is_empty() {
-            inner_html = format!("<a href=\"{}\">{}</a>", href, inner_html);
+            inner_html = format!("<a href=\"{}\">{}</a>", safe_url(href), inner_html);
         }
     }
 
@@ -1461,13 +1474,23 @@ pub fn render_audio(node: &AudioNode) -> String {
     }
 
     let title = node.title.as_deref().unwrap_or("");
+    let lower_src = src.trim().to_lowercase();
+    let safe_src = if lower_src.starts_with("javascript:")
+        || lower_src.starts_with("vbscript:")
+        || lower_src.starts_with("data:")
+    {
+        String::new()
+    } else {
+        escape_html(src)
+    };
 
     if title.is_empty() {
-        format!("<audio src=\"{}\"></audio>", src)
+        format!("<audio src=\"{}\"></audio>", safe_src)
     } else {
         format!(
             "<figure class=\"kg-card kg-audio-card\"><audio src=\"{}\"></audio><figcaption>{}</figcaption></figure>",
-            src, title
+            safe_src,
+            escape_html(title)
         )
     }
 }
@@ -3159,12 +3182,15 @@ pub async fn render_collection(
                 });
             }
 
-            let filter_clause = crate::services::post_service::build_filter_clause(&filters);
+            let (filter_clause, filter_binds) = crate::services::post_service::build_filter_clause(&filters);
             query.push_str(&filter_clause);
             query.push_str(" ORDER BY p.published_at DESC LIMIT ?");
 
-            sqlx::query_as::<_, PostRow>(&query)
-                .bind(limit)
+            let mut q = sqlx::query_as::<_, PostRow>(&query);
+            for b in &filter_binds {
+                q = q.bind(b);
+            }
+            q.bind(limit)
                 .fetch_all(db)
                 .await
         }
@@ -3183,12 +3209,15 @@ pub async fn render_collection(
             });
         }
 
-        let filter_clause = crate::services::post_service::build_filter_clause(&filters);
+        let (filter_clause, filter_binds) = crate::services::post_service::build_filter_clause(&filters);
         query.push_str(&filter_clause);
         query.push_str(" ORDER BY p.published_at DESC LIMIT ?");
 
-        sqlx::query_as::<_, PostRow>(&query)
-            .bind(limit)
+        let mut q = sqlx::query_as::<_, PostRow>(&query);
+        for b in &filter_binds {
+            q = q.bind(b);
+        }
+        q.bind(limit)
             .fetch_all(db)
             .await
     };

@@ -3,8 +3,62 @@
 //! cause compatibility issues with our crate feature configuration.
 
 use serde_json::Value;
+use std::sync::LazyLock;
+use std::time::Duration;
 
 const STRIPE_API_BASE: &str = "https://api.stripe.com/v1";
+
+/// Shared pooled HTTP client for all Stripe API requests (reuses TLS sessions & HTTP/2 connections)
+static STRIPE_HTTP_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+    reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(30))
+        .pool_max_idle_per_host(8)
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new())
+});
+
+/// Generic Stripe REST API POST call (form-encoded) using reqwest + rustls
+pub async fn post(
+    secret_key: &str,
+    path: &str,
+    params: &[(String, String)],
+) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
+    let url = format!("{}{}", STRIPE_API_BASE, path);
+    let resp = STRIPE_HTTP_CLIENT
+        .post(&url)
+        .basic_auth(secret_key, None::<&str>)
+        .form(params)
+        .send()
+        .await?;
+
+    let body: Value = resp.json().await?;
+    if let Some(err) = body.get("error") {
+        let msg = err["message"].as_str().unwrap_or("Unknown Stripe error");
+        return Err(format!("Stripe API error: {}", msg).into());
+    }
+    Ok(body)
+}
+
+/// Generic Stripe REST API GET call using reqwest + rustls
+pub async fn get(
+    secret_key: &str,
+    path: &str,
+) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
+    let url = format!("{}{}", STRIPE_API_BASE, path);
+    let resp = STRIPE_HTTP_CLIENT
+        .get(&url)
+        .basic_auth(secret_key, None::<&str>)
+        .send()
+        .await?;
+
+    let body: Value = resp.json().await?;
+    if let Some(err) = body.get("error") {
+        let msg = err["message"].as_str().unwrap_or("Unknown Stripe error");
+        return Err(format!("Stripe API error: {}", msg).into());
+    }
+    Ok(body)
+}
 
 /// Generic Stripe API POST (update) call
 pub async fn update_subscription(
@@ -12,22 +66,15 @@ pub async fn update_subscription(
     subscription_id: &str,
     params: Vec<(&str, String)>,
 ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
-    let client = reqwest::Client::new();
     let url = format!("{}/subscriptions/{}", STRIPE_API_BASE, subscription_id);
-    
-    eprintln!("[stripe_api] POST {} params: {:?}", url, params);
-    
-    let resp = client
+    let resp = STRIPE_HTTP_CLIENT
         .post(&url)
         .basic_auth(secret_key, None::<&str>)
         .form(&params)
         .send()
         .await?;
 
-    let status = resp.status();
     let body: Value = resp.json().await?;
-    
-    eprintln!("[stripe_api] Status: {}, Response: {}", status, body);
 
     if let Some(err) = body.get("error") {
         let msg = err["message"].as_str().unwrap_or("Unknown Stripe error");
@@ -41,9 +88,8 @@ pub async fn get_subscription(
     secret_key: &str,
     subscription_id: &str,
 ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
-    let client = reqwest::Client::new();
     let url = format!("{}/subscriptions/{}", STRIPE_API_BASE, subscription_id);
-    let resp = client
+    let resp = STRIPE_HTTP_CLIENT
         .get(&url)
         .basic_auth(secret_key, None::<&str>)
         .send()
@@ -62,9 +108,8 @@ pub async fn get_checkout_session(
     secret_key: &str,
     session_id: &str,
 ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
-    let client = reqwest::Client::new();
     let url = format!("{}/checkout/sessions/{}", STRIPE_API_BASE, session_id);
-    let resp = client
+    let resp = STRIPE_HTTP_CLIENT
         .get(&url)
         .basic_auth(secret_key, None::<&str>)
         .send()
@@ -83,9 +128,8 @@ pub async fn cancel_subscription(
     secret_key: &str,
     subscription_id: &str,
 ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
-    let client = reqwest::Client::new();
     let url = format!("{}/subscriptions/{}", STRIPE_API_BASE, subscription_id);
-    let resp = client
+    let resp = STRIPE_HTTP_CLIENT
         .delete(&url)
         .basic_auth(secret_key, None::<&str>)
         .send()

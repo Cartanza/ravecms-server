@@ -61,63 +61,72 @@ pub async fn browse_tiers(
     let limit = params.get_limit();
     let offset = params.get_offset();
 
-    let tiers_raw = sqlx::query_as!(
-        TierRaw,
-        r#"
-        SELECT 
-            id, name, description, slug, active, type, 
-            welcome_page_url, created_at, updated_at, visibility, 
-            trial_days, monthly_price, yearly_price, currency
-        FROM products where active = 1
-        ORDER BY created_at ASC
-        LIMIT ? OFFSET ?
-        "#,
-        limit,
-        offset
-    )
-    .fetch_all(&state.db)
-    .await
-    .unwrap_or_default();
+    let (tiers_raw, total) = tokio::join!(
+        async {
+            sqlx::query_as::<_, TierRaw>(
+                "SELECT id, name, description, slug, active, type, welcome_page_url, created_at, updated_at, visibility, trial_days, monthly_price, yearly_price, currency FROM products WHERE active = 1 ORDER BY created_at ASC LIMIT ? OFFSET ?",
+            )
+            .bind(limit)
+            .bind(offset)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default()
+        },
+        async {
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM products WHERE active = 1")
+                .fetch_one(&state.db)
+                .await
+                .unwrap_or(0) as u32
+        }
+    );
 
-    let mut tiers = Vec::new();
-    for t in tiers_raw {
-        let benefits = sqlx::query_scalar!(
-            "SELECT b.name 
-            FROM benefits b 
-            JOIN products_benefits pb ON b.id = pb.benefit_id 
-            WHERE pb.product_id = ? 
-            ORDER BY pb.sort_order ASC",
-            t.id
-        )
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default();
-
-        tiers.push(Tier {
-            id: t.id,
-            name: t.name,
-            description: t.description,
-            slug: t.slug,
-            active: t.active != 0,
-            r#type: t.r#type,
-            welcome_page_url: t.welcome_page_url,
-            created_at: t.created_at,
-            updated_at: t.updated_at,
-            visibility: t.visibility,
-            benefits,
-            trial_days: t.trial_days,
-            monthly_price: t.monthly_price,
-            yearly_price: t.yearly_price,
-            currency: t.currency,
-        });
+    // Batch-fetch benefits for all returned tiers in 1 query (eliminates N+1)
+    let mut benefits_map: std::collections::HashMap<String, Vec<String>> =
+        std::collections::HashMap::new();
+    if !tiers_raw.is_empty() {
+        let placeholders = vec!["?"; tiers_raw.len()].join(",");
+        let sql = format!(
+            "SELECT pb.product_id, b.name \
+             FROM benefits b \
+             JOIN products_benefits pb ON b.id = pb.benefit_id \
+             WHERE pb.product_id IN ({}) \
+             ORDER BY pb.sort_order ASC",
+            placeholders
+        );
+        let mut q = sqlx::query_as::<_, (String, String)>(&sql);
+        for t in &tiers_raw {
+            q = q.bind(&t.id);
+        }
+        if let Ok(rows) = q.fetch_all(&state.db).await {
+            for (product_id, benefit_name) in rows {
+                benefits_map.entry(product_id).or_default().push(benefit_name);
+            }
+        }
     }
 
-    let total = sqlx::query_scalar!(
-        "SELECT COUNT(*) FROM products WHERE active = 1"
-    )
-    .fetch_one(&state.db)
-    .await
-    .unwrap_or(0) as u32;
+    let tiers: Vec<Tier> = tiers_raw
+        .into_iter()
+        .map(|t| {
+            let benefits = benefits_map.remove(&t.id).unwrap_or_default();
+            Tier {
+                id: t.id,
+                name: t.name,
+                description: t.description,
+                slug: t.slug,
+                active: t.active != 0,
+                r#type: t.r#type,
+                welcome_page_url: t.welcome_page_url,
+                created_at: t.created_at,
+                updated_at: t.updated_at,
+                visibility: t.visibility,
+                benefits,
+                trial_days: t.trial_days,
+                monthly_price: t.monthly_price,
+                yearly_price: t.yearly_price,
+                currency: t.currency,
+            }
+        })
+        .collect();
 
     Json(build_ghost_response("tiers", tiers, total, &params))
 }

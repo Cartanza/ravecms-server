@@ -68,9 +68,20 @@ pub fn export_link(
     }
 
     if children_html.is_empty() {
-        children_html = url.clone();
+        children_html = escape_html(&url);
         children_text = url.clone();
     }
+
+    // Reject dangerous URI schemes (javascript:, vbscript:, data:)
+    let trimmed_lower = url.trim().to_lowercase();
+    let safe_url = if trimmed_lower.starts_with("javascript:")
+        || trimmed_lower.starts_with("vbscript:")
+        || trimmed_lower.starts_with("data:")
+    {
+        "#".to_string()
+    } else {
+        escape_html(&url)
+    };
 
     let target = node.target.as_ref();
     let target_attr = if target.is_some() {
@@ -80,7 +91,7 @@ pub fn export_link(
     };
 
     let rel_attr = if !rel.is_empty() {
-        format!(" rel=\"{}\"", rel)
+        format!(" rel=\"{}\"", escape_html(&rel))
     } else {
         String::new()
     };
@@ -93,7 +104,7 @@ pub fn export_link(
 
     let html = format!(
         "<a href=\"{}\"{}{}{}>{}</a>",
-        url, target_attr, rel_attr, title_attr, children_html
+        safe_url, target_attr, rel_attr, title_attr, children_html
     );
 
     (html, children_text)

@@ -18,9 +18,13 @@ RUN NATIVE_ARCH=$(uname -m) && \
       rustup target add x86_64-unknown-linux-gnu; \
     fi
 
-# Reduce memory usage during compilation
+# Reduce memory usage during compilation & enable release optimizations when built standalone
 ENV CARGO_BUILD_JOBS=1
 ENV RUSTFLAGS="-C codegen-units=1"
+ENV CARGO_PROFILE_RELEASE_OPT_LEVEL=3
+ENV CARGO_PROFILE_RELEASE_LTO=thin
+ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+ENV CARGO_PROFILE_RELEASE_STRIP=symbols
 ENV SQLX_OFFLINE=true
 
 # Copy manifests and SQLx metadata first (dependency caching layer)
@@ -90,8 +94,10 @@ COPY --from=builder --chown=nonroot:nonroot /app/src/shared/config/fixtures.json
 # Expose the port
 EXPOSE 3000
 
-# Set production environment for optimized performance
+# Set production environment and low-RSS multi-container jemalloc/runtime tuning
 ENV APP_ENV=production
+ENV MALLOC_CONF="narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0,tcache_max:4096"
+ENV TOKIO_WORKER_THREADS=2
 
 # Run the application
 CMD ["./ravecms"]

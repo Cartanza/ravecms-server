@@ -63,11 +63,17 @@ pub async fn printful_webhook(
 
 fn verify_printful_signature(payload: &[u8], signature: &str, secret: &str) -> bool {
     type HmacSha256 = Hmac<Sha256>;
-    let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC can take key of any size");
+    if secret.is_empty() || signature.is_empty() {
+        return false;
+    }
+    let Ok(sig_bytes) = data_encoding::HEXLOWER_PERMISSIVE.decode(signature.as_bytes()) else {
+        return false;
+    };
+    let Ok(mut mac) = HmacSha256::new_from_slice(secret.as_bytes()) else {
+        return false;
+    };
     mac.update(payload);
-    let result = mac.finalize();
-    let expected_signature = data_encoding::HEXLOWER.encode(&result.into_bytes());
-    expected_signature == signature
+    mac.verify_slice(&sig_bytes).is_ok()
 }
 
 async fn handle_printful_event(state: &AppState, payload: &Value) -> Result<()> {
@@ -79,6 +85,10 @@ async fn handle_printful_event(state: &AppState, payload: &Value) -> Result<()> 
             let order_data = data.get("order").ok_or_else(|| anyhow!("Missing order field in package_shipped"))?;
             let external_id = order_data.get("external_id").and_then(|id| id.as_str()).unwrap_or("");
             let provider_order_id = order_data.get("id").and_then(|id| id.as_i64()).map(|id| id.to_string()).unwrap_or_default();
+            if external_id.is_empty() && provider_order_id.is_empty() {
+                tracing::warn!("Printful package_shipped missing both external_id and order id; ignoring");
+                return Ok(());
+            }
             
             let shipment = data.get("shipment").ok_or_else(|| anyhow!("Missing shipment field"))?;
             let tracking_number = shipment.get("tracking_number").and_then(|n| n.as_str()).unwrap_or("");
@@ -111,6 +121,10 @@ async fn handle_printful_event(state: &AppState, payload: &Value) -> Result<()> 
             let order_data = data.get("order").ok_or_else(|| anyhow!("Missing order field"))?;
             let external_id = order_data.get("external_id").and_then(|id| id.as_str()).unwrap_or("");
             let provider_order_id = order_data.get("id").and_then(|id| id.as_i64()).map(|id| id.to_string()).unwrap_or_default();
+            if external_id.is_empty() && provider_order_id.is_empty() {
+                tracing::warn!("Printful {} missing both external_id and order id; ignoring", event_type);
+                return Ok(());
+            }
             
             tracing::warn!("Printful order {} {}: notifying staff", external_id, event_type);
             
@@ -192,15 +206,22 @@ pub async fn printify_webhook(
 }
 
 fn verify_printify_signature(payload: &[u8], signature: &str, secret: &str) -> bool {
-    // Printify uses HMAC-SHA256
+    // Printify uses HMAC-SHA256 with "sha256=<hex>" format
     type HmacSha256 = Hmac<Sha256>;
-    
-    let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC can take key of any size");
+    if secret.is_empty() {
+        return false;
+    }
+    let Some(hex_sig) = signature.strip_prefix("sha256=") else {
+        return false;
+    };
+    let Ok(sig_bytes) = data_encoding::HEXLOWER_PERMISSIVE.decode(hex_sig.as_bytes()) else {
+        return false;
+    };
+    let Ok(mut mac) = HmacSha256::new_from_slice(secret.as_bytes()) else {
+        return false;
+    };
     mac.update(payload);
-    let result = mac.finalize();
-    let expected_signature = format!("sha256={}", data_encoding::HEXLOWER.encode(&result.into_bytes()));
-
-    expected_signature == signature
+    mac.verify_slice(&sig_bytes).is_ok()
 }
 
 async fn handle_printify_event(state: &AppState, payload: &Value) -> Result<()> {
@@ -217,6 +238,10 @@ async fn handle_printify_event(state: &AppState, payload: &Value) -> Result<()> 
             let external_id = data.get("external_id").and_then(|id| id.as_str()).unwrap_or("");
             let provider_order_id = data.get("id").and_then(|id| id.as_str()).unwrap_or("");
             let status = data.get("status").and_then(|s| s.as_str()).unwrap_or("");
+            if external_id.is_empty() && provider_order_id.is_empty() {
+                tracing::warn!("Printify order:updated missing both external_id and id; ignoring");
+                return Ok(());
+            }
             
             tracing::info!("Printify order updated: external_id={}, status={}", external_id, status);
 
@@ -249,6 +274,10 @@ async fn handle_printify_event(state: &AppState, payload: &Value) -> Result<()> 
         "order:shipment:created" => {
             let external_id = data.get("external_id").and_then(|id| id.as_str()).unwrap_or("");
             let provider_order_id = data.get("id").and_then(|id| id.as_str()).unwrap_or("");
+            if external_id.is_empty() && provider_order_id.is_empty() {
+                tracing::warn!("Printify order:shipment:created missing both external_id and id; ignoring");
+                return Ok(());
+            }
             
             // Extract tracking info
             let shipments = data.get("shipments").and_then(|s| s.as_array());
@@ -290,6 +319,10 @@ async fn handle_printify_event(state: &AppState, payload: &Value) -> Result<()> 
         "order:shipment:delivered" => {
             let external_id = data.get("external_id").and_then(|id| id.as_str()).unwrap_or("");
             let provider_order_id = data.get("id").and_then(|id| id.as_str()).unwrap_or("");
+            if external_id.is_empty() && provider_order_id.is_empty() {
+                tracing::warn!("Printify order:shipment:delivered missing both external_id and id; ignoring");
+                return Ok(());
+            }
             tracing::info!("Order {} delivered", external_id);
 
             sqlx::query!(

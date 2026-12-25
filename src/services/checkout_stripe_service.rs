@@ -3,8 +3,7 @@
 //! Handles Stripe payment integration for checkout.
 
 use crate::models::*;
-use std::str::FromStr;
-use stripe::{Client, Currency, CreatePaymentIntent, PaymentIntent, PaymentIntentId};
+use crate::services::stripe_api;
 
 pub async fn is_stripe_enabled(state: &AppState) -> bool {
     let p_key = state
@@ -44,19 +43,29 @@ pub async fn get_or_create_payment_intent(
         .or_else(|| std::env::var("stripe_secret_key").ok())
         .or_else(|| std::env::var("STRIPE_SECRET_KEY").ok())
         .unwrap_or_default();
-    let client = Client::new(secret_key);
 
     let mut stripe_client_secret = String::new();
     let mut stripe_payment_intent_id = String::new();
 
+    let expected_amount = order.total_price as i64;
+
     if let Some(existing_id) = &order.stripe_payment_intent {
-        if let Ok(id) = PaymentIntentId::from_str(existing_id) {
-            match PaymentIntent::retrieve(&client, &id, &[]).await {
-                Ok(pi) => {
-                    stripe_client_secret = pi.client_secret.unwrap_or_default();
-                    stripe_payment_intent_id = pi.id.as_str().to_string();
+        if let Ok(pi) = stripe_api::get(&secret_key, &format!("/payment_intents/{}", existing_id)).await {
+            let pi_amount = pi["amount"].as_i64().unwrap_or(0);
+            if pi_amount != expected_amount && expected_amount > 0 {
+                let params = vec![("amount".to_string(), expected_amount.to_string())];
+                match stripe_api::post(&secret_key, &format!("/payment_intents/{}", existing_id), &params).await {
+                    Ok(updated_pi) => {
+                        stripe_client_secret = updated_pi["client_secret"].as_str().unwrap_or_default().to_string();
+                        stripe_payment_intent_id = updated_pi["id"].as_str().unwrap_or_default().to_string();
+                    }
+                    Err(e) => {
+                        tracing::warn!(error = ?e, "Failed to update existing PaymentIntent amount; creating new one");
+                    }
                 }
-                Err(_) => {}
+            } else if pi_amount == expected_amount {
+                stripe_client_secret = pi["client_secret"].as_str().unwrap_or_default().to_string();
+                stripe_payment_intent_id = pi["id"].as_str().unwrap_or_default().to_string();
             }
         }
     }
@@ -67,23 +76,23 @@ pub async fn get_or_create_payment_intent(
             .currency
             .get("iso_code")
             .and_then(|v| v.as_str())
-            .unwrap_or("USD");
-        let currency =
-            std::str::FromStr::from_str(currency_code).unwrap_or(Currency::USD);
+            .unwrap_or("usd")
+            .to_lowercase();
 
-        let mut create_params = CreatePaymentIntent::new(amount, currency);
-        create_params.payment_method_types = Some(vec!["card".to_string()]);
-        let mut metadata = std::collections::HashMap::new();
-        metadata.insert("order_id".to_string(), order.id.clone());
+        let mut params = vec![
+            ("amount".to_string(), amount.to_string()),
+            ("currency".to_string(), currency_code),
+            ("payment_method_types[0]".to_string(), "card".to_string()),
+            ("metadata[order_id]".to_string(), order.id.clone()),
+        ];
         if let Some(code) = affiliate_code {
-            metadata.insert("affiliate_code".to_string(), code);
+            params.push(("metadata[affiliate_code]".to_string(), code));
         }
-        create_params.metadata = Some(metadata);
 
-        match PaymentIntent::create(&client, create_params).await {
+        match stripe_api::post(&secret_key, "/payment_intents", &params).await {
             Ok(pi) => {
-                stripe_client_secret = pi.client_secret.unwrap_or_default();
-                stripe_payment_intent_id = pi.id.as_str().to_string();
+                stripe_client_secret = pi["client_secret"].as_str().unwrap_or_default().to_string();
+                stripe_payment_intent_id = pi["id"].as_str().unwrap_or_default().to_string();
             }
             Err(_) => {
                 return None;
@@ -113,29 +122,19 @@ pub async fn refund_payment(state: &AppState, payment_intent_id: &str, amount: O
         .or_else(|| std::env::var("stripe_secret_key").ok())
         .or_else(|| std::env::var("STRIPE_SECRET_KEY").ok())
         .unwrap_or_default();
-    let client = Client::new(secret_key);
 
-    let id = PaymentIntentId::from_str(payment_intent_id)?;
-    let pi = PaymentIntent::retrieve(&client, &id, &["latest_charge"]).await?;
-
-    if let Some(charge_id) = pi.latest_charge {
-        let charge_id_str = match charge_id {
-            stripe::Expandable::Id(id) => id.to_string(),
-            stripe::Expandable::Object(c) => c.id.to_string(),
-        };
-
-        let mut refund_params = stripe::CreateRefund::default();
-        refund_params.charge = Some(stripe::ChargeId::from_str(&charge_id_str)?);
-        if let Some(amt) = amount {
-            refund_params.amount = Some(amt);
-        }
-
-        let refund = stripe::Refund::create(&client, refund_params).await?;
-        return Ok(refund.amount as i64);
+    let mut params = vec![("payment_intent".to_string(), payment_intent_id.to_string())];
+    if let Some(amt) = amount {
+        params.push(("amount".to_string(), amt.to_string()));
     }
 
-    Err(anyhow::anyhow!("No charge found for payment intent"))
+    let refund = stripe_api::post(&secret_key, "/refunds", &params)
+        .await
+        .map_err(|e| anyhow::anyhow!("{}", e))?;
+
+    Ok(refund["amount"].as_i64().unwrap_or(0))
 }
+
 pub async fn cancel_payment(state: &AppState, payment_intent_id: &str) -> anyhow::Result<()> {
     let secret_key = state
         .settings
@@ -145,12 +144,9 @@ pub async fn cancel_payment(state: &AppState, payment_intent_id: &str) -> anyhow
         .or_else(|| std::env::var("stripe_secret_key").ok())
         .or_else(|| std::env::var("STRIPE_SECRET_KEY").ok())
         .unwrap_or_default();
-    let client = Client::new(secret_key);
 
-    let id = PaymentIntentId::from_str(payment_intent_id)?;
-    let cancel_params = stripe::CancelPaymentIntent::default();
-    // Default reason is usually fine, or we can specify .cancellation_reason = Some(stripe::PaymentIntentCancellationReason::RequestedByCustomer);
-    
-    PaymentIntent::cancel(&client, &id, cancel_params).await?;
+    stripe_api::post(&secret_key, &format!("/payment_intents/{}/cancel", payment_intent_id), &[])
+        .await
+        .map_err(|e| anyhow::anyhow!("{}", e))?;
     Ok(())
 }

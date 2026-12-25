@@ -251,10 +251,19 @@ pub async fn refund_order(
     let order = service.get_order(&id).await.unwrap_or(None);
     
     if let Some(order) = order {
+        let total_price = order.total_price.unwrap_or(0);
+        let already_refunded = order.total_refunded_amount.unwrap_or(0);
+        let remaining = total_price.saturating_sub(already_refunded);
+
+        // Guard against double-refunding an already fully refunded order
+        if remaining <= 0 || order.financial_status.as_deref() == Some("refunded") {
+            tracing::warn!(order_id = %id, total_price, already_refunded, "Skipping refund: order already fully refunded");
+            return Redirect::to(&format!("/ghost/commerce/orders/{}", id));
+        }
+
         if let Some(pi_id) = order.stripe_payment_intent {
-            // Try to refund in Stripe
-            let amount = order.total_price.map(|a| a as i64);
-            match crate::services::checkout_stripe_service::refund_payment(&state, &pi_id, amount).await {
+            // Refund only the remaining refundable balance in Stripe
+            match crate::services::checkout_stripe_service::refund_payment(&state, &pi_id, Some(remaining as i64)).await {
                 Ok(refunded_amount) => {
                     let _ = service.refund_order(&id, refunded_amount as i32).await;
                 }
@@ -263,8 +272,8 @@ pub async fn refund_order(
                 }
             }
         } else {
-            // No stripe payment, just mark as refunded in DB
-            let _ = service.refund_order(&id, order.total_price.unwrap_or(0)).await;
+            // No stripe payment, just mark remaining balance as refunded in DB
+            let _ = service.refund_order(&id, remaining).await;
         }
     }
     

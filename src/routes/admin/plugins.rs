@@ -50,6 +50,33 @@ pub async fn list_plugins(
     Html(render_template(&state, template, data, None, None, None).await)
 }
 
+/// Strip executable HTML/JS constructs from plugin-rendered admin fragments
+/// to prevent a compromised WASM plugin from running script in the admin origin.
+fn sanitize_plugin_html(input: &str) -> String {
+    use regex::Regex;
+    use std::sync::LazyLock;
+
+    static DANGEROUS_BLOCKS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"(?is)<(script|iframe|object|embed|style|svg|math|base|meta|link|formaction)\b[^>]*>.*?</(script|iframe|object|embed|style|svg|math|base|meta|link|formaction)>"
+        ).unwrap()
+    });
+    static DANGEROUS_TAGS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?is)</?(script|iframe|object|embed|svg|math|base|meta|link)\b[^>]*>").unwrap()
+    });
+    static EVENT_HANDLERS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?is)\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)"#).unwrap()
+    });
+    static BAD_SCHEMES: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?is)\b(href|src|action|formaction)\s*=\s*(["']?)\s*(?:javascript|vbscript|data):"#).unwrap()
+    });
+
+    let out = DANGEROUS_BLOCKS.replace_all(input, "");
+    let out = DANGEROUS_TAGS.replace_all(&out, "");
+    let out = EVENT_HANDLERS.replace_all(&out, "");
+    BAD_SCHEMES.replace_all(&out, "$1=$2#blocked:").into_owned()
+}
+
 // ---------------------------------------------------------------------------
 // GET /ghost/plugins/:name/panel
 // Calls the plugin's render-admin-panel export and wraps it in the admin chrome.
@@ -76,10 +103,13 @@ pub async fn plugin_panel(
         .invoke_render_admin_panel(&name, "main", &state.db)
         .await
     {
-        Ok(html) => html,
+        Ok(html) => sanitize_plugin_html(&html),
         Err(e) => {
             tracing::error!("Plugin '{}' panel error: {:?}", name, e);
-            format!("<div class='plugin-error'><strong>Plugin error:</strong> {}</div>", e)
+            format!(
+                "<div class='plugin-error'><strong>Plugin error:</strong> {}</div>",
+                handlebars::html_escape(&e.to_string())
+            )
         }
     };
 
@@ -133,8 +163,8 @@ pub async fn plugin_save(
 
     match validation_result {
         Ok(error_html) if !error_html.is_empty() => {
-            // Plugin returned a validation error HTML fragment
-            return Html(error_html).into_response();
+            // Plugin returned a validation error HTML fragment (sanitized to prevent admin XSS)
+            return Html(sanitize_plugin_html(&error_html)).into_response();
         }
         Err(e) => {
             tracing::error!("Plugin '{}' validate() failed: {:?}", name, e);

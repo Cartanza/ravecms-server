@@ -14,9 +14,6 @@ use crate::services::jwt_service::JwtService;
 use crate::validation;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use stripe::{
-    Client, CreateCheckoutSession, CheckoutSession, CheckoutSessionMode,
-};
 use tower_sessions::Session;
 
 
@@ -348,7 +345,7 @@ async fn check_existing_paid_subscription(
 pub async fn create_stripe_checkout_session(
     State(state): State<Arc<AppState>>,
     jar: axum_extra::extract::cookie::CookieJar,
-    _session: Session,
+    session: Session,
     Json(payload): Json<CreateCheckoutSessionRequest>,
 ) -> impl IntoResponse {
     eprintln!("[create_stripe_checkout_session] RECEIVED PAYLOAD: {:?}", payload);
@@ -357,10 +354,26 @@ pub async fn create_stripe_checkout_session(
         .trim_end_matches('/')
         .to_string();
 
-    let success_url = payload.success_url
-        .filter(|url| !url.is_empty())
-        .map(|url| if url.starts_with("http") { url } else { format!("{}{}", site_url, url) })
-        .unwrap_or_else(|| format!("{}/account?stripe=success", site_url));
+    let sanitize_redirect_url = |raw: Option<String>, default_path: &str| -> String {
+        let fallback = format!("{}{}", site_url, default_path);
+        let Some(u) = raw.filter(|s| !s.is_empty()) else {
+            return fallback;
+        };
+        if u.starts_with('/') && !u.starts_with("//") {
+            return format!("{}{}", site_url, u);
+        }
+        if let (Ok(parsed), Ok(site)) = (url::Url::parse(&u), url::Url::parse(&site_url)) {
+            if parsed.scheme() == site.scheme()
+                && parsed.host_str() == site.host_str()
+                && parsed.port_or_known_default() == site.port_or_known_default()
+            {
+                return u;
+            }
+        }
+        fallback
+    };
+
+    let success_url = sanitize_redirect_url(payload.success_url, "/account?stripe=success");
 
     // Append session ID for automatic login on return
     let success_url = if success_url.contains("session_id=") {
@@ -370,10 +383,7 @@ pub async fn create_stripe_checkout_session(
         format!("{}{}session_id={{CHECKOUT_SESSION_ID}}", success_url, connector)
     };
 
-    let cancel_url = payload.cancel_url
-        .filter(|url| !url.is_empty())
-        .map(|url| if url.starts_with("http") { url } else { format!("{}{}", site_url, url) })
-        .unwrap_or_else(|| format!("{}/account?stripe=cancel", site_url));
+    let cancel_url = sanitize_redirect_url(payload.cancel_url, "/account?stripe=cancel");
 
     let (identity_email, identity_member_id) = if let Some(identity) = &payload.identity {
         if !identity.is_empty() && validation::validate_jwt(identity) {
@@ -384,20 +394,25 @@ pub async fn create_stripe_checkout_session(
                 .ok()
                 .flatten()
                 .unwrap_or_default();
-            let jwt_service = JwtService::new(secret);
-            if let Ok(claims) = jwt_service.validate_token(identity) {
-                let member = sqlx::query_as::<_, Member>(
-                    "SELECT id, uuid, email, name, status, created_at FROM members WHERE id = ? OR email = ?",
-                )
-                .bind(&claims.sub)
-                .bind(&claims.email)
-                .fetch_optional(&state.db)
-                .await
-                .ok()
-                .flatten();
-                
-                (member.as_ref().map(|m| m.email.clone()), member.map(|m| m.id))
+            if secret.len() >= 32 {
+                let jwt_service = JwtService::new(secret);
+                if let Ok(claims) = jwt_service.validate_token(identity) {
+                    let member = sqlx::query_as::<_, Member>(
+                        "SELECT id, uuid, email, name, status, created_at FROM members WHERE id = ? OR email = ?",
+                    )
+                    .bind(&claims.sub)
+                    .bind(&claims.email)
+                    .fetch_optional(&state.db)
+                    .await
+                    .ok()
+                    .flatten();
+                    
+                    (member.as_ref().map(|m| m.email.clone()), member.map(|m| m.id))
+                } else {
+                    (None, None)
+                }
             } else {
+                tracing::error!("theme_session_secret is missing or too short; refusing JWT validation");
                 (None, None)
             }
         } else {
@@ -429,8 +444,6 @@ pub async fn create_stripe_checkout_session(
             .into_response();
     }
 
-    let stripe_client = Client::new(stripe_secret_key);
-    
     // If we have an offer_id but no tier_id/cadence, resolve them from the offer
     let mut resolved_tier_id = payload.tier_id.clone();
     let mut resolved_cadence = payload.cadence.clone();
@@ -510,22 +523,18 @@ pub async fn create_stripe_checkout_session(
 
     let is_donation = payload.r#type.as_deref() == Some("donation");
 
-    let mut create_session = CreateCheckoutSession::new();
-    if is_donation {
-        create_session.mode = Some(CheckoutSessionMode::Payment);
-    } else {
-        create_session.mode = Some(CheckoutSessionMode::Subscription);
-    }
-    create_session.success_url = Some(success_url.as_str());
-    create_session.cancel_url = Some(cancel_url.as_str());
+    let mut form_params: Vec<(String, String)> = vec![
+        ("mode".to_string(), if is_donation { "payment" } else { "subscription" }.to_string()),
+        ("success_url".to_string(), success_url.clone()),
+        ("cancel_url".to_string(), cancel_url.clone()),
+    ];
 
     if let Some(email) = &customer_email {
-        create_session.customer_email = Some(email.as_str());
+        form_params.push(("customer_email".to_string(), email.clone()));
     }
 
-    // Handle offer/discount - add to metadata
+    // Handle offer/discount, member_id, and affiliate_code metadata
     if let Some(ref offer_id) = payload.offer_id {
-        // Look up offer to get the coupon code
         let offer_code: Option<String> = sqlx::query_scalar!(
             "SELECT code FROM offers WHERE id = ? AND active = 1",
             offer_id
@@ -535,55 +544,19 @@ pub async fn create_stripe_checkout_session(
         .ok()
         .flatten();
 
-            if let Some(code) = offer_code {
-                // Add offer to metadata
-                let mut metadata = std::collections::HashMap::new();
-                metadata.insert("offerId".to_string(), offer_id.clone());
-                metadata.insert("offerCode".to_string(), code.clone());
-                
-                // Add member_id if present
-                if let Some(ref mid) = member_id {
-                    metadata.insert("member_id".to_string(), mid.clone());
-                }
-
-                // Add affiliate code if present in cookie
-                if let Some(affiliate_code) = jar.get("cartanza_partner").map(|c| c.value().to_string()) {
-                    metadata.insert("affiliate_code".to_string(), affiliate_code);
-                }
-                
-                create_session.metadata = Some(metadata);
-                eprintln!("[create_stripe_checkout_session] Applied offer: {} ({})", offer_id, code);
-            } else {
-                // Add affiliate code even if no offer is applied
-                let mut metadata = std::collections::HashMap::new();
-                
-                if let Some(ref mid) = member_id {
-                    metadata.insert("member_id".to_string(), mid.clone());
-                }
-
-                if let Some(affiliate_code) = jar.get("cartanza_partner").map(|c| c.value().to_string()) {
-                    metadata.insert("affiliate_code".to_string(), affiliate_code);
-                }
-
-                if !metadata.is_empty() {
-                    create_session.metadata = Some(metadata);
-                }
-            }
-    } else {
-        // Add affiliate code / member_id even if no offer_id field in payload
-        let mut metadata = std::collections::HashMap::new();
-        
-        if let Some(ref mid) = member_id {
-            metadata.insert("member_id".to_string(), mid.clone());
+        if let Some(code) = offer_code {
+            form_params.push(("metadata[offerId]".to_string(), offer_id.clone()));
+            form_params.push(("metadata[offerCode]".to_string(), code.clone()));
+            eprintln!("[create_stripe_checkout_session] Applied offer: {} ({})", offer_id, code);
         }
+    }
 
-        if let Some(affiliate_code) = jar.get("cartanza_partner").map(|c| c.value().to_string()) {
-            metadata.insert("affiliate_code".to_string(), affiliate_code);
-        }
+    if let Some(ref mid) = member_id {
+        form_params.push(("metadata[member_id]".to_string(), mid.clone()));
+    }
 
-        if !metadata.is_empty() {
-            create_session.metadata = Some(metadata);
-        }
+    if let Some(affiliate_code) = jar.get("cartanza_partner").map(|c| c.value().to_string()) {
+        form_params.push(("metadata[affiliate_code]".to_string(), affiliate_code));
     }
 
     if is_donation {
@@ -596,38 +569,42 @@ pub async fn create_stripe_checkout_session(
             raw_amount * 100
         };
 
-        let currency_str = state.settings.get_string("donations_currency").await.unwrap_or(None).unwrap_or_else(|| "USD".to_string());
-        let currency = std::str::FromStr::from_str(&currency_str).unwrap_or(stripe::Currency::USD);
+        let currency_str = state
+            .settings
+            .get_string("donations_currency")
+            .await
+            .unwrap_or(None)
+            .unwrap_or_else(|| "usd".to_string())
+            .to_lowercase();
 
-        let site_title = state.settings.get_string("title").await.unwrap_or(None).unwrap_or_else(|| "Cartanza".to_string());
+        let site_title = state
+            .settings
+            .get_string("title")
+            .await
+            .unwrap_or(None)
+            .unwrap_or_else(|| "Cartanza".to_string());
 
-        let price_data = stripe::CreateCheckoutSessionLineItemsPriceData {
-            currency,
-            unit_amount: Some(amount_in_cents),
-            product_data: Some(stripe::CreateCheckoutSessionLineItemsPriceDataProductData {
-                name: format!("Donation to {}", site_title),
-                description: Some("One-time support/donation".to_string()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        };
-
-        create_session.line_items = Some(vec![stripe::CreateCheckoutSessionLineItems {
-            price_data: Some(price_data),
-            quantity: Some(1),
-            ..Default::default()
-        }]);
+        form_params.push(("line_items[0][price_data][currency]".to_string(), currency_str));
+        form_params.push(("line_items[0][price_data][unit_amount]".to_string(), amount_in_cents.to_string()));
+        form_params.push(("line_items[0][price_data][product_data][name]".to_string(), format!("Donation to {}", site_title)));
+        form_params.push(("line_items[0][price_data][product_data][description]".to_string(), "One-time support/donation".to_string()));
+        form_params.push(("line_items[0][quantity]".to_string(), "1".to_string()));
     } else if let Some(pid) = &price_id {
-        create_session.line_items = Some(vec![stripe::CreateCheckoutSessionLineItems {
-            price: Some(pid.clone()),
-            quantity: Some(1),
-            ..Default::default()
-        }]);
+        form_params.push(("line_items[0][price]".to_string(), pid.clone()));
+        form_params.push(("line_items[0][quantity]".to_string(), "1".to_string()));
     }
 
-    match CheckoutSession::create(&stripe_client, create_session).await {
+    match crate::services::stripe_api::post(&stripe_secret_key, "/checkout/sessions", &form_params).await {
         Ok(checkout_session) => {
-            (StatusCode::OK, Json(json!({ "url": checkout_session.url }))).into_response()
+            // Bind non-donation subscription checkout session ID to the initiating browser session
+            if !is_donation {
+                if let Some(sid) = checkout_session["id"].as_str() {
+                    let _ = session
+                        .insert("pending_stripe_checkout_session_id", sid.to_string())
+                        .await;
+                }
+            }
+            (StatusCode::OK, Json(json!({ "url": checkout_session["url"] }))).into_response()
         }
         Err(e) => {
             eprintln!("Stripe checkout session error: {}", e);
@@ -742,7 +719,8 @@ pub async fn update_subscription(
         }
     }
 
-    // Find the subscription in our DB
+    // Find the subscription in our DB, strictly scoped to the authenticated member
+    #[derive(sqlx::FromRow)]
     struct SubRow {
         id: String,
         subscription_id: String,
@@ -752,35 +730,25 @@ pub async fn update_subscription(
         mrr: u32,
     }
 
-    let sub = sqlx::query_as!(
-        SubRow,
-        "SELECT id, subscription_id, stripe_price_id, status, plan_id, mrr FROM members_stripe_customers_subscriptions WHERE id = ?",
-        subscription_id
+    let sub = sqlx::query_as::<_, SubRow>(
+        r#"
+        SELECT s.id, s.subscription_id, s.stripe_price_id, s.status, s.plan_id, s.mrr
+        FROM members_stripe_customers_subscriptions s
+        INNER JOIN members_stripe_customers msc ON msc.customer_id = s.customer_id
+        WHERE (s.id = ? OR s.subscription_id = ?) AND msc.member_id = ?
+        LIMIT 1
+        "#,
     )
+    .bind(&subscription_id)
+    .bind(&subscription_id)
+    .bind(&member_id)
     .fetch_optional(&state.db)
     .await;
 
     let sub = match sub {
         Ok(Some(s)) => s,
         Ok(None) => {
-            // Fallback: try by Stripe subscription_id
-            match sqlx::query_as!(
-                SubRow,
-                "SELECT id, subscription_id, stripe_price_id, status, plan_id, mrr FROM members_stripe_customers_subscriptions WHERE subscription_id = ?",
-                subscription_id
-            )
-            .fetch_optional(&state.db)
-            .await
-            {
-                Ok(Some(s)) => s,
-                Ok(None) => {
-                    return (StatusCode::NOT_FOUND, Json(json!({"errors":[{"message":"Subscription not found"}]}))).into_response();
-                }
-                Err(e) => {
-                    eprintln!("[update_subscription] DB error: {}", e);
-                    return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"errors":[{"message":"Database error"}]}))).into_response();
-                }
-            }
+            return (StatusCode::NOT_FOUND, Json(json!({"errors":[{"message":"Subscription not found"}]}))).into_response();
         }
         Err(e) => {
             eprintln!("[update_subscription] DB error: {}", e);

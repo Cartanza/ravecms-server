@@ -33,6 +33,7 @@ pub struct User {
     pub id: String,
     pub name: String,
     pub slug: String,
+    #[serde(skip_serializing)]
     pub password: Option<String>,
     pub email: String,
     pub profile_image: Option<String>,
@@ -228,14 +229,18 @@ pub struct PostEntry {
     pub uuid: String,
     pub title: Option<String>,
     pub slug: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub comment_id: Option<String>,
     pub feature_image: Option<String>,
     pub featured: bool,
     pub r#type: String,
     pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub locale: Option<String>,
     pub visibility: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub email_recipient_filter: Option<String>,
     pub created_at: NaiveDateTime,
     pub created_by: String,
@@ -243,11 +248,17 @@ pub struct PostEntry {
     pub updated_by: Option<String>,
     pub published_at: Option<NaiveDateTime>,
     pub published_by: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub custom_excerpt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub codeinjection_head: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub codeinjection_foot: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub custom_template: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub canonical_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub newsletter_id: Option<String>,
     pub show_title_and_feature_image: bool,
     pub authors: Vec<Author>,
@@ -256,11 +267,17 @@ pub struct PostEntry {
     pub excerpt: Option<String>,
     pub url: String,
     pub access: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub lexical: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub plaintext: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub feature_image_alt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub feature_image_caption: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub meta_title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub meta_description: Option<String>,
 }
 
@@ -268,13 +285,12 @@ impl PostEntry {
     pub fn from_raw(raw: PostEntryRaw, authors: Vec<Author>) -> Self {
         let excerpt = raw.custom_excerpt.clone().or_else(|| {
             raw.plaintext.as_ref().map(|plain| {
-                if plain.chars().count() > 500 {
-                    let chars = plain.chars();
-                    let truncated: String = chars.take(500).collect();
-                    truncated + "..."
-                } else {
-                    plain.clone()
+                let mut chars = plain.chars();
+                let mut truncated: String = chars.by_ref().take(500).collect();
+                if chars.next().is_some() {
+                    truncated.push_str("...");
                 }
+                truncated
             })
         });
 
@@ -292,14 +308,14 @@ impl PostEntry {
 
         let primary_tag = tags.first().cloned();
 
-        let slug = raw.slug.clone().unwrap_or_default();
+        let url = format!("/{}", raw.slug.as_deref().unwrap_or(""));
 
         PostEntry {
             id: raw.id,
             uuid: raw.uuid,
             title: raw.title,
             slug: raw.slug,
-            html: raw.html.clone(),
+            html: raw.html,
             comment_id: raw.comment_id,
             feature_image: raw.feature_image,
             featured: raw.featured != 0,
@@ -314,7 +330,7 @@ impl PostEntry {
             updated_by: raw.updated_by,
             published_at: raw.published_at,
             published_by: raw.published_by,
-            custom_excerpt: custom_excerpt.clone(),
+            custom_excerpt,
             codeinjection_head: raw.codeinjection_head,
             codeinjection_foot: raw.codeinjection_foot,
             custom_template: raw.custom_template,
@@ -331,7 +347,7 @@ impl PostEntry {
             tags,
             primary_tag,
             excerpt,
-            url: format!("/{}", slug),
+            url,
             access: true, // Default to true, will be checked in routers
             lexical: raw.lexical,
             plaintext: raw.plaintext,
@@ -347,6 +363,8 @@ impl PostEntry {
 pub struct AppState {
     pub db: MySqlPool,
     pub hbs: Arc<tokio::sync::RwLock<Handlebars<'static>>>,
+    /// Lazily initialized Handlebars registry for `admin/` templates (saves ~6-12 MB RSS per container until `/ghost` is visited)
+    pub admin_hbs: Arc<tokio::sync::RwLock<Option<Handlebars<'static>>>>,
     pub is_dev: bool,
     pub settings: Arc<settings_cache::SettingsCache>,
     pub config: Arc<tokio::sync::RwLock<serde_json::Value>>,

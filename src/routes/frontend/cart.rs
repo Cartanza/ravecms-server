@@ -87,15 +87,24 @@ pub fn get_cart_token(headers: &HeaderMap) -> Option<String> {
 }
 
 fn set_cart_cookie(token: &str) -> String {
+    let secure = if std::env::var("GHOST_URL")
+        .map(|u| u.starts_with("https://"))
+        .unwrap_or(false)
+    {
+        "; Secure"
+    } else {
+        ""
+    };
     format!(
-        "cartanza_cart={}; Path=/; Max-Age={}; HttpOnly",
+        "cartanza_cart={}; Path=/; Max-Age={}; HttpOnly; SameSite=Lax{}",
         token,
-        30 * 24 * 60 * 60
+        30 * 24 * 60 * 60,
+        secure
     )
 }
 
 pub fn clear_cart_cookie() -> String {
-    "cartanza_cart=; Path=/; Max-Age=0; HttpOnly".to_string()
+    "cartanza_cart=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax".to_string()
 }
 
 fn set_no_cache(res: &mut Response) {
@@ -396,6 +405,9 @@ pub async fn add_to_cart(
 
     let variant_id = payload.id;
     let quantity = payload.quantity.unwrap_or(1);
+    if quantity <= 0 || quantity > 10_000 {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": "Quantity must be between 1 and 10000"}))).into_response();
+    }
 
     // Fetch detailed variant and product data for the response and for cart logic (read-only lookup)
     let entry = sqlx::query!(
@@ -601,9 +613,9 @@ pub async fn add_to_cart(
             if is_order {
                 sqlx::query(
                     "UPDATE cartanza_orders SET
-                     subtotal_price = (SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?),
-                     total_price = (SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?) + IFNULL(shipping_price, 0) - IFNULL(total_discount, 0),
-                     total_weight = (SELECT SUM(quantity * weight) FROM cartanza_order_items oi JOIN cartanza_variants v ON oi.variants_id = v.id WHERE orders_id = ?)
+                     subtotal_price = IFNULL((SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?), 0),
+                     total_price = GREATEST(0, IFNULL((SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?), 0) + IFNULL(shipping_price, 0) + IFNULL(tax_price, 0) - IFNULL(total_discount, 0)),
+                     total_weight = IFNULL((SELECT SUM(quantity * weight) FROM cartanza_order_items oi JOIN cartanza_variants v ON oi.variants_id = v.id WHERE orders_id = ?), 0)
                      WHERE id = ?"
                 )
                 .bind(&cart_id)
@@ -747,9 +759,9 @@ pub async fn update_cart(
             if c.is_order {
                 sqlx::query(
                     "UPDATE cartanza_orders SET
-                     subtotal_price = (SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?),
-                     total_price = (SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?) + IFNULL(shipping_price, 0) - IFNULL(total_discount, 0),
-                     total_weight = (SELECT SUM(quantity * weight) FROM cartanza_order_items oi JOIN cartanza_variants v ON oi.variants_id = v.id WHERE orders_id = ?)
+                     subtotal_price = IFNULL((SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?), 0),
+                     total_price = GREATEST(0, IFNULL((SELECT SUM(quantity * unit_price) FROM cartanza_order_items WHERE orders_id = ?), 0) + IFNULL(shipping_price, 0) + IFNULL(tax_price, 0) - IFNULL(total_discount, 0)),
+                     total_weight = IFNULL((SELECT SUM(quantity * weight) FROM cartanza_order_items oi JOIN cartanza_variants v ON oi.variants_id = v.id WHERE orders_id = ?), 0)
                      WHERE id = ?"
                 )
                 .bind(&c.id)

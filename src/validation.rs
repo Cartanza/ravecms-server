@@ -1,88 +1,92 @@
 use regex::Regex;
+use std::sync::LazyLock;
+
+static RE_NAME_CITY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9\s\-\.,']+$").unwrap());
+static RE_ADDRESS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9\s\-\.,'#]+$").unwrap());
+static RE_ZIP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9\s\-]+$").unwrap());
+static RE_PHONE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9\-\+\s\(\)\.]+$").unwrap());
+static RE_EMAIL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[\w!#$%&'*+/=?`{|}~^-]+(?:\.[\w!#$%&'*+/=?`{|}~^-]+)*@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,6}$").unwrap()
+});
+static RE_SLUG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9-]+$").unwrap());
+static RE_UUID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9-]{32,36}$").unwrap());
+static RE_INTEGRITY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{13}:[a-f0-9]{32}:[a-f0-9]{64}$").unwrap());
+static RE_JWT_PART: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]+$").unwrap());
+static RE_CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z0-9_-]+$").unwrap());
+static RE_ALNUM_SPACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9\s]+$").unwrap());
+static RE_HTML_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
 
 /// Validates that the input contains only alphanumeric characters, spaces, and basic punctuation (.,-').
 /// Used for Names and Cities.
 pub fn validate_name_city(input: &str) -> bool {
-    let re = Regex::new(r"^[a-zA-Z0-9\s\-\.,']+$").unwrap();
-    re.is_match(input)
+    RE_NAME_CITY.is_match(input)
 }
 
 /// Validates that the input contains only alphanumeric characters, spaces, and basic punctuation (.,-'#).
 /// Used for Street Addresses.
 pub fn validate_address(input: &str) -> bool {
-    // Address adds '#' to allowed chars
-    let re = Regex::new(r"^[a-zA-Z0-9\s\-\.,'#]+$").unwrap();
-    re.is_match(input)
+    RE_ADDRESS.is_match(input)
 }
 
 /// Validates Zip/Postal codes: Alphanumeric, spaces, and dashes.
 pub fn validate_zip(input: &str) -> bool {
-    let re = Regex::new(r"^[a-zA-Z0-9\s\-]+$").unwrap();
-    re.is_match(input)
+    RE_ZIP.is_match(input)
 }
 
 /// Validates Phone numbers: Numeric, spaces, +, -, (), .
 pub fn validate_phone(input: &str) -> bool {
-    let re = Regex::new(r"^[0-9\-\+\s\(\)\.]+$").unwrap();
-    re.is_match(input)
+    RE_PHONE.is_match(input)
 }
 
 /// Validates Email addresses using a standard regex pattern.
 pub fn validate_email(input: &str) -> bool {
-    let re = Regex::new(r"^[\w!#$%&'*+/=?`{|}~^-]+(?:\.[\w!#$%&'*+/=?`{|}~^-]+)*@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,6}$").unwrap();
-    re.is_match(input)
+    RE_EMAIL.is_match(input)
 }
 
 /// Validates Post Slugs: lowercase alphanumeric and dashes only.
 pub fn validate_slug(input: &str) -> bool {
-    let re = Regex::new(r"^[a-z0-9-]+$").unwrap();
-    re.is_match(input)
+    RE_SLUG.is_match(input)
 }
 
 /// Validates UUIDs or simple 32-char hex strings.
 pub fn validate_uuid(input: &str) -> bool {
-    // Matches standard UUID (8-4-4-4-12) or flat hex (32)
-    let re = Regex::new(r"^[a-zA-Z0-9-]{32,36}$").unwrap();
-    re.is_match(input)
+    RE_UUID.is_match(input)
 }
 
 /// Validates integrity token format: timestamp:hash:signature
 /// Used for Ghost's member authentication fraud prevention.
 /// Format: 13-digit-timestamp:32-char-hash:64-char-signature
 pub fn validate_integrity_token(input: &str) -> bool {
-    let re = Regex::new(r"^\d{13}:[a-f0-9]{32}:[a-f0-9]{64}$").unwrap();
-    re.is_match(input)
+    RE_INTEGRITY.is_match(input)
 }
 
 /// Validates JWT token format: header.payload.signature
 /// Each part is base64url encoded.
 pub fn validate_jwt(input: &str) -> bool {
-    let parts: Vec<&str> = input.split('.').collect();
-    if parts.len() != 3 {
-        return false;
+    let mut count = 0;
+    for part in input.split('.') {
+        count += 1;
+        if count > 3 || part.is_empty() || !RE_JWT_PART.is_match(part) {
+            return false;
+        }
     }
-    // Each part should be non-empty and valid base64url characters
-    let re = Regex::new(r"^[A-Za-z0-9_-]+$").unwrap();
-    parts.iter().all(|p| !p.is_empty() && re.is_match(p))
+    count == 3
 }
 
 /// Validates IDs/Codes: alphanumeric, dashes, and underscores.
 pub fn validate_code(input: &str) -> bool {
-    let re = Regex::new(r"^[a-z0-9_-]+$").unwrap();
-    re.is_match(input)
+    RE_CODE.is_match(input)
 }
 
 /// Validates alphanumeric characters and spaces only.
 pub fn validate_alphanumeric_space(input: &str) -> bool {
-    let re = Regex::new(r"^[a-zA-Z0-9\s]+$").unwrap();
-    re.is_match(input)
+    RE_ALNUM_SPACE.is_match(input)
 }
 
 /// Removes HTML tags from input string to prevents XSS.
 /// Note: This is a basic sanitizer. For full protection consider using a dedicated library like `ammonia`.
 pub fn sanitize_html(input: &str) -> String {
-    let re = Regex::new(r"<[^>]*>").unwrap();
-    re.replace_all(input, "").to_string()
+    RE_HTML_TAG.replace_all(input, "").into_owned()
 }
 
 #[cfg(test)]

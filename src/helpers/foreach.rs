@@ -53,40 +53,48 @@ pub fn foreach_helper<'reg, 'rc>(
     }
 
     let total = array.len();
+    let block_param_pair = h.block_param_pair();
+    let block_param_single = if block_param_pair.is_none() {
+        h.block_param()
+    } else {
+        None
+    };
+
     for (i, value) in array.iter().enumerate() {
         let mut block = BlockContext::new();
-        
-        // Prepare the base map for this iteration. 
-        // We start with the item's fields (if it's an object) to support {{id}}
-        let mut base_map = if let Some(obj) = value.as_object() {
-            obj.clone()
-        } else {
-            serde_json::Map::new()
-        };
 
-        // Support block parameters: {{#foreach array as |item index|}}
-        // We inject these into the base_map so they are accessible without @
-        if let Some((item_var, index_var)) = h.block_param_pair() {
+        if let Some((item_var, index_var)) = block_param_pair {
+            let mut base_map = value
+                .as_object()
+                .cloned()
+                .unwrap_or_else(serde_json::Map::new);
             base_map.insert(item_var.to_string(), value.clone());
-            base_map.insert(index_var.to_string(), serde_json::json!(i));
-            
-            // Also set as local variables for @ compatibility (@item, @index_var)
+            base_map.insert(index_var.to_string(), serde_json::Value::from(i));
+            block.set_base_value(serde_json::Value::Object(base_map));
+
             block.set_local_var(item_var, value.clone());
-            block.set_local_var(index_var, serde_json::json!(i));
-        } else if let Some(item_var) = h.block_param() {
+            block.set_local_var(index_var, serde_json::Value::from(i));
+        } else if let Some(item_var) = block_param_single {
+            let mut base_map = value
+                .as_object()
+                .cloned()
+                .unwrap_or_else(serde_json::Map::new);
             base_map.insert(item_var.to_string(), value.clone());
+            block.set_base_value(serde_json::Value::Object(base_map));
+
             block.set_local_var(item_var, value.clone());
+        } else {
+            // Common path (`{{#foreach posts}}`): avoid extra Map wrapper/clones
+            block.set_base_value(value.clone());
         }
 
-        block.set_base_value(serde_json::Value::Object(base_map));
-
         // Add standard Handlebars/Ghost iteration variables as local vars (@index, @first, etc.)
-        block.set_local_var("index", serde_json::json!(i));
-        block.set_local_var("number", serde_json::json!(i + 1));
-        block.set_local_var("first", serde_json::json!(i == 0));
-        block.set_local_var("last", serde_json::json!(i == total - 1));
-        block.set_local_var("even", serde_json::json!(i % 2 == 0));
-        block.set_local_var("odd", serde_json::json!(i % 2 != 0));
+        block.set_local_var("index", serde_json::Value::from(i));
+        block.set_local_var("number", serde_json::Value::from(i + 1));
+        block.set_local_var("first", serde_json::Value::Bool(i == 0));
+        block.set_local_var("last", serde_json::Value::Bool(i == total - 1));
+        block.set_local_var("even", serde_json::Value::Bool(i % 2 == 0));
+        block.set_local_var("odd", serde_json::Value::Bool(i % 2 != 0));
 
         rc.push_block(block);
         if let Some(template) = h.template() {

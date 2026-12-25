@@ -78,23 +78,19 @@ pub async fn run_migrations(db: &MySqlPool, plugin_name: &str, plugin_dir: &Path
         let sql = std::fs::read_to_string(file)
             .with_context(|| format!("reading migration file {:?}", file))?;
 
-        // Validate that the migration only touches the plugin's own namespace.
-        validate_migration_sql(plugin_name, &sql)?;
+        // Validate that the migration only touches the plugin's own namespace and
+        // execute the exact parsed statements (avoiding `;` split parser differentials).
+        let validated_statements = validate_and_parse_migration_sql(plugin_name, &sql)?;
 
-        // Execute (migrations are DDL — we split on `;` and run each statement)
         tracing::info!("Applying migration '{}' for plugin '{}'", filename, plugin_name);
-        for statement in split_sql_statements(&sql) {
-            let s = statement.trim();
-            if s.is_empty() {
-                continue;
-            }
-            sqlx::query(s)
+        for statement in validated_statements {
+            sqlx::query(&statement)
                 .execute(db)
                 .await
                 .with_context(|| {
                     format!(
                         "executing migration '{}' for plugin '{}': {}",
-                        filename, plugin_name, s
+                        filename, plugin_name, statement
                     )
                 })?;
         }
@@ -120,7 +116,7 @@ pub async fn run_migrations(db: &MySqlPool, plugin_name: &str, plugin_dir: &Path
 ///
 /// This is intentionally destructive — the admin must confirm uninstall.
 pub async fn rollback_plugin(db: &MySqlPool, plugin_name: &str) -> Result<()> {
-    let prefix = format!("plugin_{}_", plugin_name);
+    let prefix = format!("plugin_{}_", plugin_name.replace('-', "_").to_lowercase());
 
     // Find all tables matching this plugin's namespace
     let tables: Vec<String> = sqlx::query_scalar(
@@ -158,23 +154,43 @@ pub async fn rollback_plugin(db: &MySqlPool, plugin_name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Validate that all SQL statements in a migration file only touch tables in
-/// the plugin's namespace. DDL targeting other namespaces is rejected.
-fn validate_migration_sql(plugin_name: &str, sql: &str) -> Result<()> {
+/// Validate that all SQL statements in a migration file are allowed DDL/seed
+/// statements and only touch tables in the plugin's namespace.
+fn validate_and_parse_migration_sql(plugin_name: &str, sql: &str) -> Result<Vec<String>> {
+    use sqlparser::ast::Statement;
     use sqlparser::dialect::MySqlDialect;
     use sqlparser::parser::Parser;
 
-    let prefix = format!("plugin_{}_", plugin_name.replace('-', "_"));
+    let prefix = format!("plugin_{}_", plugin_name.replace('-', "_").to_lowercase());
     let dialect = MySqlDialect {};
 
     let statements = Parser::parse_sql(&dialect, sql)
         .with_context(|| format!("parsing migration SQL for plugin '{}'", plugin_name))?;
 
+    let mut validated = Vec::with_capacity(statements.len());
+
     for stmt in &statements {
-        let table_names = extract_table_names_from_ddl(stmt);
-        for name in table_names {
+        // Strict statement allowlist for migrations
+        match stmt {
+            Statement::CreateTable(_)
+            | Statement::AlterTable { .. }
+            | Statement::Drop { .. }
+            | Statement::CreateIndex(_)
+            | Statement::Insert(_) => {}
+            _ => {
+                anyhow::bail!(
+                    "Plugin '{}' migration contains a disallowed SQL statement",
+                    plugin_name
+                );
+            }
+        }
+
+        // Collect every table/relation referenced anywhere in the AST (including foreign keys & subqueries)
+        let tables = super::db::extract_table_names(stmt);
+
+        for name in tables {
             let lower = name.trim_matches('`').to_lowercase();
-            if !lower.starts_with(&prefix) {
+            if lower.contains('.') || !lower.starts_with(&prefix) {
                 anyhow::bail!(
                     "Plugin '{}' migration references table '{}' outside its allowed namespace '{}*'",
                     plugin_name,
@@ -183,29 +199,16 @@ fn validate_migration_sql(plugin_name: &str, sql: &str) -> Result<()> {
                 );
             }
         }
+
+        validated.push(stmt.to_string());
     }
 
-    Ok(())
+    Ok(validated)
 }
 
-/// Extract table names from DDL and DML statements.
-fn extract_table_names_from_ddl(stmt: &sqlparser::ast::Statement) -> Vec<String> {
-    use sqlparser::ast::Statement;
-    match stmt {
-        Statement::CreateTable(ct) => vec![ct.name.to_string()],
-        Statement::AlterTable { name, .. } => vec![name.to_string()],
-        Statement::Drop { names, .. } => names.iter().map(|n| n.to_string()).collect(),
-        Statement::CreateIndex(ci) => vec![ci.table_name.to_string()],
-        // For DML in migrations (unusual but possible)
-        Statement::Insert(i) => vec![i.table.to_string()],
-        _ => vec![],
-    }
-}
-
-/// Split a SQL file into individual statements on `;` boundaries.
-/// Handles simple cases; does not parse escaped semicolons inside strings.
-fn split_sql_statements(sql: &str) -> Vec<&str> {
-    sql.split(';').collect()
+#[cfg(test)]
+fn validate_migration_sql(plugin_name: &str, sql: &str) -> Result<()> {
+    validate_and_parse_migration_sql(plugin_name, sql).map(|_| ())
 }
 
 #[cfg(test)]

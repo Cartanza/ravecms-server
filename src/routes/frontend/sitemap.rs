@@ -34,44 +34,42 @@ fn format_date_iso(date: Option<NaiveDateTime>) -> String {
     }
 }
 
+static SITEMAP_CACHE: std::sync::LazyLock<
+    tokio::sync::RwLock<std::collections::HashMap<String, (std::time::Instant, axum::body::Bytes)>>,
+> = std::sync::LazyLock::new(|| tokio::sync::RwLock::new(std::collections::HashMap::new()));
+const SITEMAP_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(300);
+const SITEMAP_CACHE_MAX_ENTRY_BYTES: usize = 512 * 1024;
+
+pub async fn sweep_expired_cache() {
+    let mut guard = SITEMAP_CACHE.write().await;
+    if guard.is_empty() {
+        return;
+    }
+    guard.retain(|_, (ts, _)| ts.elapsed() < SITEMAP_CACHE_TTL);
+    if guard.is_empty() {
+        guard.shrink_to_fit();
+    }
+}
+
 pub async fn sitemap_index(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    // Fast path: serve cached sitemap index within 5-minute TTL (zero-copy Bytes clone)
+    {
+        let guard = SITEMAP_CACHE.read().await;
+        if let Some((ts, ref cached)) = guard.get("index") {
+            if ts.elapsed() < SITEMAP_CACHE_TTL {
+                return (
+                    [
+                        (header::CONTENT_TYPE, "text/xml"),
+                        (header::CACHE_CONTROL, "public, max-age=300, stale-while-revalidate=600"),
+                    ],
+                    cached.clone(),
+                );
+            }
+        }
+    }
+
     let site_url = crate::helpers::get_site_url();
     let site_url = site_url.trim_end_matches('/').to_string();
-
-    // We need last modified dates for each resource type to be accurate
-    // But for MVP, we can query or just use now if strict accuracy isn't critical vs performance.
-    // However, sitemaps usually benefit from accurate lastmod.
-    // Let's do a quick query for max updated_at for each type.
-
-    let posts_last_mod: Option<NaiveDateTime> = sqlx::query_scalar(
-        "SELECT MAX(updated_at) FROM posts WHERE status = 'published' AND type = 'post'",
-    )
-    .fetch_optional(&state.db)
-    .await
-    .unwrap_or(None)
-    .flatten();
-
-    let pages_last_mod: Option<NaiveDateTime> = sqlx::query_scalar(
-        "SELECT MAX(updated_at) FROM posts WHERE status = 'published' AND type = 'page'",
-    )
-    .fetch_optional(&state.db)
-    .await
-    .unwrap_or(None)
-    .flatten();
-
-    let tags_last_mod: Option<NaiveDateTime> =
-        sqlx::query_scalar("SELECT MAX(updated_at) FROM tags WHERE visibility = 'public'")
-            .fetch_optional(&state.db)
-            .await
-            .unwrap_or(None)
-            .flatten();
-
-    let authors_last_mod: Option<NaiveDateTime> =
-        sqlx::query_scalar("SELECT MAX(updated_at) FROM users WHERE status != 'inactive'") // Assuming updated_at exists on users? Check models.
-            .fetch_optional(&state.db)
-            .await
-            .unwrap_or(None)
-            .flatten();
 
     let commerce_enabled = state
         .settings
@@ -79,22 +77,85 @@ pub async fn sitemap_index(State(state): State<Arc<AppState>>) -> impl IntoRespo
         .await
         .unwrap_or(false);
 
-    let (products_last_mod, collections_last_mod) = if commerce_enabled {
-        let p: Option<NaiveDateTime> = sqlx::query_scalar("SELECT MAX(created_at) FROM cartanza_products")
-            .fetch_optional(&state.db)
-            .await
-            .unwrap_or(None)
-            .flatten();
-
-        let c: Option<NaiveDateTime> = sqlx::query_scalar("SELECT MAX(created_at) FROM cartanza_collections")
-            .fetch_optional(&state.db)
-            .await
-            .unwrap_or(None)
-            .flatten();
-        (p, c)
-    } else {
-        (None, None)
+    // Run all MAX(updated_at/created_at) queries concurrently
+    let posts_fut = async {
+        sqlx::query_scalar::<_, Option<NaiveDateTime>>(
+            "SELECT MAX(updated_at) FROM posts WHERE status = 'published' AND type = 'post'",
+        )
+        .fetch_optional(&state.db)
+        .await
+        .unwrap_or(None)
+        .flatten()
     };
+    let pages_fut = async {
+        sqlx::query_scalar::<_, Option<NaiveDateTime>>(
+            "SELECT MAX(updated_at) FROM posts WHERE status = 'published' AND type = 'page'",
+        )
+        .fetch_optional(&state.db)
+        .await
+        .unwrap_or(None)
+        .flatten()
+    };
+    let tags_fut = async {
+        sqlx::query_scalar::<_, Option<NaiveDateTime>>(
+            "SELECT MAX(updated_at) FROM tags WHERE visibility = 'public'",
+        )
+        .fetch_optional(&state.db)
+        .await
+        .unwrap_or(None)
+        .flatten()
+    };
+    let authors_fut = async {
+        sqlx::query_scalar::<_, Option<NaiveDateTime>>(
+            "SELECT MAX(updated_at) FROM users WHERE status != 'inactive'",
+        )
+        .fetch_optional(&state.db)
+        .await
+        .unwrap_or(None)
+        .flatten()
+    };
+    let products_fut = async {
+        if commerce_enabled {
+            sqlx::query_scalar::<_, Option<NaiveDateTime>>(
+                "SELECT MAX(created_at) FROM cartanza_products",
+            )
+            .fetch_optional(&state.db)
+            .await
+            .unwrap_or(None)
+            .flatten()
+        } else {
+            None
+        }
+    };
+    let collections_fut = async {
+        if commerce_enabled {
+            sqlx::query_scalar::<_, Option<NaiveDateTime>>(
+                "SELECT MAX(created_at) FROM cartanza_collections",
+            )
+            .fetch_optional(&state.db)
+            .await
+            .unwrap_or(None)
+            .flatten()
+        } else {
+            None
+        }
+    };
+
+    let (
+        posts_last_mod,
+        pages_last_mod,
+        tags_last_mod,
+        authors_last_mod,
+        products_last_mod,
+        collections_last_mod,
+    ) = tokio::join!(
+        posts_fut,
+        pages_fut,
+        tags_fut,
+        authors_fut,
+        products_fut,
+        collections_fut
+    );
 
     let mut resources = vec![
         ("pages", pages_last_mod),
@@ -122,13 +183,42 @@ pub async fn sitemap_index(State(state): State<Arc<AppState>>) -> impl IntoRespo
 
     sitemap_xml.push_str("</sitemapindex>");
 
-    ([(header::CONTENT_TYPE, "text/xml")], sitemap_xml)
+    let sitemap_bytes = axum::body::Bytes::from(sitemap_xml);
+    if sitemap_bytes.len() <= SITEMAP_CACHE_MAX_ENTRY_BYTES {
+        let mut guard = SITEMAP_CACHE.write().await;
+        guard.insert("index".to_string(), (std::time::Instant::now(), sitemap_bytes.clone()));
+    }
+
+    (
+        [
+            (header::CONTENT_TYPE, "text/xml"),
+            (header::CACHE_CONTROL, "public, max-age=300, stale-while-revalidate=600"),
+        ],
+        sitemap_bytes,
+    )
 }
 
 pub async fn sitemap_resource(
     State(state): State<Arc<AppState>>,
     Path(resource_type): Path<String>,
 ) -> Response {
+    // Fast path: serve cached sitemap resource within 5-minute TTL
+    {
+        let guard = SITEMAP_CACHE.read().await;
+        if let Some((ts, ref cached)) = guard.get(&resource_type) {
+            if ts.elapsed() < SITEMAP_CACHE_TTL {
+                return (
+                    [
+                        (header::CONTENT_TYPE, "text/xml"),
+                        (header::CACHE_CONTROL, "public, max-age=300, stale-while-revalidate=600"),
+                    ],
+                    cached.clone(),
+                )
+                    .into_response();
+            }
+        }
+    }
+
     let site_url = crate::helpers::get_site_url();
     let site_url = site_url.trim_end_matches('/').to_string();
 
@@ -149,7 +239,20 @@ pub async fn sitemap_resource(
         _ => return (axum::http::StatusCode::NOT_FOUND, "Sitemap not found").into_response(),
     };
 
-    ([(header::CONTENT_TYPE, "text/xml")], content).into_response()
+    let content_bytes = axum::body::Bytes::from(content);
+    if content_bytes.len() <= SITEMAP_CACHE_MAX_ENTRY_BYTES {
+        let mut guard = SITEMAP_CACHE.write().await;
+        guard.insert(resource_type, (std::time::Instant::now(), content_bytes.clone()));
+    }
+
+    (
+        [
+            (header::CONTENT_TYPE, "text/xml"),
+            (header::CACHE_CONTROL, "public, max-age=300, stale-while-revalidate=600"),
+        ],
+        content_bytes,
+    )
+        .into_response()
 }
 
 async fn generate_posts_sitemap(state: &AppState, site_url: &str, post_type: &str) -> String {

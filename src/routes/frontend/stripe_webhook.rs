@@ -42,14 +42,7 @@ pub async fn stripe_webhook(
         Err(_) => return (StatusCode::BAD_REQUEST, "Invalid payload").into_response(),
     };
 
-    let event: Value = match serde_json::from_str(payload) {
-        Ok(e) => e,
-        Err(e) => {
-            tracing::error!(error = %e, "Failed to parse webhook payload");
-            return (StatusCode::BAD_REQUEST, "Invalid JSON").into_response();
-        }
-    };
-
+    // Verify signature BEFORE parsing JSON (prevents unauthenticated JSON parsing DoS)
     let sig = match headers.get("stripe-signature") {
         Some(s) => s.to_str().unwrap_or(""),
         None => "",
@@ -59,6 +52,14 @@ pub async fn stripe_webhook(
         tracing::warn!("Webhook signature verification failed");
         return (StatusCode::BAD_REQUEST, "Invalid signature").into_response();
     }
+
+    let event: Value = match serde_json::from_str(payload) {
+        Ok(e) => e,
+        Err(e) => {
+            tracing::error!(error = %e, "Failed to parse webhook payload");
+            return (StatusCode::BAD_REQUEST, "Invalid JSON").into_response();
+        }
+    };
 
     let result = handle_stripe_event(&state, event).await;
 
@@ -77,26 +78,46 @@ fn verify_signature(payload: &str, signature: &str, secret: &str) -> bool {
 
     type HmacSha256 = Hmac<Sha256>;
 
-    let timestamp = signature.split(',')
+    if secret.is_empty() || signature.is_empty() {
+        return false;
+    }
+
+    let timestamp_str = match signature
+        .split(',')
         .find(|p| p.starts_with("t="))
         .and_then(|p| p.get(2..))
-        .unwrap_or("");
+    {
+        Some(t) if !t.is_empty() => t,
+        _ => return false,
+    };
 
-    let sig = signature.split(',')
-        .find(|p| p.starts_with("v1="))
-        .map(|p| &p[3..])
-        .unwrap_or("");
+    // Enforce 5-minute replay tolerance window on Stripe timestamp
+    let timestamp: i64 = match timestamp_str.parse() {
+        Ok(t) => t,
+        Err(_) => return false,
+    };
+    let now = chrono::Utc::now().timestamp();
+    if (now - timestamp).abs() > 300 {
+        tracing::warn!("Stripe webhook timestamp outside 300s tolerance window");
+        return false;
+    }
 
-    let signed_payload = format!("{}.{}", timestamp, payload);
-    
-    let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC can take key of any size");
-    mac.update(signed_payload.as_bytes());
-    let result = mac.finalize();
+    let signed_payload = format!("{}.{}", timestamp_str, payload);
 
-    let expected_sig = data_encoding::HEXLOWER.encode(&result.into_bytes());
-    
-    if expected_sig == sig {
-        return true;
+    // Check all v1= signatures using constant-time MAC verification (supports key rotation)
+    for part in signature.split(',') {
+        if let Some(hex_sig) = part.strip_prefix("v1=") {
+            if let Ok(sig_bytes) = data_encoding::HEXLOWER_PERMISSIVE.decode(hex_sig.as_bytes()) {
+                let mut mac = match HmacSha256::new_from_slice(secret.as_bytes()) {
+                    Ok(m) => m,
+                    Err(_) => return false,
+                };
+                mac.update(signed_payload.as_bytes());
+                if mac.verify_slice(&sig_bytes).is_ok() {
+                    return true;
+                }
+            }
+        }
     }
 
     false
@@ -183,10 +204,46 @@ async fn handle_payment_intent_succeeded(state: &Arc<AppState>, data: &Value) ->
         return Ok(());
     }
 
-    sqlx::query("UPDATE cartanza_orders SET financial_status = 'succeeded', updated_at = NOW() WHERE id = ?")
+    // Verify paid amount matches expected order total before marking succeeded
+    let paid_amount = data.get("amount_received")
+        .or_else(|| data.get("amount"))
+        .and_then(|a| a.as_i64())
+        .unwrap_or(0);
+    let expected_total: Option<(i64,)> = sqlx::query_as("SELECT total_price FROM cartanza_orders WHERE id = ?")
+        .bind(&order_id)
+        .fetch_optional(&state.db)
+        .await?;
+    match expected_total {
+        Some((expected,)) if paid_amount >= expected && expected >= 0 => {}
+        Some((expected,)) => {
+            tracing::error!(
+                order_id = %order_id,
+                paid_amount,
+                expected_total = expected,
+                "Stripe payment_intent.succeeded amount mismatch; refusing to mark order succeeded"
+            );
+            return Ok(());
+        }
+        None => return Ok(()),
+    }
+
+    let update_res = sqlx::query(
+        "UPDATE cartanza_orders SET financial_status = 'succeeded', updated_at = NOW() WHERE id = ? AND COALESCE(financial_status, '') != 'succeeded'"
+    )
+    .bind(&order_id)
+    .execute(&state.db)
+    .await?;
+
+    // Atomically increment discount usage count exactly once when the order transitions to succeeded
+    if update_res.rows_affected() == 1 {
+        let _ = sqlx::query(
+            "UPDATE cartanza_discounts SET uses = uses + 1 \
+             WHERE code IN (SELECT title FROM cartanza_order_discount_applications WHERE orders_id = ? AND type = 'discount_code')"
+        )
         .bind(&order_id)
         .execute(&state.db)
-        .await?;
+        .await;
+    }
 
     // Note: POD fulfillment is triggered in handle_charge_succeeded to ensure 
     // all payment and billing info is fully recorded first.
@@ -343,6 +400,25 @@ async fn handle_charge_succeeded(state: &Arc<AppState>, data: &Value) -> Result<
     let amount = data.get("amount").and_then(|a| a.as_i64()).unwrap_or(0);
     let amount_refunded = data.get("amount_refunded").and_then(|a| a.as_i64()).unwrap_or(0);
     let currency = data.get("currency").and_then(|c| c.as_str()).unwrap_or("");
+
+    // Verify charged amount matches expected order total before recording payment or triggering fulfillment
+    let expected_total: Option<(i64,)> = sqlx::query_as("SELECT total_price FROM cartanza_orders WHERE id = ?")
+        .bind(&order_id)
+        .fetch_optional(&state.db)
+        .await?;
+    match expected_total {
+        Some((expected,)) if amount >= expected && expected >= 0 => {}
+        Some((expected,)) => {
+            tracing::error!(
+                order_id = %order_id,
+                charge_amount = amount,
+                expected_total = expected,
+                "Stripe charge.succeeded amount mismatch; refusing to mark order succeeded"
+            );
+            return Ok(());
+        }
+        None => return Ok(()),
+    }
 
     // --- Transaction: billing address + order charges update ---
     let mut tx = state.db.begin().await.map_err(|e| {

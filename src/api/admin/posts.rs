@@ -337,23 +337,6 @@ async fn email_preview(
     };
 
     // 2. Fetch newsletter settings (use the post's newsletter, or fall back to first newsletter)
-    let newsletter_query = if let Some(ref nid) = post.newsletter_id {
-        format!(
-            "SELECT name, header_image, show_header_icon, show_header_title, show_header_name, \
-             show_post_title_section, title_font_category, title_alignment, show_excerpt, show_feature_image, \
-             body_font_category, feedback_enabled, show_comment_cta, show_latest_posts, show_subscription_details, \
-             footer_content, show_badge \
-             FROM newsletters WHERE id = '{}'",
-            nid.replace('\'', "''")
-        )
-    } else {
-        "SELECT name, header_image, show_header_icon, show_header_title, show_header_name, \
-         show_post_title_section, title_font_category, title_alignment, show_excerpt, show_feature_image, \
-         body_font_category, feedback_enabled, show_comment_cta, show_latest_posts, show_subscription_details, \
-         footer_content, show_badge \
-         FROM newsletters ORDER BY created_at ASC LIMIT 1".to_string()
-    };
-
     #[derive(sqlx::FromRow)]
     struct NewsletterRow {
         name: String,
@@ -372,10 +355,30 @@ async fn email_preview(
         show_badge: i8,
     }
 
-    let newsletter = match sqlx::query_as::<_, NewsletterRow>(&newsletter_query)
+    let newsletter_result = if let Some(ref nid) = post.newsletter_id {
+        sqlx::query_as::<_, NewsletterRow>(
+            "SELECT name, header_image, show_header_icon, show_header_title, show_header_name, \
+             show_post_title_section, title_font_category, title_alignment, show_excerpt, show_feature_image, \
+             body_font_category, feedback_enabled, show_comment_cta, show_latest_posts, show_subscription_details, \
+             footer_content, show_badge \
+             FROM newsletters WHERE id = ?"
+        )
+        .bind(nid)
         .fetch_optional(&state.db)
         .await
-    {
+    } else {
+        sqlx::query_as::<_, NewsletterRow>(
+            "SELECT name, header_image, show_header_icon, show_header_title, show_header_name, \
+             show_post_title_section, title_font_category, title_alignment, show_excerpt, show_feature_image, \
+             body_font_category, feedback_enabled, show_comment_cta, show_latest_posts, show_subscription_details, \
+             footer_content, show_badge \
+             FROM newsletters ORDER BY created_at ASC LIMIT 1"
+        )
+        .fetch_optional(&state.db)
+        .await
+    };
+
+    let newsletter = match newsletter_result {
         Ok(Some(n)) => n,
         Ok(None) => return (StatusCode::NOT_FOUND, Html("<h1>No newsletter found. Create a newsletter first.</h1>".to_string())).into_response(),
         Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Html(format!("<h1>Error fetching newsletter: {}</h1>", e))).into_response(),

@@ -86,31 +86,51 @@ pub async fn get_signup(
         return Html(rendered).into_response();
     }
 
-    // Check if invite exists in database with matching token
-    let invite_exists = sqlx::query!(
-        "SELECT id FROM invites WHERE email = ? AND status = 'sent'",
-        email
+    // Check if invite exists in database with matching email AND token
+    let invite_token: Result<Option<String>, _> = sqlx::query_scalar(
+        "SELECT token FROM invites WHERE email = ? AND status = 'sent'"
     )
+    .bind(&email)
     .fetch_optional(&state.db)
     .await;
 
-    match invite_exists {
-        Ok(Some(_)) => {
-            // Valid invite found, show signup form
-            let data = json!({
-                "email": email,
-                "token": token,
-                "show_form": true
-            });
-            let rendered = render_template(&state, "admin/templates/signup_index", data, None, None, None).await;
-            Html(rendered).into_response()
+    let decoded_url_token = urlencoding::decode(&token)
+        .map(|s| s.into_owned())
+        .unwrap_or_else(|_| token.clone());
+
+    let token_matches = match &invite_token {
+        Ok(Some(stored_token)) => {
+            constant_time_eq(stored_token.as_bytes(), token.as_bytes())
+                || constant_time_eq(stored_token.as_bytes(), decoded_url_token.as_bytes())
         }
-        _ => {
-            let data = json!({ "error": "This invitation is no longer valid. It may have already been used or revoked." });
-            let rendered = render_template(&state, "admin/templates/signup_index", data, None, None, None).await;
-            Html(rendered).into_response()
-        }
+        _ => false,
+    };
+
+    if token_matches {
+        // Valid invite found, show signup form
+        let data = json!({
+            "email": email,
+            "token": token,
+            "show_form": true
+        });
+        let rendered = render_template(&state, "admin/templates/signup_index", data, None, None, None).await;
+        Html(rendered).into_response()
+    } else {
+        let data = json!({ "error": "This invitation is no longer valid. It may have already been used or revoked." });
+        let rendered = render_template(&state, "admin/templates/signup_index", data, None, None, None).await;
+        Html(rendered).into_response()
     }
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
 }
 
 /// POST /ghost/signup - Process signup form
@@ -215,6 +235,18 @@ pub async fn post_signup(
             return Html(rendered).into_response();
         }
     };
+
+    // Verify submitted token against the stored invite token in constant time
+    let decoded_url_token = urlencoding::decode(&token)
+        .map(|s| s.into_owned())
+        .unwrap_or_else(|_| token.clone());
+    if !constant_time_eq(invite.token.as_bytes(), token.as_bytes())
+        && !constant_time_eq(invite.token.as_bytes(), decoded_url_token.as_bytes())
+    {
+        let data = json!({ "error": "This invitation is no longer valid." });
+        let rendered = render_template(&state, "admin/templates/signup_index", data, None, None, None).await;
+        return Html(rendered).into_response();
+    }
 
     // Check invite expiry
     let now_ms = Utc::now().timestamp_millis();

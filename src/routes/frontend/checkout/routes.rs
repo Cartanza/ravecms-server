@@ -223,6 +223,19 @@ pub async fn download(
     }
 
     if let Some(order) = get_order(&state, &cart_guid).await {
+        // Require verified completed payment and non-cancelled status before allowing digital downloads
+        let is_paid = matches!(
+            order.financial_status.as_str(),
+            "succeeded" | "paid"
+        );
+        if !is_paid || order.cancelled {
+            return (
+                StatusCode::FORBIDDEN,
+                "Order payment has not been completed",
+            )
+                .into_response();
+        }
+
         let matching_item = order
             .items
             .iter()
@@ -246,48 +259,61 @@ pub async fn download(
                     .map(|s| s.to_string());
 
                 if let Some(url) = download_url {
-                    if url.starts_with("http://") || url.starts_with("https://") {
-                        if downloads > 0 {
-                            let _ = sqlx::query!(
-                                "UPDATE cartanza_order_items SET downloads = downloads - 1 WHERE id = ?",
-                                item_id
-                            )
-                            .execute(&state.db)
-                            .await;
+                    // Atomically consume one download credit before serving (prevents TOCTOU race)
+                    if downloads > 0 {
+                        let dec = sqlx::query(
+                            "UPDATE cartanza_order_items SET downloads = downloads - 1 WHERE id = ? AND downloads > 0"
+                        )
+                        .bind(&item_id)
+                        .execute(&state.db)
+                        .await;
+                        match dec {
+                            Ok(res) if res.rows_affected() == 1 => {}
+                            _ => {
+                                return (StatusCode::FORBIDDEN, "Download limit reached").into_response();
+                            }
                         }
+                    }
+
+                    if url.starts_with("http://") || url.starts_with("https://") {
                         return Redirect::temporary(&url).into_response();
                     } else {
-                        let file_path = std::path::PathBuf::from(&url);
-                        if file_path.exists() && file_path.is_file() {
-                            let file_name = file_path.file_name()
-                                .and_then(|n| n.to_str())
-                                .unwrap_or("download");
+                        // Enforce canonical containment within content/files to prevent arbitrary file read
+                        let files_root = match std::fs::canonicalize("./content/files") {
+                            Ok(p) => p,
+                            Err(_) => {
+                                return (StatusCode::NOT_FOUND, "Digital file storage unavailable").into_response();
+                            }
+                        };
+                        let candidate = std::path::PathBuf::from(&url);
+                        let canon_target = match std::fs::canonicalize(&candidate) {
+                            Ok(p) if p.starts_with(&files_root) && p.is_file() => p,
+                            _ => {
+                                return (StatusCode::NOT_FOUND, "Digital file not found on server").into_response();
+                            }
+                        };
 
-                            let service = tower_http::services::ServeFile::new(&file_path);
-                            match tower::ServiceExt::oneshot(service, request).await {
-                                Ok(res) => {
-                                    let mut response = res.into_response();
+                        let file_name = canon_target
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .unwrap_or("download")
+                            .replace('"', "");
+
+                        let service = tower_http::services::ServeFile::new(&canon_target);
+                        match tower::ServiceExt::oneshot(service, request).await {
+                            Ok(res) => {
+                                let mut response = res.into_response();
+                                if let Ok(cd) = format!("attachment; filename=\"{}\"", file_name).parse() {
                                     response.headers_mut().insert(
                                         axum::http::header::CONTENT_DISPOSITION,
-                                        format!("attachment; filename=\"{}\"", file_name).parse().unwrap(),
+                                        cd,
                                     );
-                                    
-                                    if downloads > 0 {
-                                        let _ = sqlx::query!(
-                                            "UPDATE cartanza_order_items SET downloads = downloads - 1 WHERE id = ?",
-                                            item_id
-                                        )
-                                        .execute(&state.db)
-                                        .await;
-                                    }
-                                    return response;
                                 }
-                                Err(e) => {
-                                    return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to read file: {}", e)).into_response();
-                                }
+                                return response;
                             }
-                        } else {
-                            return (StatusCode::NOT_FOUND, "Digital file not found on server").into_response();
+                            Err(e) => {
+                                return (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to read file: {}", e)).into_response();
+                            }
                         }
                     }
                 } else {

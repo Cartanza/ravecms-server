@@ -22,13 +22,41 @@ pub async fn get_order(state: &AppState, token: &str) -> Option<FullOrder> {
         }
     };
 
-    let items_raw = sqlx::query!(
+    // Execute all 5 independent order-relation queries concurrently
+    let items_fut = sqlx::query!(
         "SELECT id, variants_id, products_id, quantity, unit_price, final_price, original_price, product, variant FROM cartanza_order_items WHERE orders_id = ?",
         order.id
     )
-    .fetch_all(&state.db)
-    .await
-    .ok()?;
+    .fetch_all(&state.db);
+
+    let addresses_fut = sqlx::query_as::<_, CartanzaOrderAddress>(
+        "SELECT * FROM cartanza_order_addresses WHERE orders_id = ?",
+    )
+    .bind(&order.id)
+    .fetch_all(&state.db);
+
+    let currency_fut = sqlx::query_as::<_, CartanzaCurrency>(
+        "SELECT * FROM cartanza_currencies WHERE id = ?",
+    )
+    .bind(&order.currencies_id)
+    .fetch_optional(&state.db);
+
+    let discounts_fut = sqlx::query_as::<_, OrderDiscount>(
+        "SELECT id, orders_id, variants_id, target_selection, type, target_type, value_type, title, value, total_allocated_amount, combinable, created_at FROM cartanza_order_discount_applications WHERE orders_id = ?"
+    )
+    .bind(&order.id)
+    .fetch_all(&state.db);
+
+    let taxes_fut = sqlx::query_as::<_, OrderTaxLine>(
+        "SELECT id, title, CAST(rate AS DOUBLE) as rate, price FROM cartanza_order_tax_lines WHERE orders_id = ?"
+    )
+    .bind(&order.id)
+    .fetch_all(&state.db);
+
+    let (items_res, addresses_res, currency_res, discounts_res, tax_lines_result) =
+        tokio::join!(items_fut, addresses_fut, currency_fut, discounts_fut, taxes_fut);
+
+    let items_raw = items_res.ok()?;
 
     let items: Vec<Value> = items_raw.into_iter().map(|i| {
         let quantity = i.quantity;
@@ -47,14 +75,7 @@ pub async fn get_order(state: &AppState, token: &str) -> Option<FullOrder> {
         })
     }).collect();
 
-    let addresses_raw = sqlx::query_as::<_, CartanzaOrderAddress>(
-        "SELECT * FROM cartanza_order_addresses WHERE orders_id = ?",
-    )
-    .bind(&order.id)
-    .fetch_all(&state.db)
-    .await
-    .ok()
-    .unwrap_or_default();
+    let addresses_raw = addresses_res.ok().unwrap_or_default();
 
     let mut shipping_address = None;
     let mut billing_address = None;
@@ -80,15 +101,11 @@ pub async fn get_order(state: &AppState, token: &str) -> Option<FullOrder> {
             billing_address = Some(addr);
         }
     }
-    let currency =
-        sqlx::query_as::<_, CartanzaCurrency>("SELECT * FROM cartanza_currencies WHERE id = ?")
-            .bind(&order.currencies_id)
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten()
-            .map(|c| json!({"iso_code": c.iso_code, "symbol": c.symbol, "name": c.name}))
-            .unwrap_or(json!({"iso_code": "USD", "symbol": "$", "name": "US Dollar"}));
+    let currency = currency_res
+        .ok()
+        .flatten()
+        .map(|c| json!({"iso_code": c.iso_code, "symbol": c.symbol, "name": c.name}))
+        .unwrap_or(json!({"iso_code": "USD", "symbol": "$", "name": "US Dollar"}));
 
     let shipping_methods: Vec<OrderShippingMethod> = order
         .shipping_methods
@@ -96,21 +113,7 @@ pub async fn get_order(state: &AppState, token: &str) -> Option<FullOrder> {
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
 
-    let discount_applications = sqlx::query_as::<_, OrderDiscount>(
-        "SELECT id, orders_id, variants_id, target_selection, type, target_type, value_type, title, value, total_allocated_amount, combinable, created_at FROM cartanza_order_discount_applications WHERE orders_id = ?"
-    )
-    .bind(&order.id)
-    .fetch_all(&state.db)
-    .await
-    .ok()
-    .unwrap_or_default();
-
-    let tax_lines_result = sqlx::query_as::<_, OrderTaxLine>(
-        "SELECT id, title, CAST(rate AS DOUBLE) as rate, price FROM cartanza_order_tax_lines WHERE orders_id = ?"
-    )
-    .bind(&order.id)
-    .fetch_all(&state.db)
-    .await;
+    let discount_applications = discounts_res.ok().unwrap_or_default();
 
     let tax_lines = match tax_lines_result {
         Ok(lines) => lines,

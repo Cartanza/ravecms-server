@@ -183,7 +183,12 @@ impl GhostPost {
         include_authors: bool,
         include_tags: bool,
     ) -> Self {
-        let html = raw.html.as_ref().map(|h| replace_ghost_url(h));
+        let is_public = raw.visibility == "public";
+        let html = if is_public {
+            raw.html.as_ref().map(|h| replace_ghost_url(h))
+        } else {
+            None
+        };
         let feature_image = raw.feature_image.as_ref().map(|i| absolute_url(i));
         let image_count = raw
             .html
@@ -193,15 +198,19 @@ impl GhostPost {
         let reading_time =
             calculate_reading_time(raw.plaintext.as_deref().unwrap_or(""), image_count);
 
-        let excerpt = raw.custom_excerpt.clone().or_else(|| {
-            raw.plaintext.as_ref().map(|plain| {
-                if plain.chars().count() > 500 {
-                    plain.chars().take(500).collect()
-                } else {
-                    plain.clone()
-                }
+        let excerpt = if is_public {
+            raw.custom_excerpt.clone().or_else(|| {
+                raw.plaintext.as_ref().map(|plain| {
+                    if plain.chars().count() > 500 {
+                        plain.chars().take(500).collect()
+                    } else {
+                        plain.clone()
+                    }
+                })
             })
-        });
+        } else {
+            raw.custom_excerpt.clone()
+        };
 
         let slug_str = raw.slug.clone().unwrap_or_default();
         let url = absolute_url(&format!("/{}", slug_str));
@@ -250,7 +259,7 @@ impl GhostPost {
             url,
             excerpt,
             reading_time,
-            access: true,
+            access: is_public,
             comments: false,
             og_image: raw.og_image.as_ref().map(|i| absolute_url(i)),
             og_title: raw.og_title,
